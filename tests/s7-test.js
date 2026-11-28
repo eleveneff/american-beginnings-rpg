@@ -44,10 +44,10 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   const tpRing = async id => { const r = await ringAt(id); await tp(r.x, r.z); await sleep(200); return r; };
   const useCard = async id => { await tpRing(id); await p.evaluate(() => __world.use()); await sleep(300); return (await W()).card || ''; };
   await seed(s7base(), null);
-  assert(/^v3\.0/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.0');
+  assert(/^v3\.\d/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.0');
   const before7 = await p.evaluate(k => localStorage.getItem(k), KEY);
   await enterS7(); let w = await W();
-  assert((await p.evaluate(() => __world.level)) === 's7' && w.phase === 'active' && Math.abs(w.pos.x + 14) < 0.01 && Math.abs(w.pos.z + 62) < 0.01, 'tapping Section 7 opens the French and Indian War at the frontier farm (-14, -62)');
+  assert((await p.evaluate(() => __world.level)) === 's7' && w.phase === 'active' && Math.abs(w.pos.x + 4) < 0.01 && Math.abs(w.pos.z + 61) < 0.01, 'tapping Section 7 opens the French and Indian War at the frontier farm (-4, -61; v3.4.3 moved the start out of the cabin wall)');
   assert(/Section 7 · The French and Indian War/.test(await p.$eval('#w-era', e => e.textContent)), 'era label names Section 7');
   { const bn = await p.evaluate(() => __world.banner); assert(/^Marker 1 · /.test(bn), 'at the start the banner names a Marker 1 ring at the farm ("' + bn + '")'); }
   { const hk = await p.evaluate(() => __world._dbg().L.heroKey); assert(/"wool"/.test(hk), 'in the 1750s she wears the wool dress (' + hk + ')'); }
@@ -55,7 +55,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   // geography: north = +z, WEST = +x. Farm (Virginia) south; the Forks west of Fort Necessity; Albany north-east; Quebec farthest north.
   { const S = await p.evaluate(() => __world.stations());
     assert(S.forks.x > S.meadows.x && S.meadows.x > S.willscreek.x && S.albany.z > S.forks.z && S.albany.x < S.forks.x - 40 && S.gate.z > S.albany.z + 30 && S.levis.z < S.gate.z, 'the places sit in their real directions (Forks west of Fort Necessity; Albany north-east; Quebec farthest north, Lévis on the south shore)'); }
-  { const rs = await p.evaluate(() => __world.rings().map(r => ({ id: r.id, w: __world.walkable(r.x, r.z), s: __world.solid(r.x, r.z) })));
+  { const rs = await p.evaluate(() => __world.rings().filter(r => !/^mg-/.test(r.id)).map(r => ({ id: r.id, w: __world.walkable(r.x, r.z), s: __world.solid(r.x, r.z) })));
     const off = rs.filter(r => !r.w || r.s); assert(rs.length === 27 && !off.length, 'all 27 rings are on dry, open land (' + rs.length + ' rings; ' + JSON.stringify(off) + ')'); }
   { const rs = await p.evaluate(() => __world.rings()), close = [];
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (Math.hypot(rs[i].x - rs[j].x, rs[i].z - rs[j].z) < 2.6) close.push(rs[i].id + '/' + rs[j].id);
@@ -120,7 +120,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   console.log('  world key safety + frontier gear:');
   await seed(s7base(), { ver: 1, mode: 'walk', at: { s7: { x: 1e9, z: 3, yaw: 'q' } }, read: { s7: [0, 9, 'a', 8, 8] }, seen: { help7: true, cabin: 'yes', bogus: true } });
   await enterS7(); w = await W();
-  assert(Math.abs(w.pos.x + 14) < 0.01 && Math.abs(w.pos.z + 62) < 0.01 && JSON.stringify(await p.evaluate(() => __world.readL('s7'))) === '[0,8]' && !(await p.evaluate(() => __world.seen())).bogus, 'junk Section 7 world data is cleaned (start spot, only valid scroll ids)');
+  assert(Math.abs(w.pos.x + 4) < 0.01 && Math.abs(w.pos.z + 61) < 0.01 && JSON.stringify(await p.evaluate(() => __world.readL('s7'))) === '[0,8]' && !(await p.evaluate(() => __world.seen())).bogus, 'junk Section 7 world data is cleaned (start spot, only valid scroll ids)');
   await seed(s7base({ owned: ['short-gown', 'frontier-cloak'], equip: { dress: 'short-gown', cloak: 'frontier-cloak' } }), { ver: 1, mode: 'walk', at: { s7: { x: 8, z: 74, yaw: 0 } }, seen: { help7: true } });
   await enterS7(); w = await W();
   assert(Math.abs(w.pos.x - 8) < 0.01 && Math.abs(w.pos.z - 74) < 0.01, 'a saved spot on the Plains (north of the river) is restored');

@@ -35,3 +35,20 @@ Commands:
     BASE=http://localhost:8765/ SHOTS=/tmp/wshots/ node tests/world-test.js
 
 Run the two suites one at a time (SwiftShader is slow; the timings assume one suite at once).
+
+## v3.4.3 graphics test harness (stage 1 of the graphics update)
+
+The gate for every graphics stage (v3.5.0 and later). The device is a standard base A-series iPad, so the tests run at iPad landscape (1024x768 @2x, touch) with iPad portrait (820x1180) and phone (390x844) added for pictures. One test Chrome at a time. Shared helpers: `tests/harness-lib.js` (viewports, a fresh save with Levels 1–8 done, `enter(level)`, freeze-and-shoot).
+
+    python3 tests/serve.py 8878 &
+    NODE_PATH=/tmp/abrpg-node-p/node_modules BASE=http://localhost:8878/ bash tests/run-harness.sh      # QUICK=1 skips the picture sweep
+
+| File | What it checks | Gate |
+|---|---|---|
+| `clearance-test.js` | On every level: the game camera at the start spot (at its own heading), at every ring (16 headings) and on a 7 m grid of walkable spots (4 headings). Camera inside a collider; a ray from the camera to her chest hitting a solid mesh first (she is hidden); camera squeezed to its 1.2 m minimum. Character overlap: a small post or figure buried in a building box, a prop on her body (within 1.2 m of the start, 0.3 m of a ring), the start or a ring inside a solid. | start: clear, hero visible, camera >= 2.5 m. Rings: never blocked-and-hidden, hero visible at 12+ of 16 headings, and no building hiding her unless listed in `clearance-known.json`. Overlaps fail. The grid is information only |
+| `input-test.js` | Real keypresses and real CDP touch drags on the floating stick, camera-relative: W/up forward, Z/down back, A/left screen-left, S/right screen-right, D nothing, letting go stops her, at three camera headings, on all 9 levels; the first step from the natural start spot must work with a clear camera. | all asserts |
+| `budget-test.js` | `renderer.info` after the frame is drawn, at the start and 7 spots per level: draw calls, triangles, geometries, textures. fps is logged only (software GL). | calls <= 260, tris <= 220 000, and <= 120% of `budget-baseline.json` (the v3.4.2 numbers). `UPDATE=1` rewrites the baseline after an approved stage |
+| `shot-sweep.js` | Eye-height start + 2 ring views and an aerial view per level at iPad L, iPad P and phone, saved to `shots-harness/<version>/sweep/<viewport>/` for before/after review | no blank or flat image, no page errors |
+| `fix-shots.js` | The before/after views of the v3.4.3 fixes (`before` / `after`) | pictures only |
+
+`clearance-known.json` lists single-heading camera gaps the test found in v3.4.3 and did not fix (a building or prop that is not in the level's camera-collision list); they are tracked and removed from the file as each level is touched. A new or worse one fails the test.

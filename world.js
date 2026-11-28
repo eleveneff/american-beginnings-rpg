@@ -1126,7 +1126,7 @@ function placeStart(zone) {
   if (L.sid === "s4") { L.zone = "out"; L.pos.set(-56, B.groundH(-56, -56), -56); L.yaw = 0; return; }
   if (L.sid === "s9") { L.zone = "out"; L.pos.set(-6, B.groundH(-6, -64), -64); L.yaw = 0; return; }   // south of Lexington Green, facing north
   if (L.sid === "s8") { L.zone = "out"; L.pos.set(-6, B.groundH(-6, -64), -64); L.yaw = 0; return; }   // south of the Liberty Tree, facing north
-  if (L.sid === "s7") { L.zone = "out"; L.pos.set(-14, B.groundH(-14, -62), -62); L.yaw = 0; return; }   // the frontier farm, facing north
+  if (L.sid === "s7") { L.zone = "out"; L.pos.set(-4, B.groundH(-4, -61), -61); L.yaw = 0; return; }   // the frontier farm, facing north (v3.4.3: 10 m east of the old spot, beside the cabin instead of in front of its wall, so the camera behind her is not inside the cabin)
   if (L.sid === "s6") { L.zone = "out"; L.pos.set(-42, B.groundH(-42, -64), -64); L.yaw = 0; return; }   // Charles Town, facing north up the road
   if (L.sid === "s5") { L.zone = "out"; L.pos.set(-42, B.groundH(-42, -64), -64); L.yaw = 0; return; }   // Roanoke Island, facing north to the empty fort   // St. Augustine, facing north into town
   if (L.sid === "s3") { L.zone = "out"; L.pos.set(-38, B.groundH(-38, 44), 44); L.yaw = 0; return; }   // Palos square, facing north to the church of San Jorge

@@ -290,6 +290,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [hx, hz] of [[cx - 9, cz + 7], [cx + 8, cz + 8]]) { const h2 = [P(BOX(3.4, 3.4, 3.2), '#a8553a', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)]; for (let i = 0; i < 3; i++) h2.push(P(BOX(3.4 - i * 1.0, 0.6, 0.3), '#a8553a', 0, 3.7 + i * 0.6, 1.5)); for (const p of roofGeo(3.4, 3.2, 2.2, '#5a4a44')) { p.translate(0, 3.4, 0); h2.push(p); } h2.push(P(BOX(0.8, 1.6, 0.06), '#3a2a1a', 0, 0.8, 1.62)); building(M(h2), hx, hz, Math.PI, 3.4, 3.2, 6.2); }
     const jd = joinOrDieTex(); jd.position.set(cx - 5.5, gy(cx - 5.5, cz - 2) + 1.9, cz - 2); jd.rotation.y = Math.PI; jd.name = 'join-or-die'; scene.add(jd);
     add(M([P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', -1.6, 1.3, 0), P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', 1.6, 1.3, 0)]), cx - 5.5, cz - 1.9, 0); box(cx - 7.3, cx - 3.7, cz - 2.1, cz - 1.7);
+    occBox(cx - 7.3, cx - 3.7, cz - 2.1, cz - 1.7, gy(cx - 5.5, cz - 2) + 3.6);   // v3.4.3: the board is a wall to the camera too (it hid her from the south at the ring)
     add(unionFlagGeo(), cx + 4, cz + 5);
     for (let i = 0; i < 3; i++) figure(nativeGeo(['#e8e0d0', '#3a4a6a', '#7a2a24'][i], '#5a3a28', i === 1 ? null : '#2a3a5a'), cx - 1.5 + i * 1.5, cz + 5.2, [cx, cz]);
     figure(personGeo('#3a3a4a'), cx + 3.2, cz + 5.0, [cx, cz]); figure(personGeo('#6a3a2a'), cx + 4.4, cz + 4.4, [cx, cz]);

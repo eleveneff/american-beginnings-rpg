@@ -1,18 +1,18 @@
-/* v3.4-l9 Level 9 lesson videos. Same format as s8-videos.js. The seven narrative scrolls have
-   videoKey slots; finished files go at assets/video/<key>.mp4. Until then the fact-tour
-   placeholder runs the same captions, Key Facts, and "What did you see?" checks. */
+/* v3.4.1 Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–2 (Lexington and Concord)
+   have files in assets/video/<key>.mp4, with sidecar .srt/.vtt captions. Scrolls 3–7 stay
+   timed fact tours until a verified file is there. */
 (function () {
   var V = GAME_CONTENT.videos;
   V["s9-lexington"] = {
     title: "The Midnight Ride and Lexington Green",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 11.65, 20.57, 30.52, 38.12, 48.59], // narration starts 0.5 s after each cue
     cues: [
-      "On the night of **April 18, 1775**, General **Thomas Gage** orders troops to **Concord** to seize hidden militia stores.",
-      "**Paul Revere** and **William Dawes** ride to spread the alarm. Dr. **Samuel Prescott** joins them on the road to Concord.",
-      "A British patrol stops the riders. **Revere is captured**. Dawes does not reach Concord. **Prescott gets through**.",
-      "At dawn on **April 19**, about **70** militiamen under Captain **John Parker** stand on **Lexington Green**.",
-      "A shot rings out. No one is sure who fired first. British regulars volley and charge.",
-      "**Eight** Lexington men are killed and ten are wounded. The regulars march on toward Concord. The war has begun."
+      "On **April 18, 1775**, General **Thomas Gage** sends troops to seize militia stores at **Concord**. Two lanterns in the **Old North Church** warn they are crossing by water.",
+      "**Paul Revere** and **William Dawes** ride by different roads to spread the alarm. Dr. **Samuel Prescott** joins them on the road to Concord.",
+      "A British patrol stops them. **Revere is captured**. **William Dawes** gets away, but does not reach Concord. **Samuel Prescott** jumps a stone wall and gets through.",
+      "At dawn on **April 19**, about **70** men of the militia, under Captain **John Parker**, stand on **Lexington Green**.",
+      "Major **John Pitcairn**'s regulars order them to disperse. A single shot rings out. No one knows who fired first. Then the regulars fire a volley, and charge.",
+      "**Eight** Lexington men are killed, and ten are wounded. The regulars march on toward Concord. The war has begun."
     ],
     facts: [
       "Gage's written order told Lieutenant Colonel **Francis Smith** to seize and destroy stores, and not to plunder the inhabitants.",
@@ -31,14 +31,14 @@
   };
   V["s9-concord"] = {
     title: "The North Bridge",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 8.23, 16.1, 24.0, 31.58, 40.65], // narration starts 0.5 s after each cue
     cues: [
-      "At **Concord**, militia gather on a ridge above the **North Bridge**. British soldiers search the town for hidden stores.",
-      "Smoke from burned gun carriages makes the militia think the town is on fire. They advance toward the bridge.",
-      "The British fire. The militia fire back. Emerson later called it \"the **shot heard round the world**.\"",
-      "The regulars turn back toward **Boston**, sixteen miles away. Militia fire from stone walls, trees, and houses all along the road.",
-      "By night the British have lost about **73 killed**, plus many wounded and missing. The colonists have lost about **49 killed**.",
-      "News flies down the post roads. Thousands of militiamen surround Boston and **besiege** the British in the city."
+      "At **Concord**, militia gather on a ridge above the **North Bridge**. British soldiers search the town, but most of the stores are already hidden.",
+      "Smoke from burning gun carriages makes the militia fear the town is on fire. They march down toward the bridge.",
+      "The British fire, killing two militiamen. The militia fire back. Emerson later called it the **shot heard round the world**.",
+      "The regulars turn back toward **Boston**. Militia fire from stone walls, trees, and houses all along the road.",
+      "By nightfall, the British have lost about **73** killed, plus many wounded and missing. The colonists have lost about **49** killed.",
+      "Thousands of militiamen from many towns surround Boston. The **siege of Boston** has begun."
     ],
     facts: [
       "Most of the stores at Concord had already been **hidden**. The British found little.",

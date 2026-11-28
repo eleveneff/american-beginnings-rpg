@@ -4,3 +4,6 @@ Done: harness (tests/harness-lib, clearance-test, input-test, budget-test(+basel
 Before/after shots: shots-harness/v3.4.3/{before,after}/ ; sweep: shots-harness/v3.4.3/sweep/<vp>/.
 Remaining: finish full harness run (/tmp/v343-logs/harness.log), run smoke/world/s7-s9/keys/camera tests, commit+push, gh pr create, remove /workspace/shared/qc.lock, report.
 Dev server: python3 tests/serve.py 8878 ; NODE_PATH=/tmp/abrpg-node-p/node_modules
+
+## Final (Nov 28, 3 PM ET)
+All tests re-run; PR opened, NOT merged. See NEXT.md "v3.4.3 test status". qc.lock removed.

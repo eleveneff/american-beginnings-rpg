@@ -1,6 +1,6 @@
-/* v3.4.1 Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–2 (Lexington and Concord)
-   have files in assets/video/<key>.mp4, with sidecar .srt/.vtt captions. Scrolls 3–7 stay
-   timed fact tours until a verified file is there. */
+/* v3.4.2 Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–4 (Lexington, Concord,
+   the Second Congress, and Bunker Hill) have files in assets/video/<key>.mp4, with sidecar
+   .srt/.vtt captions. Scrolls 5–7 stay timed fact tours until a verified file is there. */
 (function () {
   var V = GAME_CONTENT.videos;
   V["s9-lexington"] = {
@@ -57,14 +57,14 @@
   };
   V["s9-second-congress"] = {
     title: "The Second Continental Congress",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 12.98, 22.26, 30.69, 41.59, 49.81], // narration starts 0.5 s after each cue
     cues: [
-      "The **Second Continental Congress** opens on **May 10, 1775**, in the **Pennsylvania State House** in Philadelphia, the building we call **Independence Hall**.",
-      "The First Congress had met at **Carpenters' Hall** in 1774 and agreed to return in May. By now, the shooting has started.",
-      "In July the delegates send the **Olive Branch Petition** to King **George III**, a last appeal for peace. The king will not receive it.",
-      "On **June 15, 1775**, Congress chooses **George Washington** of Virginia to command a new **Continental Army**.",
-      "A Virginian at the head of a New England army is meant to show that this is a cause for **all** the colonies.",
-      "Washington takes command on **Cambridge Common** on **July 3, 1775**. He finds courage, short enlistments, and little powder."
+      "On **May 10, 1775**, the **Second Continental Congress** opens in the **Pennsylvania State House** in Philadelphia, now called **Independence Hall**. Its bell will not be called the **Liberty Bell** until the eighteen thirties.",
+      "The First Congress had met at **Carpenters' Hall** in **1774**, and agreed to meet again in May. Now the shooting has started.",
+      "Many delegates still hope for peace. But **Massachusetts** is already at war, and Congress must decide what to do about it.",
+      "On **June 15**, Congress chooses **George Washington** of Virginia to command a new **Continental Army**. A Virginian leading a New England army shows this is a cause for all the colonies.",
+      "Washington takes command at **Cambridge** on **July 3**. He finds plenty of courage, but short enlistments, and very little powder.",
+      "Congress sends the **Olive Branch Petition**. It is a last appeal to the king for peace. King **George the Third** will not receive it, and declares the colonies in **rebellion**. Independence is still a year away."
     ],
     facts: [
       "The king declared the colonies in **rebellion** after rejecting the Olive Branch.",
@@ -82,15 +82,15 @@
     ]
   };
   V["s9-bunker-hill"] = {
-    title: "The Battle of Bunker Hill",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    title: "The Battle of Bunker Hill (Breed's Hill)",
+    cueTimes: [0, 10.81, 18.54, 26.43, 35.73, 44.9], // narration starts 0.5 s after each cue
     cues: [
-      "On the night of **June 16–17, 1775**, colonial troops are told to fortify **Bunker Hill**. Instead they dig a redoubt on **Breed's Hill**, closer to Boston.",
-      "In the morning, General **William Howe** lands about **2,200** British regulars. Warships fire on the hill.",
-      "Tradition says the defenders are told, \"Don't fire until you see the **whites of their eyes**.\" The point is discipline, and scarce powder.",
-      "The militia throws back the **first two** assaults with terrible volleys.",
-      "On the **third** attack the defenders' **powder runs out**. The British take the hill at the point of the bayonet.",
-      "It is a British victory at a terrible cost: about **1,000** British killed or wounded, and about **400** colonists, including Dr. **Joseph Warren**."
+      "On the night of **June 16, 1775**, colonial troops are told to fortify **Bunker Hill**. Instead, they dig an earthen fort on **Breed's Hill**, closer to Boston.",
+      "At dawn, British warships open fire. General **William Howe** lands more than **2,000** regulars on the peninsula.",
+      "**Charlestown** is set ablaze. The regulars climb the hill in the summer heat, through long grass, in heavy packs and wool coats.",
+      "Tradition says the order was, don't fire until you see the whites of their eyes. It may have been **Prescott** or **Putnam**. The point was to save scarce powder.",
+      "Close, deadly volleys throw back the first two assaults, but the defenders' powder is nearly gone. On the third attack, the British take the fort with the bayonet.",
+      "It is a British victory, at a terrible cost: about **1,000** British killed or wounded, and over **400** colonists, including Dr. **Joseph Warren**."
     ],
     facts: [
       "The battle is still called Bunker Hill, but it was fought on **Breed's Hill**.",

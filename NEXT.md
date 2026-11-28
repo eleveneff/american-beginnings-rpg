@@ -1,5 +1,7 @@
 # NEXT: resume notes for American Beginnings RPG
 
+- **v3.4.2 shipped (Nov 28):** Level 9 videos 3–4 are live (s9-second-congress, s9-bunker-hill) with cue-synced captions. Scrolls 5–7 remain empty placeholder tours. Version marker `v3.4.2`.
+
 - **v3.4.1 shipped (Nov 28):** Level 9 videos 1–2 are live (s9-lexington, s9-concord) with cue-synced captions. Scrolls 3–7 remain empty placeholder tours. Version marker `v3.4.1`.
 
 - **v3.4 shipped (Nov 16):** Level 9 Independence Declared (1775–76) is live. Version marker `v3.4`. Seven L9 video slots remain empty (no videos in this publish). Live: https://eleveneff.github.io/american-beginnings-rpg/.

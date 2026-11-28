@@ -72,5 +72,7 @@ The Mound Builders clip was rebuilt in the Level 2 update with a new Cahokia sho
 
 **Level 4 and Roanoke (v3.1.1):** `s4-conquest.mp4`, `s4-spanish-na.mp4`, `s4-spanish-life.mp4`, `s4-france.mp4`, `s4-dutch.mp4`, and `s5-roanoke.mp4` use the same narrator (`en_GB-aru-medium`, speaker 3) and burned-in fact cards. Captions in `content/videos.js` match the cleared scripts, and `cueTimes` is the caption start (narration begins 0.5 s later). The files are stored under these canonical names.
 
-**Level 9 scrolls 1–2 (v3.4.1):** `s9-lexington.mp4` and `s9-concord.mp4` use the same narrator (`en_GB-aru-medium`, speaker 3) and burned-in fact cards, with sidecar `.srt`/`.vtt` captions. Captions in `content/s9-videos.js` match the cleared scripts, and `cueTimes` is the caption start (narration begins 0.5 s later). Scrolls 3–7 stay fact tours until their files land.
+**Level 9 scrolls 1–2 (v3.4.1):** `s9-lexington.mp4` and `s9-concord.mp4` use the same narrator (`en_GB-aru-medium`, speaker 3) and burned-in fact cards, with sidecar `.srt`/`.vtt` captions. Captions in `content/s9-videos.js` match the cleared scripts, and `cueTimes` is the caption start (narration begins 0.5 s later).
+
+**Level 9 scrolls 3–4 (v3.4.2):** `s9-second-congress.mp4` and `s9-bunker-hill.mp4` use the same narrator, fact cards, and sidecar `.srt`/`.vtt` captions. Scrolls 5–7 stay fact tours until their files land.
 

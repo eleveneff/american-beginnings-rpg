@@ -1,0 +1,25 @@
+{
+ "_note": "Known issues the clearance test reports but does not fail on (each is tracked for a later stage). gaps: 'level:ring' -> number of the 16 headings where a building or prop (not in the camera-collision list) hides her. body: 'level:what' a prop inside her footprint. Fixed items are removed from this file; a new or worse item fails the test.",
+ "gaps": {
+  "s2:s2-l5": 1,
+  "s2:s2-timeline": 2,
+  "s3:s3-l1": 1,
+  "s3:sails": 2,
+  "s3:s3-l6": 1,
+  "s3:sail-palos": 1,
+  "s3:after": 3,
+  "s6:s6-l3": 1,
+  "s6:capitol": 2,
+  "s6:trade6": 1,
+  "s6:s6-l1": 1,
+  "s6:s6-timeline": 1,
+  "s8:tree": 1,
+  "s8:s8-l7": 1,
+  "s8:troops": 1,
+  "s8:s8-l8": 1,
+  "s9:buckman": 1
+ },
+ "body": [
+  "s3:ring s3-timeline"
+ ]
+}

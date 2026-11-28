@@ -44,7 +44,7 @@ export const REG = {
     { id: 'homespun', file: 'homespun', title: 'Spin Homespun', icon: '🧶', station: 'longwharf', ring: [-28, -34], arena: [-22, -34, -Math.PI / 2] },
   ],
   s9: [
-    { id: 'midnight', file: 'midnight', title: 'The Midnight Ride', icon: '🐎', station: 'lexington', ring: [-4, -63.5], arena: [-4, -70, 0] },
+    { id: 'midnight', file: 'midnight', title: 'The Midnight Ride', icon: '🐎', station: 'lexington', ring: [-4, -63.5], arena: [-4, -70, 0], signSide: -1 },
     { id: 'bunker', file: 'bunker', title: 'Hold the Hill', icon: '⛰️', station: 'bunkerhill', ring: [12, 2], arena: [20, 2, Math.PI / 2] },
   ],
 };
@@ -111,7 +111,7 @@ function signs(L) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   for (const r of defs) {
     const g = REG[L.sid].find(q => 'mg-' + L.sid + '-' + q.id === r.def.id); if (!g) continue;
-    const ay = g.arena[2] + Math.PI, sx = r.def.x + Math.cos(ay) * 1.9, sz = r.def.z - Math.sin(ay) * 1.9;
+    const ay = g.arena[2] + Math.PI, side = g.signSide || 1, sx = r.def.x + Math.cos(ay) * 1.9 * side, sz = r.def.z - Math.sin(ay) * 1.9 * side;   // v3.4.3: signSide -1 puts the sign on the other side of the ring (the Midnight Ride sign stood on the Level 9 start spot)
     const root = new THREE.Group(); root.name = 'mg-sign:' + g.id; root.position.set(sx, A.supportY(sx, sz), sz); root.rotation.y = ay;
     const kit = { list: [] };
     const box = (w, h, d, c, x, y, z) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.translate(x, y, z); const n = b.attributes.position.count, col = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) { const j = 0.93 + 0.14 * ((i / 6 | 0) % 3) / 2; col.set([cc.r * j, cc.g * j, cc.b * j], i * 3); } b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.deleteAttribute('uv'); kit.list.push(b); };

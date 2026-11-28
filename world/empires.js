@@ -232,6 +232,9 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     g.push(P(BOX(0.9, 1.7, 0.08), '#4a3420', 0, 0.85, -0.7));
     building(M(g), hx, hz, Math.PI, 10, 4.6, 6.5);
     add(flagGeo('france'), hx - 6.4, hz - 1.6);
+    // v3.4.3: the dovecote and the flagpole stand just outside the building's footprint, so the camera used to pass through them (a big brown pillar and a dark post filled the view at the Quebec scroll). Now they are solid and the camera stops short of them.
+    circ(hx - 5.6, hz - 1.4, 0.9); occC(hx - 5.6, hz - 1.4, 0.8, gy(hx, hz) + 6.4); occC(hx - 6.4, hz - 1.6, 0.2, gy(hx, hz) + 7);
+    occBox(hx - 4.8, hx + 4.8, hz + 1.9, hz + 2.6, gy(hx, hz) + 2.9);   // the gallery rail along the south side
     building(longhouseGeo(6, rnd), -25.5, 60.5, 0.1, 3.8, 6.2, 2.8);
     labels.push([STATIONS.quebec, '4 · Quebec, 1608', 'France · Champlain · the Wendat and Algonquin']);
   }

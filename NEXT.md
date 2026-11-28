@@ -1,5 +1,7 @@
 # NEXT: resume notes for American Beginnings RPG
 
+- **v3.4.3 stage 1 of the graphics update (Nov 28, PR open, NOT merged until John approves):** the test harness (`tests/run-harness.sh`: camera clearance + character overlap on all 9 levels, real keypress and touch-stick W/Z/A/S tests at iPad size, `renderer.info` budget vs. the v3.4.2 baseline, an iPad/phone screenshot sweep) plus the clear bugs it found: Level 7 start camera inside the cabin (start moved to -4,-61), Level 7 "JOIN, or DIE." board hiding her at its ring (board now a camera wall), Level 4 Quebec dovecote and flagpole (camera went through them; now solid), Level 9 Midnight Ride sign on top of the start spot (sign moved to the other side of its ring), and the canvas had no `touch-action:none` so a touch drag was cancelled as a pan/zoom. 17 single-heading camera gaps on L2/L3/L6/L8/L9 are listed in `tests/clearance-known.json` for later stages. No save, star or control changes. Next: v3.5.0 sky, light and fog. Version marker `v3.4.3`.
+
 - **v3.4.2 shipped (Nov 28):** Level 9 videos 3–4 are live (s9-second-congress, s9-bunker-hill) with cue-synced captions. Scrolls 5–7 remain empty placeholder tours. Version marker `v3.4.2`.
 
 - **v3.4.1 shipped (Nov 28):** Level 9 videos 1–2 are live (s9-lexington, s9-concord) with cue-synced captions. Scrolls 3–7 remain empty placeholder tours. Version marker `v3.4.1`.

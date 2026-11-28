@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);overflow-x:hidden}
 body{background:#7ec8f0}
-#world{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+#world{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;touch-action:none}   /* v3.4.3: without this a touch drag on the canvas (the floating stick, drag-to-look) is cancelled by the browser as a pan/zoom after the first move */
 #sky-fallback{position:fixed;inset:0;z-index:-1;background:linear-gradient(#f6b98a,#7ec8f0 55%,#8fc46a 55%,#3f8a4a)}
 #topbar{position:sticky;top:0;z-index:5;display:flex;gap:.5rem;align-items:center;padding:.5rem .75rem;background:rgba(20,30,50,.55);backdrop-filter:blur(4px)}
 #hud{flex:1;color:#fff;font-weight:bold;text-shadow:0 2px 0 #000;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;font-size:.95rem}

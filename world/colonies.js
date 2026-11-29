@@ -13,7 +13,6 @@
 // Plymouth Rock landing scene, no buckled hats. English flags are the red cross of St. George. Nothing here touches the save.
 import * as THREE from 'three';
 import { vc, P, M, rng, tube, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL, shipGeo } from './voyage.js';
-import { inClearing } from './landmarks.js';
 export { labelSprite, setRingState, RING_COL };
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -211,8 +210,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [x, z] of [A, B, T]) { const g = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.push(P(CYL(0.2, 0.22, 2.9, 5), '#7a5a3a', Math.cos(a) * 2.1, 1.45, Math.sin(a) * 2.1, 0, 0, 0, 1, 1, 1, 0.1, rnd)); } g.push(P(CYL(1.9, 1.9, 0.2, 12), '#6b4f36', 0, 1.6, 0));
       add(M(g), x, z); circ(x, z, 2.3); occC(x, z, 2.3, gy(x, z) + 3); }
     building(englishHouseGeo(3.6, 3.0, 2.3, rnd, '#a89068'), -22, -19.5, Math.PI, 3.6, 3.0, 4.4);   // the storehouse, its door toward the gate
-    // v3.7: the triangle was historically correct but empty (Strachey 1610; Historic Jamestowne). Add a second house, a well, a cook fire and stores, keeping the three gates and the centre ring clear.
-    building(englishHouseGeo(3.4, 2.8, 2.2, rnd, '#9a8460'), -28.2, -22.2, Math.PI / 2, 3.4, 2.8, 4.2);
+    // v3.7: the triangle was historically correct but empty (Strachey 1610; Historic Jamestowne). A second house would sit on the fort5 ring, so only a well, a cook fire and stores are added, keeping the three gates and the centre ring clear.
     add(M([P(CYL(0.7, 0.8, 0.55, 12), '#8a867c', 0, 0.28, 0), P(CYL(0.55, 0.55, 0.2, 12), '#5a5850', 0, 0.52, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', -0.55, 0.9, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', 0.55, 0.9, 0), P(CYL(0.04, 0.04, 1.2, 5), '#5a3d24', 0, 1.5, 0, 0, 0, Math.PI / 2)]), -18.2, -26.8); circ(-18.2, -26.8, 0.85);
     add(M([P(CYL(0.55, 0.65, 0.22, 8), '#5a4a3a', 0, 0.12, 0), P(new THREE.ConeGeometry(0.32, 0.45, 5), '#e0802a', 0, 0.42, 0)]), -25.6, -27.4);
     add(M([P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', -0.7, 0.45, 0), P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', 0.7, 0.45, 0), P(BOX(1.6, 0.7, 0.55), '#6b4f36', 0, 0.7, 0)]), -16.4, -23.2, 0.4); circ(-16.4, -23.2, 0.8);
@@ -285,7 +283,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const fieldZone = (x, z) => (x > 2 && x < 23 && z > -32 && z < -24) || (x > 13 && x < 27 && z > 15 && z < 26) || (x > -42 && x < 4 && z > -51 && z < -44) || (x > -44 && x < -30 && z > -37 && z < -31); // last two: keep the banks clear around the ships at anchor
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 184, h = groundH(x, z);
-      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || fieldZone(x, z) || inClearing(x, z, 1) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
+      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || fieldZone(x, z) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const sc = () => 0.8 + rnd() * 0.45;
   const south = (x, z) => z < 2, nth = (x, z) => z >= 2;

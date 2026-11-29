@@ -9,7 +9,6 @@
 //    kept off roads, stations, rings, mats and buildings. Instanced, no shadow casting, so frame time barely moves.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
-import { inClearing } from './landmarks.js';
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -202,7 +201,6 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
     if (B.pathDist && B.pathDist(x, z) < roadPad) return false;
     if (sid === 's1' && z > 108) return false;   // ice and the corridor stay bare
     const gc = gcol.get(gk(x, z)); if (gc && gc[2] > gc[1] * 0.98 && gc[2] > 0.45) return false;   // no plants on snow
-    if (inClearing(x, z, 1.2)) return false;
     for (const k in st) { const s = st[k]; if (Math.hypot(x - s.x, z - s.z) < (s.r || 0) + 3.5) return false; }
     for (const r of ringPts) if (Math.hypot(x - r.x, z - r.z) < 3) return false;
     for (const m of mats) if (Math.abs(x - m.x) < 3 && Math.abs(z - m.z) < 3) return false;

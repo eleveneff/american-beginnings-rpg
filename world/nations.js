@@ -13,7 +13,6 @@
 // chunkey yard. No metal tools, wheels, glass, horses, sheep or log cabins. Nothing here reads or writes the progress save.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
-import { inClearing } from './landmarks.js';
 
 export const WATER_Y = -0.55, CAVE_X = 4000;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -490,7 +489,7 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const blocked = (x, z, pad) => { for (const c of colliders.out) { if (c.type === 'c' && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; if (c.type === 'b' && Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) return true; } return false; };
   const spots = (count, ok, minPath, pad = 1.5, edge = 10) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 60) {
       const x = BOUNDS.x0 - edge + rnd() * (BOUNDS.x1 - BOUNDS.x0 + 2 * edge), z = BOUNDS.z0 - edge + rnd() * (BOUNDS.z1 - BOUNDS.z0 + 2 * edge);
-      if (pathDist(x, z) < minPath || z > shoreZ(x) - 9 || inClearing(x, z, 1)) continue;
+      if (pathDist(x, z) < minPath || z > shoreZ(x) - 9) continue;
       let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < s.r + 2) near = true; } if (near) continue;
       if (Math.hypot(x - PALISADE.x, z - PALISADE.z) < PALISADE.r + 2.5 || (Math.abs(x - MOUND.x) < MOUND.hx + 3 && Math.abs(z - MOUND.z) < MOUND.hz + 3)) continue;
       if (FIELDS.some(f => inRect(x, z, f, 1.5)) || blocked(x, z, pad) || (ok && !ok(x, z, regionOf(x, z)))) continue; out.push([x, z]); } return out; };

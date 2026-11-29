@@ -9,7 +9,6 @@
 // white royal flag with gold lilies, the Dutch the orange-white-blue Prince's Flag. Nothing here reads or writes the save.
 import * as THREE from 'three';
 import { vc, P, M, rng, tube, CYL, BOX, tris, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, palmGeo, bohioGeo, labelSprite, setRingState, RING_COL } from './voyage.js';
-import { inClearing } from './landmarks.js';
 export { labelSprite, setRingState, RING_COL };
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -232,8 +231,6 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     g.push(P(CYL(0.7, 0.7, 5.6, 8), '#a08462', 5.6, 2.8, 1.4), P(new THREE.ConeGeometry(1.0, 1.4, 8), '#5a4a40', 5.6, 6.3, 1.4));   // the dovecote
     g.push(P(BOX(0.9, 1.7, 0.08), '#4a3420', 0, 0.85, -0.7));
     building(M(g), hx, hz, Math.PI, 10, 4.6, 6.5);
-    // v3.7: a low timber palisade around the yard, open to the river on the south, after Champlain's 1608 Habitation engraving (LOC). Kept low so it does not fill the camera (the v3.4.3 dovecote/flag fix).
-    wall(hx - 8.2, 56.0, hx - 8.2, 59.0, 2.4); wall(hx + 8.2, 56.0, hx + 8.2, 59.0, 2.4); wall(hx - 8.2, 56.0, hx - 2.4, 56.0, 2.4); wall(hx + 2.4, 56.0, hx + 8.2, 56.0, 2.4);
     add(flagGeo('france'), hx - 6.4, hz - 1.6);
     // v3.4.3: the dovecote and the flagpole stand just outside the building's footprint, so the camera used to pass through them (a big brown pillar and a dark post filled the view at the Quebec scroll). Now they are solid and the camera stops short of them.
     circ(hx - 5.6, hz - 1.4, 0.9); occC(hx - 5.6, hz - 1.4, 0.8, gy(hx, hz) + 6.4); occC(hx - 6.4, hz - 1.6, 0.2, gy(hx, hz) + 7);
@@ -289,7 +286,7 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const blocked = (x, z, pad) => { for (const c of colliders.out) { if (c.tag === 'cliff') continue; if (c.type === 'c' && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; if (c.type === 'b' && Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) return true; } return false; };
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -100 + rnd() * 230, z = -90 + rnd() * 184, h = groundH(x, z);
-      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || inClearing(x, z, 1) || Math.hypot(x - 23, z - 20) < 8 || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
+      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || Math.hypot(x - 23, z - 20) < 8 || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const sc = () => 0.8 + rnd() * 0.45;
   const fl = (x, z) => z < -28 && x < 25, des = (x, z) => x > 36, mid = (x, z) => !fl(x, z) && !des(x, z) && z < 44, nor = (x, z) => z > 52 && z < 63;

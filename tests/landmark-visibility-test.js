@@ -5,8 +5,8 @@
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ [LEVELS=s1,s2] node tests/landmark-visibility-test.js */
 const H = require('./harness-lib');
 const LEVELS = (process.env.LEVELS || 's1,s2,s3,s4,s5').split(',');
-const TREE = /^(elms|maples|oaks|pines|birches|palms|laurels|spruces|conifers|trees|cypress|junipers|shrubs|sage|olives|willows)$/;
 const SWEEP = () => {
+  const TREE = /^(elms|maples|oaks|pines|birches|palms|laurels|spruces|conifers|trees|cypress|junipers|shrubs|sage|olives|willows)$/;
   const { L, THREE } = __world._dbg();
   const lm = (L.lvl && (L.lvl.landmarks || (L.lvl.scene && L.lvl.scene.userData.landmarks))) || {};
   const list = lm.list || [];

@@ -6,7 +6,6 @@
 // ice-sheet margin. NO horses, metal, wheels, planks, castles or candles. Nothing here reads or writes the save.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
-import { inClearing } from './landmarks.js';
 
 export const WATER_Y = -0.22, CAVE_X = 4000;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -387,7 +386,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     box(-200, 200, 190.2, 300); }
   // scattered boulders (collide), dwarf willow scrub and grass tufts (walk-through), far mountains
   const boulderGeo = vc(new THREE.DodecahedronGeometry(1, 0), '#86827b', 0.15, rnd), shrubGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#6f7a45', 0.2, rnd), tuftGeo = vc(new THREE.ConeGeometry(0.12, 0.45, 4), '#b3a56a', 0.2, rnd);
-  const spots = (count, ok, minPath) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 40) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (118 - BOUNDS.z0); if (pathDist(x, z) < minPath) continue; if (riverS(x, z) < 5.5) continue; if (inClearing(x, z, 1)) continue; let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < 11) near = true; } if (near || (ok && !ok(x, z))) continue; out.push([x, z]); } return out; };
+  const spots = (count, ok, minPath) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 40) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (118 - BOUNDS.z0); if (pathDist(x, z) < minPath) continue; if (riverS(x, z) < 5.5) continue; let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < 11) near = true; } if (near || (ok && !ok(x, z))) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, scl, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s, sy], i) => { o.position.set(x, groundH(x, z), z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (sy || 1), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; if (name) m.name = name; scene.add(m); return m; };
   const bould = spots(34, null, 6).map(([x, z]) => [x, z, 0.6 + rnd() * 1.1, 0.7]); inst(boulderGeo, bould, 1, true, 'boulders'); bould.forEach(([x, z, s]) => { circ(x, z, s * 0.95); mergeAO.addAO({ x, z }, s * 1.5, 0.9); });
   const shrubs = spots(80, null, 3).map(([x, z]) => [x, z, 0.45 + rnd() * 0.5, 0.55]);

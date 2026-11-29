@@ -126,16 +126,17 @@ function oldSouthGeo(rnd) {   // Old South Meeting House (1729): a brick hall wi
   g.push(P(BOX(w + 0.1, 0.16, d + 0.1), trim, 0, h, 0));
   for (let i = -2; i <= 2; i++) if (i) g.push(P(BOX(0.6, 1.15, 0.06), '#e8e4da', i * w / 6, h * 0.62, d / 2 + 0.03), P(BOX(0.46, 1.0, 0.07), '#2a3440', i * w / 6, h * 0.62, d / 2 + 0.04));
   g.push(P(BOX(1.15, 2.2, 0.08), '#2a3a2a', 0, 1.1, d / 2 + 0.03));
-  const tz = d / 2 + 1.0;   // tower on the SOUTH front; with rotation Math.PI it faces the approach
-  g.push(P(BOX(2.4, h + 2.4, 2.4), brick, 0, (h + 2.4) / 2, tz, 0, 0, 0, 1, 1, 1, 0.03, rnd));
-  g.push(P(BOX(2.0, 2.6, 2.0), wood, 0, h + 2.4 + 1.3, tz));
+  const tz = d / 2 + 1.0;   // tower on the SOUTH front; brick to the eaves, then a long white belfry so the white stages read below the HUD at the approach
+  g.push(P(BOX(2.4, h, 2.4), brick, 0, h / 2, tz, 0, 0, 0, 1, 1, 1, 0.03, rnd));
+  g.push(P(BOX(1.15, 2.2, 0.08), '#2a3a2a', 0, 1.1, tz + 1.22));   // door in the tower
+  g.push(P(BOX(2.15, 3.4, 2.15), wood, 0, h + 1.7, tz));
   for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    const ox = Math.sin(a) * 1.02, oz = tz + Math.cos(a) * 1.02;
-    g.push(P(BOX(a % Math.PI === 0 ? 0.9 : 0.08, 1.6, a % Math.PI === 0 ? 0.08 : 0.9), '#2a3440', ox, h + 2.4 + 1.3, oz));
+    const ox = Math.sin(a) * 1.09, oz = tz + Math.cos(a) * 1.09;
+    g.push(P(BOX(a % Math.PI === 0 ? 1.0 : 0.08, 2.0, a % Math.PI === 0 ? 0.08 : 1.0), '#2a3440', ox, h + 1.7, oz));
   }
-  g.push(P(BOX(1.4, 1.6, 1.4), wood, 0, h + 2.4 + 2.6 + 0.8, tz));
-  g.push(P(new THREE.ConeGeometry(0.85, 6.4, 8), wood, 0, h + 2.4 + 2.6 + 1.6 + 3.2, tz));
-  g.push(P(CYL(0.03, 0.03, 0.9, 4), '#c9a227', 0, h + 2.4 + 2.6 + 1.6 + 6.5, tz));
+  g.push(P(BOX(1.5, 1.5, 1.5), wood, 0, h + 3.4 + 0.75, tz));
+  g.push(P(new THREE.ConeGeometry(0.88, 5.2, 8), wood, 0, h + 3.4 + 1.5 + 2.6, tz));
+  g.push(P(CYL(0.03, 0.03, 0.8, 4), '#c9a227', 0, h + 3.4 + 1.5 + 5.3, tz));
   return M(g);
 }
 function faneuilGeo(rnd) {   // Faneuil Hall as built in 1742 (before Bulfinch's 1806 enlargement): two storeys, an open ground-floor market arcade, a cupola in the centre of the roof, and Shem Drowne's gilded grasshopper vane. NPS Boston NHP.

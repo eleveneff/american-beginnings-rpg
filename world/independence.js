@@ -158,7 +158,7 @@ function tavernGeo(rnd) {   // Buckman Tavern: a long two-storey clapboard inn f
   g.push(P(BOX(0.9, 1.9, 0.08), '#2a3a2a', 0, 0.95, 1.72));
   g.push(P(BOX(1.2, 0.16, 0.7), '#d0ccc4', 0, 0.2, 2.05));
   for (const sx of [-2.2, 2.2]) for (const fl of [1.15, 2.55]) g.push(P(BOX(0.55, 0.75, 0.06), '#e8e4da', sx, fl, 1.73), P(BOX(0.42, 0.62, 0.07), '#2a3440', sx, fl, 1.74));
-  g.push(P(CYL(0.04, 0.05, 1.1, 5), '#5a3d24', 2.2, 3.4, 1.9), P(BOX(0.85, 0.55, 0.06), '#6a3a2a', 2.2, 2.85, 2.15));   // hanging sign
+  g.push(P(CYL(0.04, 0.05, 1.1, 5), '#5a3d24', 2.2, 3.4, 1.9), P(BOX(0.85, 0.55, 0.06), '#6a3a2a', 2.2, 2.85, 2.15));   // hanging sign on the Green side (local +z; rotation Math.PI/2 → world +x)
   return M(g);
 }
 function independenceHallGeo(rnd) {   // Pennsylvania State House as it stood in 1776: long brick hall, a brick tower, and the original wooden steeple (already decaying; taken down in 1781, rebuilt 1828 — we show the 1776 one, not Strickland's). No clock on the tower: Thomas Stretch's 1753 clock had faces on the east and west ends of the main building (NPS Independence NHP; matches the v3.4.2 1775 State House).

@@ -84,25 +84,25 @@ function brickHouseGeo(w, d, h, rnd, wall = '#a8553a', roof = '#5a4a44') {   // 
   for (const sx of [-1, 1]) g.push(P(BOX(0.6, 1.4, 0.8), '#8a4a34', sx * (w / 2 - 0.3), h + 0.9, 0));
   return M(g);
 }
-function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 1705): an H of two brick wings with apsidal south ends, a connecting conference room, and a modest octagonal cupola — no Gothic spire. Colonial Williamsburg; NPS Colonial National Historical Park.
+function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 1705): an H of two rectangular brick wings, a connecting conference room, and an octagonal cupola — no Gothic spire. Apsidal ends were tried and dropped because half-cylinders read as silos at this scale; Colonial Williamsburg; NPS Colonial National Historical Park.
   const brick = '#a8553a', trim = '#efe8d6', roof = '#5a4a44', wood = '#f2efe6';
   const g = [];
   for (const sx of [-1, 1]) {
     const bx = sx * 3.35;
     g.push(P(BOX(4.2, 5.0, 6.4), brick, bx, 2.5, 0.3, 0, 0, 0, 1, 1, 1, 0.04, rnd));
     for (const p of roofGeo(4.2, 6.4, 1.6, roof)) { p.translate(bx, 5.0, 0.3); g.push(p); }
-    g.push(P(new THREE.CylinderGeometry(2.1, 2.1, 5.0, 14, 1, false, 0, Math.PI), brick, bx, 2.5, -2.9, 0, Math.PI / 2 * (1 + sx), 0));
     g.push(P(BOX(0.55, 1.2, 0.7), '#8a4a34', bx, 6.3, 2.9));
     g.push(P(BOX(4.4, 0.12, 6.6), trim, bx, 2.55, 0.3));
     for (const fl of [1.4, 3.55]) for (const dz of [-1.6, 0.4, 2.2]) g.push(P(BOX(0.55, 0.9, 0.06), '#e8e4da', bx + sx * 2.12, fl, dz), P(BOX(0.42, 0.76, 0.07), '#2a3440', bx + sx * 2.13, fl, dz));
+    for (const fl of [1.4, 3.55]) for (const dx of [-0.85, 0.85]) g.push(P(BOX(0.55, 0.9, 0.06), '#e8e4da', bx + dx, fl, -2.92), P(BOX(0.42, 0.76, 0.07), '#2a3440', bx + dx, fl, -2.93));
   }
   g.push(P(BOX(2.6, 4.6, 3.0), brick, 0, 2.3, 0.2));
   for (const p of roofGeo(2.6, 3.0, 1.2, roof)) { p.translate(0, 4.6, 0.2); g.push(p); }
   g.push(P(BOX(1.1, 2.0, 0.08), '#3a5a4a', 0, 1.0, -1.32));
-  g.push(P(new THREE.CylinderGeometry(1.05, 1.05, 1.7, 8), wood, 0, 5.55, 0.2));
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8; g.push(P(BOX(0.08, 0.9, 0.45), '#2a3440', Math.cos(a) * 1.02, 5.55, 0.2 + Math.sin(a) * 1.02, 0, a, 0)); }
-  g.push(P(new THREE.ConeGeometry(1.15, 1.1, 8), wood, 0, 6.95, 0.2));
-  g.push(P(CYL(0.03, 0.03, 0.6, 4), '#c9a227', 0, 7.6, 0.2));
+  g.push(P(new THREE.CylinderGeometry(1.25, 1.25, 2.1, 8), wood, 0, 5.85, 0.2));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8; g.push(P(BOX(0.08, 1.1, 0.5), '#2a3440', Math.cos(a) * 1.22, 5.85, 0.2 + Math.sin(a) * 1.22, 0, a, 0)); }
+  g.push(P(new THREE.ConeGeometry(1.4, 1.3, 8), wood, 0, 7.5, 0.2));
+  g.push(P(CYL(0.03, 0.03, 0.7, 4), '#c9a227', 0, 8.25, 0.2));
   return M(g);
 }
 function rowHouseGeo(w, d, h, rnd, wall = '#a8553a', roof = '#5a4a44') {   // a Philadelphia Georgian row house: sash windows, a pent eave over the first floor, a stone stoop
@@ -122,6 +122,7 @@ function meetinghouseGeo(w, d, h, rnd, wall = '#f2efe6') {   // a New England me
   g.push(P(BOX(0.9, 1.8, 0.08), '#5a3d24', 0, 0.9, d / 2 + 0.04));
   const tz = d / 2 + 0.7;
   g.push(P(BOX(2.0, h + 1.6, 2.0), wall, 0, (h + 1.6) / 2, tz));
+  g.push(P(BOX(0.85, 1.8, 0.08), '#5a3d24', 0, 0.9, tz + 1.02));
   g.push(P(BOX(1.6, 1.8, 1.6), '#e8e4da', 0, h + 1.6 + 0.9, tz));
   for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const ox = Math.sin(a) * 0.82, oz = tz + Math.cos(a) * 0.82;
@@ -252,7 +253,7 @@ export function buildThirteen({ mergeAO, rings: ringDefs, matLabels = {} }) {
   { const { x: cx, z: cz } = STATIONS.philadelphia;
     for (const [hx, hz, ry] of [[-22, 0, 0], [-28, -0.5, 0], [-34, 0, 0], [-20, 16, Math.PI], [-32, 16.5, Math.PI]]) building(rowHouseGeo(4.2, 3.4, 4.6, rnd), hx, hz, ry, 4.2, 3.4, 6.1);
     building(rowHouseGeo(4.6, 3.6, 4.2, rnd, '#b46a4a'), -26, 17, Math.PI, 4.6, 3.6, 5.7);   // the Library Company (1731)
-    add(M([P(CYL(0.18, 0.22, 0.7, 8), '#8a867c', 0, 0.35, 0), P(CYL(0.04, 0.05, 1.1, 5), '#5a3d24', 0, 0.9, 0), P(BOX(0.35, 0.08, 0.08), '#3a3a3a', 0.2, 1.15, 0)]), -25.6, 8.2); circ(-25.6, 8.2, 0.35);   // a public pump in the street, off the rings
+    add(M([P(CYL(0.16, 0.2, 0.45, 8), '#8a867c', 0, 0.22, 0), P(CYL(0.04, 0.05, 0.7, 5), '#5a3d24', 0, 0.65, 0), P(BOX(0.28, 0.06, 0.06), '#3a3a3a', 0.16, 0.85, 0)]), -31.4, 5.0); circ(-31.4, 5.0, 0.3);   // a public pump on the east curb, south of the townsfolk and the rings
     add(pressGeo(), -35.5, 5.5, 0.4); box(-36.6, -34.4, 4.8, 6.4);
     add(M([P(BOX(1.4, 0.8, 0.7), '#6b4f36', 0, 0.4, 0), P(BOX(1.2, 0.05, 0.5), '#e8e0c8', 0, 0.82, 0)]), -36.5, 2.6, 0.2);   // a table of printed sheets
     building(M([P(BOX(5, 2.6, 3.6), '#a8553a', 0, 1.3, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd), ...roofGeo(5, 3.6, 1.1, '#5a4a44').map(p => { p.translate(0, 2.6, 0); return p; }), P(BOX(0.9, 1.6, 0.06), '#5a3d24', -1.2, 0.8, 1.82), P(BOX(0.9, 1.6, 0.06), '#5a3d24', 1.2, 0.8, 1.82)]), -38, 12, Math.PI / 2, 5, 3.6, 3.7);   // the plain Quaker meetinghouse

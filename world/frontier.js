@@ -270,7 +270,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     figure(nativeGeo('#e8e0d0', '#5a3a28', '#2a4a7a'), cx + 4.8, cz + 0.6, [cx + 3.5, cz + 3]); figure(nativeGeo('#d8c8a8', '#6a4a2e'), cx + 2.2, cz + 0.4, [cx + 3.5, cz + 3]);
     figure(personGeo('#5a4a3a'), cx + 3.6, cz + 4.6, [cx + 3.5, cz + 2]);
     add(wormFenceGeo(8), cx - 8.2, cz + 6.5, Math.PI / 2, 1, false); box(cx - 8.5, cx - 7.9, cz + 2.5, cz + 10.5);   // a modest yard around the storehouse, north of the rings (this is still a trading post, not later Fort Cumberland)
-    add(canoeGeo(), cx - 14, cz + 2, 0.2, 1, true, WATER_Y + 0.05);
+    // held back: a canoe at (cx-14, cz+2) sits on land — this station has no nearby water at WATER_Y
     labels.push([STATIONS.willscreek, '2 · Wills Creek trading post', 'the fur trade · Native allies']);
   }
   // ===== 3 · The Great Meadows: Fort Necessity, a small ROUND stockade with a storehouse inside (June–July 1754)
@@ -284,8 +284,8 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate
     { const berm = [];
       for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.62 : 1;
-        berm.push(P(BOX(7.4 * shorten, 0.7, 1.35), '#7a6a44', Math.cos(a) * 6.3, 0.28, Math.sin(a) * 6.3, 0, -a, 0));
+        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1;
+        berm.push(P(BOX(8.6 * shorten, 0.5, 1.5), '#7a6a44', Math.cos(a) * 5.7, 0.18, Math.sin(a) * 5.7, 0, -a, 0));
       }
       add(M(berm), fx, fz, 0, 1, false);
     }

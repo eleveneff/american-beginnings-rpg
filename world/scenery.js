@@ -30,7 +30,7 @@ const LOOK = {
             { col: '#9fb0b8', snow: '#e4eaee', kind: a => (a > deg(-60) && a < deg(55)) ? 'sea' : a > deg(55) && a < deg(110) ? 'peaks' : a >= deg(110) && a < deg(170) ? 'mesa' : 'ridge', amp: 0.55 }],
     tint: ['#a8a46a', '#6f9150'], grass: '#7f9452', plant: null,
     flowers: ['#e8b830', '#8f7ad0', '#f2eee2'],   // goldenrod, aster, yarrow
-    rock: '#8d857a', clouds: '#ffffff', cloudN: 10, density: 0.8 },
+    rock: '#8d857a', clouds: '#ffffff', cloudN: 10, density: 0.8, foot: '#6a8a58' },
   s3: { bands: [], tint: ['#c7b277', '#8fa35e'], grass: '#9aa060', plant: '#5f8a45',
     // Spain and the Canaries (x < 20): red poppies and yellow broom; the Caribbean islands: beach morning glory (pink-purple)
     flowers: (x) => x < 20 ? ['#d8402a', '#f0c93a', '#f3efe3'] : ['#c46aa8', '#f3efe3'],
@@ -41,14 +41,42 @@ const LOOK = {
     tint: ['#b6a46c', '#6f8f4c'], grass: '#7f9450', plant: '#557a3c',
     flowers: (x, z) => x > 35 ? ['#e9c43a'] : z > 30 ? ['#f2eee2', '#8f7ad0'] : z < -25 ? ['#f2eee2', '#e9c43a'] : ['#f2eee2', '#e9c43a', '#8f7ad0'],   // chamisa in the desert; asters north; Florida white and yellow
     plantCol: (x, z) => x > 35 ? '#8f9c7a' : z > 30 ? '#4e7d3c' : z < -25 && x < 10 ? '#4f7a3a' : null,   // sagebrush / ferns / saw palmetto
-    rock: (x) => x > 35 ? '#a07a5c' : '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.7 },
+    rock: (x) => x > 35 ? '#a07a5c' : '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.7, foot: '#7a8a68' },
   s5: {   // v2.7: east (-x) the open Atlantic; west (+x) the far Blue Ridge; north the rolling hills of New England; south flat tidewater
     bands: [{ col: '#c2ccd2', snow: '#eef1f3', kind: a => (a > deg(-165) && a < deg(-25)) ? 'sea' : a > deg(40) && a < deg(140) ? 'ridge' : a >= deg(-25) && a <= deg(40) ? 'ridge' : 'low', amp: 0.7 },
             { col: '#a3b2b5', snow: '#e6ebee', kind: a => (a > deg(-170) && a < deg(-15)) ? 'sea' : a > deg(50) && a < deg(130) ? 'ridge' : 'low', amp: 0.45 }],
     tint: ['#a9a066', '#6c8f48'], grass: '#7c9150', plant: '#547a3a',
     flowers: (x, z) => z > 2 ? ['#e8b830', '#8f7ad0', '#f2eee2'] : ['#f2eee2', '#e9c43a', '#c46aa8'],   // goldenrod and asters in a New England autumn; Virginia's white yarrow, yellow and pink phlox
     plantCol: (x, z) => z > 2 ? '#4e7d3c' : null,   // ferns under the New England woods
-    rock: '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.75 }
+    rock: '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.75, foot: '#6a8a58' },
+  s6: {   // Thirteen Colonies: east (−x) the Atlantic; west the Blue Ridge; south the low tidewater; north rolling New England
+    bands: [{ col: '#c2ccd2', snow: '#eef1f3', kind: a => (a > deg(-165) && a < deg(-25)) ? 'sea' : a > deg(40) && a < deg(150) ? 'ridge' : 'low', amp: 0.65 },
+            { col: '#a3b2b5', snow: '#e6ebee', kind: a => (a > deg(-170) && a < deg(-15)) ? 'sea' : a > deg(50) && a < deg(140) ? 'ridge' : 'low', amp: 0.4 }],
+    tint: ['#a9a066', '#6c8f48'], grass: '#7c9150', plant: '#547a3a',
+    flowers: (x, z) => z < -30 ? ['#e9c43a', '#f2eee2'] : ['#e8b830', '#8f7ad0', '#f2eee2'],   // black-eyed Susan and yarrow on the tidewater; goldenrod and aster farther north
+    plantCol: (x, z) => z < -30 ? null : '#4e7d3c',
+    rock: '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.48, foot: '#6a8a58' },
+  s7: {   // French and Indian War: inland forests and rivers (Ohio, Hudson, St. Lawrence); forested ridges all round, no ocean
+    bands: [{ col: '#c4c8c0', snow: '#eef1f3', kind: a => (a > deg(40) && a < deg(150)) ? 'ridge' : 'low', amp: 0.7 },
+            { col: '#a8aea8', snow: '#e6ebee', kind: a => (a > deg(50) && a < deg(140)) ? 'ridge' : 'low', amp: 0.45 }],
+    tint: ['#b09a58', '#6a7a40'], grass: '#7a8448', plant: '#4e6a34',
+    flowers: ['#e8b830', '#8f7ad0', '#f2eee2'],   // autumn goldenrod, aster, yarrow
+    plantCol: () => '#4e6a34',
+    rock: '#8a8278', clouds: '#fdf8ee', cloudN: 9, density: 0.32, foot: '#6a7a4a' },
+  s8: {   // Boston, 1774: harbour and the Atlantic to the east (−x); low New England hills west and north; a greyer harbour day
+    bands: [{ col: '#c5cdd2', snow: '#eef1f3', kind: a => (a > deg(-165) && a < deg(-20)) ? 'sea' : 'low', amp: 0.55 },
+            { col: '#a8b2b8', snow: '#e6ebee', kind: a => (a > deg(-170) && a < deg(-15)) ? 'sea' : 'low', amp: 0.35 }],
+    tint: ['#9a9a72', '#6a7a50'], grass: '#74845a', plant: '#4e6a3c',
+    flowers: ['#8f7ad0', '#f2eee2'],   // late-summer aster and yarrow at the town edge, not a wild meadow
+    plantCol: (x, z) => x < -20 ? null : '#4e6a3c',
+    rock: '#8a8680', clouds: '#eef1f4', cloudN: 8, density: 0.45, foot: '#6a7a58' },
+  s9: {   // Lexington, Concord, Breed's Hill and Philadelphia, spring–summer 1775–76: rolling countryside, no open ocean
+    bands: [{ col: '#c6d0c8', snow: '#eef1f3', kind: a => (a > deg(50) && a < deg(150)) ? 'ridge' : 'low', amp: 0.6 },
+            { col: '#a8b4aa', snow: '#e6ebee', kind: a => (a > deg(55) && a < deg(145)) ? 'ridge' : 'low', amp: 0.38 }],
+    tint: ['#a8a466', '#5f8444'], grass: '#6a8a48', plant: '#4e7a36',
+    flowers: ['#f2eee2', '#e8b830', '#d8402a'],   // ox-eye daisy, buttercup, a little wild columbine — spring into early summer
+    plantCol: () => '#4e7a36',
+    rock: '#8a8278', clouds: '#ffffff', cloudN: 10, density: 0.5, foot: '#6a8a52' }
 };
 
 // ---------- painted horizon band
@@ -56,7 +84,7 @@ function ridgeH(kind, a, layer, amp) {   // a = angle round the horizon; noise i
   const cx = Math.cos(a), sz = Math.sin(a), N = (k, o) => vnoise(cx * k + o, sz * k - o * 0.7);
   const n1 = N(6 + layer, layer * 3 + 1), n2 = N(18 + layer, 9 + layer), n3 = N(1.5, 4 + layer), u = (a / (Math.PI * 2) + 1) % 1;
   if (kind === 'sea') return -1;
-  if (kind === 'peaks') { const t = Math.abs(((u * 60 + layer * 0.37) % 1) - 0.5) * 2; return amp * (0.35 + 0.45 * n3 + 0.35 * (1 - t) * n1 + 0.08 * n2); }
+  if (kind === 'peaks') { const t = Math.abs(((u * 60 + layer * 0.37) % 1) - 0.5) * 2; const shoulder = Math.max(0, 1 - t * 1.12), core = (1 - t) * (1 - t); return amp * (0.22 + 0.28 * n3 + 0.42 * shoulder * n1 + 0.16 * core + 0.06 * n2); }   // v3.5.1: a broader shoulder under each crest
   if (kind === 'mesa') { const s = N(4 + layer, 2 + layer * 5); return amp * (s > 0.55 ? 0.5 + 0.05 * n2 : 0.14 + 0.05 * n2); }
   if (kind === 'ridge') return amp * (0.24 + 0.24 * n3 + 0.14 * n1 + 0.03 * n2);
   return amp * (0.07 + 0.06 * n1 + 0.05 * n2);   // 'low': flat country with a distant tree line
@@ -66,7 +94,8 @@ function backdrop(look, fog) {   // v2: real geometry (one opaque strip per laye
   const grp = new THREE.Group(); grp.name = 'far-band'; grp.userData.noMerge = true;
   const N = 360, h0 = 70, H1 = 92 * 0.45;   // local units inside the sky dome (scaled 0.76 by world.js)
   look.bands.forEach((b, li) => {
-    const R = 480 - li * 14, col = C(b.col).lerp(fog, li === 0 ? 0.45 : 0.25), base = col.clone().lerp(fog, 0.35), snow = C(b.snow).lerp(fog, li === 0 ? 0.35 : 0.2);
+    const R = 480 - li * 14, col = C(b.col).lerp(fog, li === 0 ? 0.45 : 0.25), snow = C(b.snow).lerp(fog, li === 0 ? 0.35 : 0.2);
+    const base = look.foot ? C(look.foot).lerp(fog, 0.5) : col.clone().lerp(fog, 0.35);   // v3.5.1: greener lower slopes on vegetated horizons
     const pk = []; for (let i = 0; i < N; i++) { const a = Math.atan2(Math.sin(i / N * Math.PI * 2), Math.cos(i / N * Math.PI * 2)), k = b.kind(a); pk.push([ridgeH(k, a, li, b.amp), k]); }
     const hs = pk.map((_, i) => { let sm = 0; for (let d = -2; d <= 2; d++) { const v = pk[(i + d + N) % N][0]; sm += v < 0 ? -0.15 : v; } return sm / 5; });
     // three rows per column: foot (below the horizon, hidden by the level's own land), snowline, crest
@@ -156,11 +185,13 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
   const sky = lvl.sky || scene.getObjectByName('sky');
   if (sky) { const band = backdrop(look, fog); if (band) { sky.add(band); out.parts.band = true; }
     const cl = clouds(look); sky.add(cl); out.clouds = cl; out.parts.clouds = cl.userData.n; }
-  // 3 · water ripples
-  const waters = [lvl.water, scene.getObjectByName('meltwater')].filter(Boolean), rip = rippleTex(); out.water = [];
-  for (const w of waters) { if (!w.material || w.material.map) continue; w.geometry.computeBoundingBox(); const bb = w.geometry.boundingBox, sx = (bb.max.x - bb.min.x) / 7, sz = (bb.max.z - bb.min.z || bb.max.y - bb.min.y) / 7;
-    const t = rip.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, sx), Math.max(1, sz)); w.material.map = t; w.material.color.multiplyScalar(1.06); w.material.needsUpdate = true; out.water.push(t); }
-  out.parts.water = out.water.length;
+  // 3 · water ripples (v3.5.1: the shared water shader already owns the surface when lvl.waterfx is set)
+  out.water = [];
+  if (lvl.waterfx) { out.parts.water = 0; }
+  else { const waters = [lvl.water, scene.getObjectByName('meltwater')].filter(Boolean), rip = rippleTex();
+    for (const w of waters) { if (!w.material || w.material.map) continue; w.geometry.computeBoundingBox(); const bb = w.geometry.boundingBox, sx = (bb.max.x - bb.min.x) / 7, sz = (bb.max.z - bb.min.z || bb.max.y - bb.min.y) / 7;
+      const t = rip.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, sx), Math.max(1, sz)); w.material.map = t; w.material.color.multiplyScalar(1.06); w.material.needsUpdate = true; out.water.push(t); }
+    out.parts.water = out.water.length; }
   // 4 · walk-through ground detail
   const rnd = rng(sid.charCodeAt(1) * 977), bounds = B.BOUNDS || { x0: -60, x1: 60, z0: -60, z1: 60 };
   const cols = (lvl.colliders && (lvl.colliders.out || lvl.colliders)) || [], st = B.STATIONS || {}, mats = B.MATS || [];

@@ -10,9 +10,10 @@ VER=$(grep -o 'GAME_VERSION = "[^"]*"' app.js | cut -d'"' -f2)
 SHOTS=${SHOTS:-shots-harness/$VER/sweep}; export SHOTS
 fail=0
 run() { echo; echo "=== $1 ==="; shift; "$@" || { echo "*** FAILED: $*"; fail=1; }; }
-run "1/5 camera clearance and character overlap (every level, 16 headings per ring)" node tests/clearance-test.js
-run "2/5 real keypress + touch-stick movement, camera-relative W/Z/A/S (iPad landscape)" node tests/input-test.js
-run "3/5 renderer.info budget (draw calls, triangles, geometries, textures)" node tests/budget-test.js
-run "4/5 trees between the camera and Abigail shrink and grow back (v3.5.0)" node tests/treefade-test.js
-if [ -z "${QUICK:-}" ]; then run "5/5 screenshot sweep (iPad L/P and phone, eye height + aerial)" node tests/shot-sweep.js; else echo; echo "=== 5/5 screenshot sweep skipped (QUICK=1) ==="; fi
+run "1/6 camera clearance and character overlap (every level, 16 headings per ring)" node tests/clearance-test.js
+run "2/6 real keypress + touch-stick movement, camera-relative W/Z/A/S (iPad landscape)" node tests/input-test.js
+run "3/6 renderer.info budget (draw calls, triangles, geometries, textures)" node tests/budget-test.js
+run "4/6 trees between the camera and Abigail shrink and grow back (v3.5.0)" node tests/treefade-test.js
+run "5/6 terrain, water shader, shore and groundH match (v3.5.1)" node tests/water-shore-test.js
+if [ -z "${QUICK:-}" ]; then run "6/6 screenshot sweep (iPad L/P and phone, eye height + aerial)" node tests/shot-sweep.js; else echo; echo "=== 6/6 screenshot sweep skipped (QUICK=1) ==="; fi
 echo; if [ $fail = 0 ]; then echo "HARNESS PASSED ($VER)"; else echo "HARNESS FAILED ($VER)"; exit 1; fi

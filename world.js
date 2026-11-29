@@ -1066,12 +1066,14 @@ function useLevel(sid) {
 async function ensureBuilt(sid = L.sid) {
   if (LV[sid]) { useLevel(sid); return true; }
   if (!LVBUILD[sid]) LVBUILD[sid] = (async () => {
-    const [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
+    let [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
     if (!L.mods) L.mods = { B, H, G };
     const rings = sid === "s9" ? ringDefsS9(B) : sid === "s8" ? ringDefsS8(B) : sid === "s7" ? ringDefsS7(B) : sid === "s6" ? ringDefsS6(B) : sid === "s5" ? ringDefsS5(B) : sid === "s4" ? ringDefsS4(B) : sid === "s3" ? ringDefsS3(B) : sid === "s2" ? ringDefsS2(B) : ringDefs(B);
     try { MGM = MGM || await import("./world/minigames/index.js"); MGM.attach({ THREE, L, keys, joy, toast, esc, supportY, clearHeld, snapCam: () => placeCamera(0, true), returnClassic: backToClassicScreens }); rings.push(...MGM.ringDefs(sid)); } catch (e) { console.warn("mini-games off", e); }   // v2.9 mini-games (world/minigames)
     const aoHolder = new THREE.Group(); aoHolder.name = "contact-ao"; aoHolder.userData.noMerge = true;   // the AO helper adds its mesh here
     const mergeAO = MA.createMergeAO(THREE, aoHolder, { groundH: B.groundH });
+    // v3.5.1: leave boats and canoes unmerged so they can pitch and roll on the shared wave function
+    try { const TW = await import("./world/terrain.js"); TW.keepWatercraftUnmerged(mergeAO, B); } catch (e) { console.warn("[world] watercraft merge skip", e); }
     let lvl, cave;
     if (sid === "s2" || sid === "s3" || sid === "s4" || sid === "s5" || sid === "s6" || sid === "s7" || sid === "s8" || sid === "s9") {
       const SS = window.ABRPG.sectionById(sid), clues = SS && (SS.activities || []).find(a => a.id === (sid === "s4" ? "s4-goals" : sid === "s3" ? "s3-exchange" : "s2-clues")), matLabels = {};
@@ -1092,6 +1094,12 @@ async function ensureBuilt(sid = L.sid) {
     try { const SKY = await import("./world/sky.js"), sk = SKY.enhanceSky({ lvl, sid }), upS = lvl.update;
       lvl.update = (dt, pos) => { upS.call(lvl, dt, pos); sk.update(FX.frozen != null ? 0 : dt); }; lvl.skyfx = sk;
       if (FX.frozen != null) sk.freeze(FX.frozen); } catch (e) { console.warn("[world] sky skipped", e); }
+    // v3.5.1 graphics stage 3 (world/terrain.js): terrain colour and skirts, stylized water, shores and a shared wave function for boats.
+    // Runs before scenery so plants sit on the wrapped ground and scenery can skip the old ripple texture.
+    try { const TW = await import("./world/terrain.js"), tw = TW.enhanceTerrain({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos }), upW = lvl.update;
+      lvl.update = (dt, pos) => { upW.call(lvl, dt, pos); tw.update(FX.frozen != null ? 0 : dt); }; lvl.waterfx = tw;
+      if (tw.wrapB) { B = tw.wrapB(); L.mods.B = B; }   // module namespace is frozen; this proxy is what walking and scenery use
+      if (FX.frozen != null) tw.freeze(FX.frozen); } catch (e) { console.warn("[world] terrain/water skipped", e); }
     // v3.5.0: trees between the camera and Abigail shrink and ease back (world/treefade.js); real time even while QC freezes the effects
     try { const TF = await import("./world/treefade.js"), tf = TF.enhanceTreeFade({ lvl, getCam: () => L.cam, getFocus: () => L.pos }), upT = lvl.update;
       lvl.update = (dt, pos) => { upT.call(lvl, dt, pos); if (L.zone === "out") tf.update(dt); }; lvl.treefade = tf; } catch (e) { console.warn("[world] tree fade skipped", e); }
@@ -1267,7 +1275,7 @@ const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 // v2.6.2 QC: FX.frozen pins clouds, ripples, motes and the levels' own animation to one moment, so before/after shots match
 const FX = { frozen: null };
 function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t === "number" ? t : 10);
-  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
+  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.waterfx) v.waterfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }

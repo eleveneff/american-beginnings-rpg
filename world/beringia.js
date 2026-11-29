@@ -1,11 +1,12 @@
 // world/beringia.js — Section 1 walkable level: "Beringia, about 20,000–13,000 years ago".
 // Marker order (one path, south → north): 1 camp START → 2 herds → 3 steppe / caribou trail → 4 hearth →
 // 5 river ford → 6 pole gate in the glacier pass → 7 ice-free corridor → 8 Trial Cave.
-// Accuracy (see /workspace/abrpg-design/graphics-kit-review.md §3): hide tents on wooden poles, stone & bone
-// tools, mammoths / steppe bison / caribou, willow scrub, snow and glacier ice. NO horses, metal, wheels, planks,
-// castles or candles. Nothing here reads or writes the progress save.
+// Accuracy (see /workspace/abrpg-design/graphics-kit-review.md §3): hide windbreaks (not Plains tipis) on a
+// bent-pole frame, stone & bone tools, mammoths / steppe bison / caribou, willow scrub, snow and a sloped
+// ice-sheet margin. NO horses, metal, wheels, planks, castles or candles. Nothing here reads or writes the save.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import { inClearing } from './landmarks.js';
 
 export const WATER_Y = -0.22, CAVE_X = 4000;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -118,13 +119,20 @@ function herd(geo, n, mat, ink) {
 }
 
 // ---------------- props ----------------
-function tentGeo(rnd) {   // conical hide tent: hides stitched over a cone of wooden poles, rocks holding the hem
-  const g = [], hides = ['#b08a5c', '#a07c50', '#bc9868', '#9a7449'];
-  const cone = new THREE.ConeGeometry(1.75, 3.0, 12, 3, true); g.push(P(cone, hides[0], 0, 1.5, 0, 0, 0, 0, 1, 1, 1, 0.16, rnd));
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.2; g.push(P(new THREE.CylinderGeometry(0.035, 0.045, 3.9, 5), '#6b4f30', Math.sin(a) * 0.62, 1.95, Math.cos(a) * 0.62, Math.cos(a) * -0.46, 0, Math.sin(a) * 0.46)); }
-  g.push(P(new THREE.PlaneGeometry(0.9, 1.3), '#3a2818', 0, 0.62, 1.42, -0.5, 0, 0));                                       // door opening (dark)
-  g.push(P(new THREE.PlaneGeometry(0.6, 1.2), hides[3], 0.62, 0.7, 1.32, -0.45, 0.55, 0.2));                                 // door flap pinned back
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.push(P(new THREE.DodecahedronGeometry(0.17, 0), '#8c8a84', Math.sin(a) * 1.78, 0.08, Math.cos(a) * 1.78, rnd(), rnd(), 0, 1, 0.7, 1, 0.2, rnd)); }
+function tentGeo(rnd) {   // v3.7: a hide windbreak, not a Plains tipi. Open to the south (−z): hides over a
+  // bent-pole frame about 1.7 m high, rocks along the hem. Beringian camps used low skin windbreaks
+  // (NPS Beringia; graphics-kit-review: tents stay hidden). The later conical tipi is a Plains form.
+  const g = [], hides = ['#b08a5c', '#a07c50', '#bc9868', '#9a7449'], W = '#6b4f30';
+  const shell = new THREE.CylinderGeometry(1.15, 1.38, 3.15, 11, 3, true, Math.PI * 0.18, Math.PI * 0.64);
+  shell.rotateZ(Math.PI / 2); shell.translate(0, 0.95, 0.45);
+  g.push(P(shell, hides[0], 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.16, rnd));
+  for (let i = 0; i <= 5; i++) { const t = i / 5, a = Math.PI * (0.18 + 0.64 * t), x = Math.cos(a) * 1.05, z = 0.45 + Math.sin(a) * 1.05;
+    const len = 2.15, tilt = Math.atan2(1.05 - 0.2, 0.55); g.push(P(new THREE.CylinderGeometry(0.035, 0.045, len, 5), W, x * 0.55, 0.95, z, 0, 0, (a - Math.PI / 2) * 0.35)); }
+  g.push(P(new THREE.CylinderGeometry(0.04, 0.04, 3.0, 5), W, 0, 1.68, 0.35, 0, 0, Math.PI / 2));   // ridge pole
+  g.push(P(new THREE.PlaneGeometry(1.1, 1.15), '#3a2818', 0, 0.7, -0.55, -0.15, 0, 0));            // dark open mouth
+  g.push(P(new THREE.PlaneGeometry(0.7, 1.1), hides[3], 0.7, 0.7, -0.35, -0.2, 0.4, 0.15));        // flap pinned back
+  for (let i = 0; i < 11; i++) { const t = i / 10, a = Math.PI * (0.15 + 0.7 * t), x = Math.cos(a) * 1.42, z = 0.45 + Math.sin(a) * 1.22;
+    g.push(P(new THREE.DodecahedronGeometry(0.16, 0), '#8c8a84', x, 0.08, z, rnd(), rnd(), 0, 1, 0.7, 1, 0.2, rnd)); }
   return M(g);
 }
 function fireRing(rnd) {
@@ -228,14 +236,15 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
 
   // 1 · camp
   const tent = tentGeo(rnd);
-  for (const [x, z, ry] of TENTS.slice(0, 3)) { add(tent, x, z, ry); circ(x, z, 1.85); mergeAO.addAO({ x, z }, 2.3, 1.1); }
+  const openToward = (x, z, tx, tz) => Math.atan2(x - tx, z - tz);
+  for (const [x, z] of TENTS.slice(0, 3)) { add(tent, x, z, openToward(x, z, 0, 5)); circ(x, z, 1.15); mergeAO.addAO({ x, z }, 2.3, 1.1); }
   const fire = fireRing(rnd); add(fire, 0, 5, 0, 1, false); circ(0, 5, 0.9);
   add(rackGeo(), -6.5, -1.5, 0.5); box(-7.7, -5.3, -2.1, -0.9);
   add(boneToolsGeo(rnd), 5.5, -1, 0.4, 1, true); circ(5.5, -1, 0.6);
   // 4 · hearth (toolmakers)
   add(fireRing(rnd), -15, 85.5, 0, 1, false); circ(-15, 85.5, 0.9);
   add(boneToolsGeo(rnd), -19.5, 87.5, 1.2); circ(-19.5, 87.5, 0.6);
-  add(tent, -22, 80, TENTS[3][2]); circ(-22, 80, 1.85); mergeAO.addAO({ x: -22, z: 80 }, 2.3, 1.1);
+  add(tent, -22, 80, openToward(-22, 80, -15, 85.5)); circ(-22, 80, 1.15); mergeAO.addAO({ x: -22, z: 80 }, 2.3, 1.1);
   add(rackGeo(), -9.5, 89.5, -0.6); box(-10.7, -8.3, 88.9, 90.1);
   let flagMesh = null;
   // 6 · pole gate in the glacier pass (wooden poles, lashed cross-pole, hide flags; no planks)
@@ -286,6 +295,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
             if (v <= R) { const f = v / R; y = -0.9 + (T + 0.9) * Math.pow(f, 0.92);
               const cgy = cg * (f < ch ? 1 : Math.max(0, 1 - (f - ch) * 6)), bump = 0.2 + 0.8 * smooth(0.1, 0.45, f), foot = 0.3 + 0.7 * smooth(0.08, 0.4, f);   // flat-ish foot: the face meets the ground on the collider line
               d = (0.08 + bump * (0.45 * (0.5 + 0.5 * Math.sin(a * 0.37 + seed)) + 0.3 * Math.pow(Math.sin(a * 1.7 + y * 0.35 + seed), 2)) + 0.06 * Math.max(0, y) + 0.5 * Math.pow(f, 3) + bump * 0.45 * Math.max(0, Math.sin(y * 0.75 + 3 * n1(a, seed + 3)))) * k + 1.6 * cgy * k * foot - 0.12;   // the foot sits a hand's width inside the collider line, so she never stands off the visible ice
+              d += 5.8 * Math.sin(Math.PI * Math.min(1, f * 1.02)) * (0.4 + 0.6 * bump) * k;   // v3.7: a sloped ice-margin shoulder (the old face was nearly a slab)
               const rf = Math.max(0, Math.min(1, (d - 0.35) / 1.1));
               c.copy(C.dirt).lerp(C.ice, smooth(0.6, 2.6, y)).lerp(C.pale, smooth(0.5, 1, f) * 0.6 * (0.5 + 0.5 * Math.sin(a * 0.5 + y * 0.2)));
               c.lerp(C.blue, rf * 0.75); c.lerp(C.deep, cgy * 0.9);
@@ -316,8 +326,16 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
         const m = new THREE.Mesh(g, lam); m.position.set(x, T + 0.6, z); m.castShadow = true; m.receiveShadow = true; m.name = 'serac'; statics.add(m); } }
     // the old massive ice behind the faces (seen from far off) stays: the high inland ice sheet
     const g = [], ICE = ['#e6eef6', '#d6e4f0', '#c7dbee', '#f3f7fb'];
-    const block = (x0, x1, z0, z1, h) => g.push(P(new THREE.BoxGeometry(x1 - x0, h, z1 - z0, 2, 3, 2), ICE[Math.floor(grnd() * 4)], (x0 + x1) / 2, h / 2 - 0.5, (z0 + z1) / 2, 0, 0, 0, 1, 1, 1, 0.06, grnd));
-    block(-110, -30, 140, 240, 26); block(20, 130, 140, 240, 26); block(-30, -12, 200, 240, 22); block(2, 20, 200, 240, 22);
+    // v3.7: inland ice is a shouldered mass, not a box, so the aerial no longer shows a fence of flat blue slabs
+    const mass = (x0, x1, z0, z1, h) => {
+      const nx = 8, nz = 8, pos = [], col = [], idx = [], C0 = new THREE.Color('#d6e4f0'), C1 = new THREE.Color('#f1f5f9'), c = new THREE.Color();
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+        const u = i / nx, v = j / nz, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v, ex = Math.abs(u - 0.5) * 2, ez = Math.abs(v - 0.5) * 2, e = Math.max(ex, ez);
+        const sh = Math.pow(Math.max(0, 1 - e * 0.92), 1.15), y = h * (0.22 + 0.78 * sh) + 1.4 * Math.sin(x * 0.07 + z * 0.05) * sh - 0.5;
+        pos.push(x, y, z); c.copy(C0).lerp(C1, 0.25 + 0.5 * sh); col.push(c.r, c.g, c.b);
+        if (i < nx && j < nz) { const a = i * (nz + 1) + j, b = a + 1, c0 = a + nz + 1, d0 = c0 + 1; idx.push(a, c0, b, b, c0, d0); } }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); g.push(geo); };
+    mass(-110, -30, 140, 240, 26); mass(20, 130, 140, 240, 26); mass(-30, -12, 200, 240, 22); mass(2, 20, 200, 240, 22);
     const ice = new THREE.Mesh(M(g), lam); ice.castShadow = true; ice.receiveShadow = true; ice.name = 'glacier'; statics.add(ice);
     box(-200, -12, 120, 300); box(2, 200, 120, 300); }
   // v2.3 corridor floor: outwash gravel with tundra (moss / sedge) patches and drifted snow along the ice foot, a
@@ -369,13 +387,13 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     box(-200, 200, 190.2, 300); }
   // scattered boulders (collide), dwarf willow scrub and grass tufts (walk-through), far mountains
   const boulderGeo = vc(new THREE.DodecahedronGeometry(1, 0), '#86827b', 0.15, rnd), shrubGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#6f7a45', 0.2, rnd), tuftGeo = vc(new THREE.ConeGeometry(0.12, 0.45, 4), '#b3a56a', 0.2, rnd);
-  const spots = (count, ok, minPath) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 40) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (118 - BOUNDS.z0); if (pathDist(x, z) < minPath) continue; if (riverS(x, z) < 5.5) continue; let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < 11) near = true; } if (near || (ok && !ok(x, z))) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, scl, cast) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s, sy], i) => { o.position.set(x, groundH(x, z), z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (sy || 1), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; scene.add(m); return m; };
-  const bould = spots(34, null, 6).map(([x, z]) => [x, z, 0.6 + rnd() * 1.1, 0.7]); inst(boulderGeo, bould, 1, true); bould.forEach(([x, z, s]) => { circ(x, z, s * 0.95); mergeAO.addAO({ x, z }, s * 1.5, 0.9); });
+  const spots = (count, ok, minPath) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 40) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (118 - BOUNDS.z0); if (pathDist(x, z) < minPath) continue; if (riverS(x, z) < 5.5) continue; if (inClearing(x, z, 1)) continue; let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < 11) near = true; } if (near || (ok && !ok(x, z))) continue; out.push([x, z]); } return out; };
+  const inst = (geo, list, scl, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s, sy], i) => { o.position.set(x, groundH(x, z), z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (sy || 1), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; if (name) m.name = name; scene.add(m); return m; };
+  const bould = spots(34, null, 6).map(([x, z]) => [x, z, 0.6 + rnd() * 1.1, 0.7]); inst(boulderGeo, bould, 1, true, 'boulders'); bould.forEach(([x, z, s]) => { circ(x, z, s * 0.95); mergeAO.addAO({ x, z }, s * 1.5, 0.9); });
   const shrubs = spots(80, null, 3).map(([x, z]) => [x, z, 0.45 + rnd() * 0.5, 0.55]);
   for (let i = 0; i < 26; i++) { const x = -50 + rnd() * 125, z = riverZ(x) + (rnd() < 0.5 ? -1 : 1) * (5.6 + rnd() * 3); if (Math.abs(x + 5) > 9) shrubs.push([x, z, 0.5 + rnd() * 0.5, 0.6]); }
-  inst(shrubGeo, shrubs, 1, true);
-  inst(tuftGeo, spots(700, (x, z) => z < 108, 1.8).map(([x, z]) => [x, z, 0.8 + rnd() * 0.8, 1]), 1, false);
+  inst(shrubGeo, shrubs, 1, true, 'shrubs');
+  inst(tuftGeo, spots(700, (x, z) => z < 108, 1.8).map(([x, z]) => [x, z, 0.8 + rnd() * 0.8, 1]), 1, false, 'tufts');
   { const g = []; for (let i = 0; i < 26; i++) { const a = -Math.PI * 0.05 + i / 25 * Math.PI * 1.1, R = 175 + rnd() * 40, h = 30 + rnd() * 45; const x = 10 + Math.cos(a) * R * 1.2, z = 70 - Math.sin(a) * R; const cone = new THREE.ConeGeometry(h * 0.9, h, 7, 3); const base = vc(cone, '#7d8693', 0.1, rnd); const pos = base.attributes.position, col = base.attributes.color; for (let k = 0; k < pos.count; k++) if (pos.getY(k) > h * 0.12) col.setXYZ(k, 0.93, 0.95, 0.98); base.translate(x, h / 2 - 2, z); g.push(base); }
     const mts = new THREE.Mesh(M(g), new THREE.MeshLambertMaterial({ vertexColors: true, fog: true })); mts.userData.noMerge = true; scene.add(mts); }
   // stepping stones
@@ -441,7 +459,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     { x: -5, z: 126, hx: 6.8, hz: 0.55, y0: gy + 2.3, y1: gy + 4.6 },      // cross-pole + hanging hides
     { x: -11.2, z: 126, r: 0.45, y0: -5, y1: gy + 4.6 }, { x: 1.2, z: 126, r: 0.45, y0: -5, y1: gy + 4.6 },
     { x: -9.6, z: 150, r: 0.95, y0: -5, y1: groundH(-9.6, 150) + 2.1 }];
-  for (const [x, z] of [[-7.5, 7], [7.5, 8], [0, 14], [-22, 80]]) camOcc.push({ x, z, r: 2.0, y0: -5, y1: groundH(x, z) + 4.0 });
+  for (const [x, z] of [[-7.5, 7], [7.5, 8], [0, 14], [-22, 80]]) camOcc.push({ x, z, r: 1.3, y0: -5, y1: groundH(x, z) + 2.4 });
   return { scene, sun, hemi, rings, colliders, camOcc, update, setGateOpen, tracks: TRACKS, herds, flames, water, fogColor: SKY_H, sky: scene.userData.sky };
 }
 

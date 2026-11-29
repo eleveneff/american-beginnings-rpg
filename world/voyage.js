@@ -8,6 +8,7 @@
 // Hispaniola only the Niña is afloat: the Santa María lies wrecked on the reef (December 25, 1492) and the Pinta was away
 // until January 6, 1493. La Navidad is a small timber stockade, not a castle. Nothing here reads or writes the save.
 import * as THREE from 'three';
+import { inClearing } from './landmarks.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -367,8 +368,8 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (let z = 0; z <= len; z += 3) for (const sx of [-1, 1]) g.push(P(CYL(0.16, 0.18, 4.2, 6), '#5a4126', sx * ((p.x1 - p.x0) / 2 - 0.1), p.top - 2.2, -len / 2 + z), P(CYL(0.12, 0.12, 0.7, 6), '#5a4126', sx * ((p.x1 - p.x0) / 2 - 0.1), p.top + 0.3, -len / 2 + z));
     add(M(g), (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2, 0, 1, true, 0);
     for (let z = p.z0; z <= p.z1; z += 3) for (const x of [p.x0 + 0.1, p.x1 - 0.1]) circ(x, z, 0.14);
-    const ships = [['caravel', 'lateen', -28.3, 15, 'Niña', 'caravel'], ['caravel', 'square', -39.7, 16, 'Pinta', 'caravel'], ['nao', 'square', -46, 10, 'Santa María', 'nao (the flagship)']];
-    for (const [k, rig, x, z, name, type] of ships) { add(shipGeo(k, rig), x, z, rnd() * 0.06 - 0.03, 0.8, true, WATER_Y - 0.15); const lab = labelSprite(name, 4.2, type); lab.position.set(x, 12.5, z); lab.name = 'ship-label'; scene.add(lab); occC(x, z, 2.6, 2.5); }
+    const ships = [['caravel', 'lateen', -28.3, 15, 'Niña', 'caravel', null], ['caravel', 'square', -39.7, 16, 'Pinta', 'caravel', { furled: true }], ['nao', 'square', -46, 10, 'Santa María', 'nao (the flagship)', { furled: true }]];
+    for (const [k, rig, x, z, name, type, extra] of ships) { add(shipGeo(k, rig, extra || {}), x, z, rnd() * 0.06 - 0.03, 0.8, true, WATER_Y - 0.15); const lab = labelSprite(name, 4.2, type); lab.position.set(x, 12.5, z); lab.name = 'ship-label'; scene.add(lab); occC(x, z, 2.6, 2.5); }
     add(M([barrelGeo(), (() => { const b = barrelGeo(); b.translate(0.8, 0, 0.2); return b; })(), (() => { const c = crateGeo(); c.translate(-0.2, 0, 1.0); return c; })()]), -36.5, 27.5); circ(-36.2, 28, 1.1);
     labels.push([STATIONS.pier, '5 · Pier', 'Niña · Pinta · Santa María']); }
 
@@ -428,7 +429,7 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const blocked = (x, z, pad) => { for (const c of colliders.out) { if (c.type === 'c' && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; if (c.type === 'b' && Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) return true; } return false; };
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -125 + rnd() * 255, z = -110 + rnd() * 235, h = groundH(x, z);
-      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || (x > PIER.x0 - 3 && x < PIER.x1 + 3 && z < 30 && z > 5) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
+      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || inClearing(x, z, 1) || (x > PIER.x0 - 3 && x < PIER.x1 + 3 && z < 30 && z > 5) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const trop = (x, z) => x > 25, gom = (x, z) => x > -60 && x <= 25 && z < 10, spain = (x, z) => z >= 10 && x < -10;
   const palms = spots(120, (x, z, h) => trop(x, z) && h < 9 && Math.hypot(x - 56, z + 41) > 15 && Math.hypot(x - 58, z - 9) > 12, 3, 1.2).map(([x, z]) => [x, z, 0.8 + rnd() * 0.45]);

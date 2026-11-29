@@ -13,6 +13,7 @@
 // chunkey yard. No metal tools, wheels, glass, horses, sheep or log cabins. Nothing here reads or writes the progress save.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import { inClearing } from './landmarks.js';
 
 export const WATER_Y = -0.55, CAVE_X = 4000;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -402,8 +403,12 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
     const L1 = ladderGeo(2.6), L2 = ladderGeo(2.6);
     for (const x of [40, 47.5]) g.push(L1.clone().translate(x, 0, -49.45));
     g.push(L2.clone().translate(45.5, 2.6, -53.45), L2.clone().translate(48, 5.2, -56.45));
+    // v3.7: a sandstone cliff the rooms are built against (cliff-and-plaza pueblo, Mesa Verde canyon-head form; NPS Mesa Verde)
+    for (const [x0, x1, z0, z1, hh] of [[34, 54, -66.2, -60.15, 11], [40, 52, -70.5, -66.0, 14]]) {
+      g.push(P(BOX(x1 - x0, hh, z1 - z0), '#c4a078', (x0 + x1) / 2, hh / 2 - 0.4, (z0 + z1) / 2, 0, 0, 0, 1, 1, 1, 0.08, rnd));
+      g.push(P(BOX(x1 - x0 + 0.6, 0.45, z1 - z0 + 0.6), '#d8c4a0', (x0 + x1) / 2, hh + 0.05, (z0 + z1) / 2)); }
     const pb = add(M(g), 0, 0, 0, 1, true, gy(44, -52) - 0.1); pb.name = 'pueblo';
-    const yb = gy(44, -52) - 0.1; box(36, 52, -60, -50); occBox(36, 52, -60, -50, yb + 2.7); occBox(38, 52, -60, -54, yb + 5.3); occBox(42, 50, -60, -57, yb + 7.9);
+    const yb = gy(44, -52) - 0.1; box(36, 52, -60, -50); box(34, 54, -70.5, -60.15); occBox(36, 52, -60, -50, yb + 2.7); occBox(38, 52, -60, -54, yb + 5.3); occBox(42, 50, -60, -57, yb + 7.9); occBox(34, 54, -70.5, -60.15, yb + 12);
     for (const x of [40, 47.5]) { circ(x, -49.3, 0.45); occC(x, -49.3, 0.5, yb + 3.4); }
     mergeAO.addAO({ x: 44, z: -55 }, 10, 1.0); }
   { const g = [P(CYL(3.2, 3.45, 0.7, 22), '#b08b62', 0, 0.3, 0, 0, 0, 0, 1, 1, 1, 0.06, rnd), P(CYL(3.1, 3.1, 0.08, 22), '#a38058', 0, 0.68, 0), P(BOX(1.1, 0.06, 1.1), '#2a1c12', 0, 0.74, 0)];
@@ -442,8 +447,11 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   // ===== 6 · Mississippian mound town: a flat-topped earthen platform mound with a log-step ramp and a thatched temple on top
   { const { x, z, hx, hz, h } = MOUND, y = gy(x, z) - 0.2;
-    const fr = new THREE.CylinderGeometry(Math.SQRT2 * 0.5, Math.SQRT2, h, 4, 3); fr.rotateY(Math.PI / 4); fr.scale(hx, 1, hz);
-    const mg = vc(fr, '#7d9a4a', 0.08, rnd); mg.translate(0, h / 2, 0);
+    // v3.7: a stepped platform mound (Monks Mound has several terraces; Cahokia Mounds). Same footprint and height, so the ramp and colliders still fit.
+    const stages = [[1.00, 0.78, 0.00, 0.38], [0.74, 0.52, 0.36, 0.70], [0.50, 0.36, 0.68, 1.00]];
+    const moundParts = [];
+    for (const [bot, top, a, b] of stages) { const hh = h * (b - a), fr = new THREE.CylinderGeometry(Math.SQRT2 * top, Math.SQRT2 * bot, hh, 4, 1); fr.rotateY(Math.PI / 4); fr.scale(hx, 1, hz); fr.translate(0, h * a + hh / 2, 0); moundParts.push(vc(fr, '#7d9a4a', 0.08, rnd)); }
+    const mg = M(moundParts);
     const temple = M([P(BOX(6, 2.6, 4.5), '#cdb48e', 0, h + 1.3, -0.5, 0, 0, 0, 1, 1, 1, 0.06, rnd), P(new THREE.ConeGeometry(4.6, 3.6, 4), '#b8994e', 0, h + 2.6 + 1.8, -0.5, 0, Math.PI / 4, 0, 1, 1, 0.78, 0.1, rnd), P(new THREE.PlaneGeometry(1.0, 1.7), '#2a1c12', 0, h + 0.85, 1.77), P(CYL(0.06, 0.06, 1.2, 5), '#5a4232', 0, h + 2.6 + 3.9, -0.5)]);
     const rp = rampGeo(); const r = MOUND.ramp; rp.translate(0, MOUND.h / 2 + 0.1, 0); rp.translate((r.x0 + r.x1) / 2 - x, 0, (r.z1 + (z + hz * 0.5)) / 2 - z + 0.3);
     const mm = add(M([mg, temple, rp]), x, z, 0, 1, true, y); mm.name = 'mound';
@@ -482,7 +490,7 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const blocked = (x, z, pad) => { for (const c of colliders.out) { if (c.type === 'c' && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; if (c.type === 'b' && Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) return true; } return false; };
   const spots = (count, ok, minPath, pad = 1.5, edge = 10) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 60) {
       const x = BOUNDS.x0 - edge + rnd() * (BOUNDS.x1 - BOUNDS.x0 + 2 * edge), z = BOUNDS.z0 - edge + rnd() * (BOUNDS.z1 - BOUNDS.z0 + 2 * edge);
-      if (pathDist(x, z) < minPath || z > shoreZ(x) - 9) continue;
+      if (pathDist(x, z) < minPath || z > shoreZ(x) - 9 || inClearing(x, z, 1)) continue;
       let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < s.r + 2) near = true; } if (near) continue;
       if (Math.hypot(x - PALISADE.x, z - PALISADE.z) < PALISADE.r + 2.5 || (Math.abs(x - MOUND.x) < MOUND.hx + 3 && Math.abs(z - MOUND.z) < MOUND.hz + 3)) continue;
       if (FIELDS.some(f => inRect(x, z, f, 1.5)) || blocked(x, z, pad) || (ok && !ok(x, z, regionOf(x, z)))) continue; out.push([x, z]); } return out; };

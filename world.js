@@ -1092,6 +1092,9 @@ async function ensureBuilt(sid = L.sid) {
     try { const SKY = await import("./world/sky.js"), sk = SKY.enhanceSky({ lvl, sid }), upS = lvl.update;
       lvl.update = (dt, pos) => { upS.call(lvl, dt, pos); sk.update(FX.frozen != null ? 0 : dt); }; lvl.skyfx = sk;
       if (FX.frozen != null) sk.freeze(FX.frozen); } catch (e) { console.warn("[world] sky skipped", e); }
+    // v3.5.0: trees between the camera and Abigail shrink and ease back (world/treefade.js); real time even while QC freezes the effects
+    try { const TF = await import("./world/treefade.js"), tf = TF.enhanceTreeFade({ lvl, getCam: () => L.cam, getFocus: () => L.pos }), upT = lvl.update;
+      lvl.update = (dt, pos) => { upT.call(lvl, dt, pos); if (L.zone === "out") tf.update(dt); }; lvl.treefade = tf; } catch (e) { console.warn("[world] tree fade skipped", e); }
     // v2.6 graphics pass 1: natural backdrop, ground colour variation, clouds, plants and water ripples for every level (world/scenery.js,
     // its own seeded random so the level layouts never move; no colliders, no save data). A failure only skips the extras.
     try { const SC = await import("./world/scenery.js"), sc = SC.enhanceScenery({ lvl, B, sid, rings }), up = lvl.update;

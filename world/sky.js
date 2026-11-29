@@ -8,6 +8,7 @@
 //  • the old fixed-position glow sprites (Beringia, Native Nations, Voyage) are hidden: the dome's disc now sits where the sun light comes from.
 // No colliders, no save data, no new draw calls. Mesh stays at lvl.sky so world.js keeps it on the camera.
 import * as THREE from 'three';
+import { SUN_OFFSET } from './gfx.js';
 
 const hex = h => { const c = new THREE.Color(h), o = {}; c.getRGB(o, THREE.SRGBColorSpace); return new THREE.Vector3(o.r, o.g, o.b); };
 // top: zenith, mid: mid sky, hor: horizon band = fog colour, glow: warm bloom colour, cloud: strength 0..1, cloudCol, disc: sun disc strength
@@ -23,7 +24,7 @@ const ERA = {
   s8: { top: '#5c88b4', mid: '#98b2c8', hor: '#cdd5da', glow: '#fff0dc', cloud: 0.50, cloudCol: '#eef1f4', disc: 0.25, fog: [90, 320], light: ['#fff0dc', 2.0, '#e4e8f0', '#807868', 1.05, 1.02] },
   s9: { top: '#4a82c0', mid: '#8eb2d6', hor: '#d3dce4', glow: '#fff2d8', cloud: 0.38, cloudCol: '#ffffff', disc: 0.55, fog: [90, 340], light: ['#fff2d8', 2.0, '#e6ecf6', '#7a8a58', 1.05, 1.05] },
 };
-export const SUN_DIR = new THREE.Vector3(22, 38, 14).normalize();   // gfx.js puts the shadow sun at this offset from Abigail
+export const SUN_DIR = new THREE.Vector3(...SUN_OFFSET).normalize();   // the one sun vector: gfx.js puts the shadow sun at this offset from Abigail (elevation about 42°)
 
 // one tileable cloud texture: periodic value noise, 4 octaves, soft threshold (white = cloud, alpha in the red channel)
 function cloudTex() {
@@ -66,6 +67,8 @@ export function enhanceSky({ lvl, sid }) {
   // fog: colour = the horizon colour exactly (fog colours are output as plain sRGB), pushed to start 90 m+ away
   if (scene.fog) { scene.fog.color.set(E.hor); scene.fog.near = E.fog[0]; scene.fog.far = E.fog[1]; out.parts.fog = E.fog.slice(); }
   lvl.fogColor = scene.fog && scene.fog.color;
+  // world-space labels and ring icons are actionable: they never fade into the fog (digest: material.fog = false)
+  let spr = 0; scene.traverse(o => { if (o.isSprite && o.material && o.material.fog !== false) { o.material.fog = false; o.material.needsUpdate = true; spr++; } }); out.parts.spritesNoFog = spr;
   // light
   const [sc, si, hs, hg, hi, ex] = E.light;
   if (lvl.sun) { lvl.sun.color.set(sc); lvl.sun.intensity = si; }

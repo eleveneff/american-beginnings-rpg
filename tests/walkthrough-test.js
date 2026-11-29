@@ -6,7 +6,7 @@
 const H = require('./harness-lib');
 const { spawnSync } = require('child_process');
 const LEVELS = (process.env.LEVELS || H.SIDS.join(',')).split(',');
-const OUT = process.env.SHOTS || 'shots-harness/v3.9.1/walkthrough';
+const OUT = process.env.WALK_SHOTS || 'shots-harness/v3.9.1/walkthrough';
 const flat = f => { const r = spawnSync('python3', ['-c', 'import sys;from PIL import Image,ImageStat;im=Image.open(sys.argv[1]).convert("RGB").resize((96,96));s=ImageStat.Stat(im);print(sum(s.stddev)/3)', f]); return parseFloat(r.stdout.toString()); };
 const skyish = f => {
   const py = [
@@ -43,6 +43,8 @@ const skyish = f => {
   const webgl = [];
   p.on('console', m => {
     const txt = m.text() || '';
+    // Ignore SwiftShader screenshot noise ("GPU stall due to ReadPixels") — it is a performance note, not a shader error.
+    if (/ReadPixels|GPU stall|GL_CLOSE_PATH_NV/i.test(txt)) return;
     if (/webgl|shader|THREE\.WebGLRenderer/i.test(txt) && /warn|error|fail/i.test(m.type() + ' ' + txt)) webgl.push(txt.slice(0, 180));
   });
 

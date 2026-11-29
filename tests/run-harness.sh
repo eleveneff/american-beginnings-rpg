@@ -8,6 +8,7 @@ set -u
 cd "$(dirname "$0")/.."
 VER=$(grep -o 'GAME_VERSION = "[^"]*"' app.js | cut -d'"' -f2)
 SHOTS=${SHOTS:-shots-harness/$VER/sweep}; export SHOTS
+WALK_SHOTS=${WALK_SHOTS:-shots-harness/$VER/walkthrough}; export WALK_SHOTS
 fail=0
 run() { echo; echo "=== $1 ==="; shift; "$@" || { echo "*** FAILED: $*"; fail=1; }; }
 run "1/8 camera clearance and character overlap (every level, 16 headings per ring)" node tests/clearance-test.js

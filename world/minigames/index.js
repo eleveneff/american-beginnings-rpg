@@ -64,6 +64,7 @@ export function attach(api) {
   window.__mg = hook;
 }
 export const active = () => !!S;
+export const needs3d = () => !!(S && (S.phase === 'play' || S.phase === 'attract'));
 
 // ring defs for one level (called while the level is being built)
 export function ringDefs(sid) {
@@ -262,7 +263,20 @@ function build() {
     wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
     feel: S.feel,
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes
-    isolate(keep = [], drop = []) { if (S.hidden) return; S.hidden = []; for (const o of L.lvl.scene.children) { if (o === root || o.isLight || o.isCamera || (/^(sky|sea|sea-floor)$/.test(o.name) && !drop.includes(o.name)) || keep.includes(o.name) || o.type === 'Object3D' || (L.hero && o === L.hero.root)) continue; o._mgIso = o.visible; o._mgLay = o.layers.mask; o.visible = false; o.layers.mask = 0; S.hidden.push(o); } },
+    isolate(keep = [], drop = []) {
+      if (S.hidden) return; S.hidden = [];
+      for (const o of L.lvl.scene.children) {
+        if (o === root || o.isLight || o.isCamera || (L.hero && o === L.hero.root)) continue;
+        const nm = o.name || '';
+        if ((/^(sky|sea|sea-floor)$/.test(nm) && !drop.includes(nm)) || keep.includes(nm)) continue;
+        o._mgIso = o.visible; o._mgLay = o.layers.mask; o.visible = false; o.layers.mask = 0; S.hidden.push(o);
+      }
+      // v3.9.1: drop the host shadow cascade while the arena is isolated (restored in teardown)
+      if (A.renderer && A.renderer.shadowMap && S._sh == null) {
+        S._sh = { enabled: A.renderer.shadowMap.enabled, auto: A.renderer.shadowMap.autoUpdate };
+        A.renderer.shadowMap.enabled = false; A.renderer.shadowMap.autoUpdate = false;
+      }
+    },
     status, meter, msg, actLabel, prompt, flash,
     sfx: (n) => playSfx(n),
     portrait: () => window.innerWidth <= 500 || window.innerHeight > window.innerWidth * 1.05,
@@ -279,6 +293,7 @@ function teardown() {
   try { S.game && S.game.dispose && S.game.dispose(); } catch (e) { }
   try { S.kit && S.kit.dispose(); } catch (e) { }
   if (S.hidden) { for (const o of S.hidden) { o.visible = o._mgIso; o.layers.mask = o._mgLay; } S.hidden = null; }
+  if (S._sh && A.renderer && A.renderer.shadowMap) { A.renderer.shadowMap.enabled = S._sh.enabled; A.renderer.shadowMap.autoUpdate = S._sh.auto; } S._sh = null;
   if (S.root.parent) S.root.parent.remove(S.root); S.root = null; S.game = null; S.kit = null;
 }
 const payLine = () => { const r = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(S.sid, S.g.id) : null;
@@ -343,7 +358,7 @@ function exit(silent) {
 
 // ---- test hook (tests/minigames-test.js) ----
 const hook = {
-  get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; }, get attract() { return !!(S && S.attract); }, get feel() { return S && S.feel; },
+  get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; }, get attract() { return !!(S && S.attract); }, get feel() { return S && S.feel; }, needs3d: () => !!(S && (S.phase === 'play' || S.phase === 'attract')),
   get easy() { return S ? S.easy : null; }, get fails() { return S ? S.fails : null; },
   reg: REG, L: () => A && A.L, ctx: () => S && S.ctx, game: () => S && S.game, live: LIVE,
   open: (sid, id, opts) => { const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id); return g && open(sid, g, opts); },

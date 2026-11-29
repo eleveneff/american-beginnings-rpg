@@ -92,7 +92,35 @@ Every new or rebuilt landmark was checked against a period source before it was 
 
 Eye-height and portrait shots of each landmark are in `shots-harness/v3.8/before/` (v3.7.0) and `shots-harness/v3.8/after/` (this stage). The camera-clearance and overlap tests stay the gate for walkable spots. The landmark-visibility test now covers Levels 1–9. Clearings trim instanced trees and, on these later levels, instanced filler houses (`houses-brick`, `houses-wood`) so a town block does not hide the approach; matching small colliders and camera occluders are dropped. Levels 7 and 9 sit near the 120% triangle budget, so new work reused shared materials and traded filler rather than adding heavy unique meshes.
 
+## Held back (v3.8)
+
+- A canoe beside the Wills Creek post (no water at that coordinate; it sat on land). Retried in v3.9 with a new creek channel.
+- Williamsburg Capitol apsidal half-cylinders (unreadable as silos). Retried in v3.9 as lower apses with half-hip roofs and windows.
+
+
+# Accuracy log — v3.9 polish
+
+A last pass on held-back landmarks and a few views, still checked against the same period sources. The world stays stylized; silhouettes follow the references. No new third-party assets were vendored (CC0 or in-house only).
+
+## What changed
+
+| Item | What changed | Sources |
+| --- | --- | --- |
+| Map-edge aprons | The perimeter skirt is now a sloped, noise-irregular apron that fades into the fog, so an aerial no longer shows a hard rectangular slab. Walkable `groundH` is unchanged. | Visual-only; same heightfield as v3.5.1. |
+| Open-sea foam (San Salvador) | Pale crest foam is faded when the camera is high, so aerial views of the open sea are no longer blotchy. The salt-water colour itself is unchanged. Shore foam ribbons stay at the waterline. | Visual-only; Level 3 water around Guanahaní / San Salvador. |
+| Abigail's hair | The 3D hair top is flatter, with two side volumes and a visible centre part, so it matches the Character portrait instead of a rounded helmet. The forward braids and red ties are unchanged. | Same hero spec as v3.5.2 / v3.5.3. |
+| Level 1 hide windbreaks | Reworked as overlapping hides that sag between a bent-pole frame, with a loose pinned-back flap — a draped skin shelter, not a flat-roofed lean-to or a Plains tipi. Open to the south, about 1.7 m, rocks at the hem. | [NPS Beringia: About](https://www.nps.gov/subjects/beringia/about.htm); [NPS Bering Land Bridge](https://www.nps.gov/bela/planyourvisit/text-only-brochure.htm). |
+| Landmark cameras | Cahokia is now a three-quarter view of the terraces; the ice-sheet margin is shot from farther south; James Fort is approached from the west (fields) gate on land, not past the 1607 ships; Old South's close camera was pulled back so the HUD no longer clips the steeple. | Same boards as v3.7 / v3.8. |
+| Quebec Habitation palisade | A low palisaded yard around Champlain's 1608 Habitation, open wide to the south. The four nearby learning rings were stepped about 1.4 m south so Abigail stays in the clear. | LOC Champlain engravings of the 1608 Habitation in a palisaded enclosure; the narrows at Québec. |
+| Second James Fort house | A second timber house on the east side of the 1607 triangle, toward the church gate, kept off the fort5 and centre rings. The well, cook fire and stores stay. | [Historic Jamestowne](https://www.nps.gov/jame/); William Strachey, 1610, on the triangular fort and its buildings. |
+| Williamsburg Capitol apses | Each wing again has apsidal brick ends: the same wall height as the wing, a half-hip roof at the wing's pitch, a belt course, and sash windows on the curve — so they read as rooms, not grain silos. | [Colonial Williamsburg, the Capitol](https://www.colonialwilliamsburg.org/discover/places/the-capitol/) (first Capitol, about 1705, H-plan with rounded ends); NPS Colonial National Historical Park. |
+| Wills Creek and canoe | A narrow creek was cut east of the Ohio Company post, with a dugout canoe on the water. The station is still the 1754 trading post, not later Fort Cumberland. | Ohio Company post on Wills Creek / the Potomac, 1754 (later the site of Fort Cumberland). |
+| Fort Necessity mounds | The diamond earthwork around the circular palisade is now a sloped bank (wide toe, narrow crest, softened ends), still open at the south gate. | [NPS Fort Necessity](https://www.nps.gov/fone/index.htm). |
+
+## Method
+
+Shots for this pass are in `shots-harness/v3.9/`. Camera-clearance, overlap and landmark-visibility stay the gate. Levels 7 and 9 remain tight on the triangle budget; this pass reused shared materials and avoided heavy unique meshes. The budget baseline is re-measured after the stage goes live.
+
 ## Held back
 
-- A canoe beside the Wills Creek post (no water at that coordinate; it sat on land).
-- Williamsburg Capitol apsidal half-cylinders (unreadable as silos). The rectangular H-plan and cupola carry the silhouette instead.
+None from this retry, unless a later test forces one of the two rebuilt pieces (the Quebec palisade or the second James Fort house) to be dropped to keep clearance green.

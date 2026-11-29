@@ -67,7 +67,6 @@ function instPos(array, i) { const b = i * 16; return [array[b + 12], array[b + 
 export function trimVegetation(scene, colliders, camOcc) {
   const removed = []; let dropped = 0, meshes = 0;
   if (!scene || !clearings.length) return { dropped: 0, meshes: 0, removed };
-  const dummy = new THREE.Object3D();
   scene.traverse(o => {
     if (!o.isInstancedMesh || o.userData.ink) return;
     const name = o.name || '';
@@ -76,9 +75,12 @@ export function trimVegetation(scene, colliders, camOcc) {
     for (let i = 0; i < n; i++) { const p = instPos(a, i); if (inClearing(p[0], p[2], 0)) { removed.push([p[0], p[2]]); dropped++; } else keep.push(i); }
     if (keep.length === n) return;
     meshes++;
-    for (let k = 0; k < keep.length; k++) { dummy.matrix.fromArray(a, keep[k] * 16); dummy.updateMatrix(); o.setMatrixAt(k, dummy.matrix); }
+    // Pack into a side buffer first. Object3D.updateMatrix() would overwrite a copied matrix
+    // with the dummy's own transform and pile the leftover trees at the origin.
+    const packed = new Float32Array(keep.length * 16);
+    for (let k = 0; k < keep.length; k++) packed.set(a.subarray(keep[k] * 16, keep[k] * 16 + 16), k * 16);
+    a.set(packed, 0);
     o.count = keep.length; o.instanceMatrix.needsUpdate = true;
-    if (o.instanceColor && o.instanceColor.count) { /* colours stay lined up only if we packed them; unused here */ }
     if (typeof o.computeBoundingSphere === 'function') o.computeBoundingSphere();
   });
   const nearRem = (x, z) => { for (const p of removed) if (Math.hypot(x - p[0], z - p[1]) < 0.4) return true; return false; };

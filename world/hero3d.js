@@ -1,12 +1,15 @@
-// world/hero3d.js — Abigail in 3D (American Beginnings RPG v2.2).
-// Built from smooth primitives (lathe / capsule / sphere), ~1.5 m tall: a 7th-grade girl at real scale.
+// world/hero3d.js — Abigail in 3D (American Beginnings RPG v3.5.2).
+// Built from smooth primitives (lathe / capsule / sphere), 1.5 m tall: a contemporary 7th-grade girl at real scale,
+// in a stylized N64 / Zelda-like look (rounded limbs, a slightly larger readable head, a clear face, visible hands).
+// Colours and proportions come from world/hero-spec.js so the 3D hero and the 2D Character-screen portrait match.
 // Parts are merged per moving limb with vertex colours, so the whole hero is ~7 draw calls before outlines.
 // Gear comes from the save's S.equip; world.js passes only art from the level's era (Section 1 in Beringia; Sections
 // 1–2 in the Native Nations level), so later-era items (metal, cloth, hats…) never appear anachronistically.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
-const SKIN = '#a8714a', HAIR = '#1d1410', HIDE = '#9b7448', HIDE_D = '#6e5032', LEG = '#7a5a3a', MOC = '#5a3d24';
+const SPEC = (typeof window !== 'undefined' && window.HeroSpec) || {};
+const SKIN = SPEC.skin || '#f0c49c', HAIR = SPEC.hair || '#7a3e1d', HIDE = SPEC.hide || '#9b7448', HIDE_D = SPEC.hideDark || '#6e5032', LEG = SPEC.legGirl || '#7a5c46', MOC = SPEC.shoe || '#5b3a1a';
 
 function colored(geo, color) {
   geo = geo.index ? geo.toNonIndexed() : geo;
@@ -249,7 +252,7 @@ const OUTFITS = { hide: { tunic: HIDE, hem: HIDE_D, fringe: true, sleeve: HIDE, 
 export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = {}) {
   const O = Object.assign({}, OUTFITS[outfit] || OUTFITS.hide);
   // v2.9: run the builders first; dresses, dyes, shoes and hair overrides change the base outfit before it is built
-  const built = []; let hairCol = HAIR, hairStyle = '', cover = false, hatted = false;
+  const built = []; let hairCol = (gender === 'boy' ? (SPEC.hairBoy || '#4e2c14') : HAIR), hairStyle = '', cover = false, hatted = false;
   for (const g of gearArt) { const b = GEAR[g.art]; if (!b) continue; const o = b(g.color, g) || {}; built.push(o);
     if (o.outfit) Object.assign(O, o.outfit); if (o.hair && o.hair.color) hairCol = o.hair.color; if (o.hair && o.hair.style) hairStyle = o.hair.style; if (o.hair && o.hair.hat) hatted = true; if (o.cover) cover = true;
     if (o.body && !o.cover && !o.outfit && /hat|cap|plume|band|bergere|tricorn|capotain/.test(g.art)) hatted = true; }
@@ -273,22 +276,27 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   if (O.collar || !O.fringe) body.push(part(new THREE.TorusGeometry(0.11, 0.02, 4, 18), O.collar || '#f1ead8', 0, 1.235, 0, Math.PI / 2));   // linen collar
   if (O.fringe) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; body.push(part(new THREE.ConeGeometry(0.015, 0.07, 3), O.hem === '#efe8dc' ? '#d8cfbf' : HIDE_D, Math.sin(a) * 0.222, 0.575, Math.cos(a) * 0.222, Math.PI)); }
   body.push(part(new THREE.TorusGeometry(0.156, 0.016, 4, 18), O.sash || '#5a3a20', 0, 0.95, 0, Math.PI / 2));
-  // neck + head
-  body.push(part(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 10), SKIN, 0, 1.26, 0));
-  body.push(part(new THREE.SphereGeometry(0.118, 20, 16), SKIN, 0, 1.385, 0.005, 0, 0, 0, 1, 1.06, 1));
-  body.push(part(new THREE.SphereGeometry(0.02, 8, 6), SKIN, 0, 1.36, 0.118, 0, 0, 0, 1, 1.1, 0.9));          // nose
-  for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.022, 8, 6), SKIN, s * 0.116, 1.37, 0));  // ears
-  body.push(part(new THREE.TorusGeometry(0.026, 0.006, 4, 10, Math.PI), '#7a3a2a', 0, 1.33, 0.108, 0, 0, Math.PI)); // smile
-  for (const s of [-1, 1]) body.push(part(new THREE.BoxGeometry(0.04, 0.008, 0.01), '#2a1a12', s * 0.045, 1.425, 0.108, 0, 0, s * -0.12)); // brows
-  // hair: cap + bangs; girl = two braids down the back (her own look) or a bought style; boy = short. A covering cap hides it.
+  // neck + head (HeroSpec: same skin and features as the 2D portrait; slightly larger, readable head)
+  const headR = SPEC.headR || 0.128;
+  body.push(part(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 12), SKIN, 0, 1.26, 0));
+  body.push(part(new THREE.SphereGeometry(headR, 24, 18), SKIN, 0, 1.385, 0.008, 0, 0, 0, 1, 1.06, 1));
+  body.push(part(new THREE.SphereGeometry(0.016, 8, 6), SKIN, 0, 1.355, 0.124, 0, 0, 0, 0.9, 1.05, 0.8));          // nose
+  for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.022, 10, 8), SKIN, s * 0.12, 1.37, 0.01));  // ears
+  body.push(part(new THREE.TorusGeometry(0.016, 0.005, 5, 10, Math.PI), SPEC.lip || '#b5483a', 0, 1.330, 0.118, 0, 0, Math.PI)); // smile
+  for (const s of [-1, 1]) body.push(part(new THREE.BoxGeometry(0.036, 0.007, 0.01), SPEC.brow || '#2a1a12', s * 0.046, 1.43, 0.114, 0, 0, s * -0.12)); // brows
+  for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.018, 6, 5), SPEC.blush || '#f08a8a', s * 0.07, 1.35, 0.102, 0, 0, 0, 1, 0.7, 0.5)); // blush
+  // hair: warm volume and a fringe, not a dark helmet; girl = two braids (one over a shoulder, red ties) like the portrait; boy = short. A covering cap hides it.
   const HC = hairCol;
-  body.push(part(new THREE.SphereGeometry(cover ? 0.122 : 0.126, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), HC, 0, 1.4, -0.006, -0.25));
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.12, 14, 10), HC, 0, 1.38, -0.035, 0, 0, 0, 1.02, 1, 0.92));
+  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.134, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), HC, 0, 1.42, -0.012, -0.16));
+  if (!cover) body.push(part(new THREE.SphereGeometry(0.122, 16, 12), HC, 0, 1.39, -0.045, 0, 0, 0, 1.06, 1, 0.95));
+  if (!cover) body.push(part(new THREE.SphereGeometry(0.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), HC, 0, 1.455, 0.02, 0.4, 0, 0, 1.08, 0.5, 0.95)); // fringe / part
   if (gender !== 'boy' && !cover) {
     const chain = (x0, y0, z0, x1, y1, z1, n, r0, col) => { for (let i = 0; i < n; i++) { const t = i / (n - 1); body.push(part(new THREE.SphereGeometry(r0 * (1 - t * 0.3), 8, 6), col, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t)); } };
     if (!hairStyle) {
-      for (const s of [-1, 1]) chain(s * 0.06, 1.3, -0.12, s * 0.06, 1.05, -0.18, 6, 0.03, HC);
-      for (const s of [-1, 1]) body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 8), '#b84a2a', s * 0.06, 1.0, -0.19));      // braid ties
+      chain(-0.11, 1.34, 0.02, -0.20, 0.98, 0.08, 8, 0.032, HC);   // left braid over the shoulder (visible from the front, beside the arm)
+      chain(0.10, 1.34, -0.08, 0.12, 0.96, -0.16, 8, 0.032, HC);   // right braid down the back
+      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', -0.20, 0.96, 0.085));
+      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', 0.12, 0.94, -0.165));
     } else if (hairStyle === 'loose' || hairStyle === 'ribbon') {
       const len = hairStyle === 'loose' ? 0.42 : 0.26;
       body.push(part(new THREE.CylinderGeometry(0.125, 0.19, len, 16, 1, true, Math.PI * 0.5, Math.PI), HC, 0, 1.38 - len / 2, -0.02));
@@ -299,8 +307,9 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
     else if (hairStyle === 'pinned' && !hatted) body.push(part(new THREE.SphereGeometry(0.05, 12, 8), HC, 0, 1.53, -0.04));
     else if (hairStyle === 'center-part') { body.push(part(new THREE.SphereGeometry(0.045, 10, 8), HC, 0, 1.3, -0.12)); body.push(part(new THREE.BoxGeometry(0.004, 0.004, 0.1), shade(HC, -0.3), 0, 1.515, 0.02, -0.5, 0, 0)); }
   }
-  // eyes are their own mesh (blink)
-  const eyeGeo = merge([-1, 1].flatMap(s => [part(new THREE.SphereGeometry(0.019, 10, 8), '#ffffff', s * 0.044, 1.385, 0.1, 0, 0, 0, 1, 1.15, 0.6), part(new THREE.SphereGeometry(0.012, 8, 6), '#2a1a12', s * 0.044, 1.385, 0.112)]));
+  // eyes are their own mesh (blink). Green for Abigail, brown for the boy, with a highlight — same as the 2D portrait.
+  const iris = gender === 'boy' ? (SPEC.eyeBoy || '#4a3420') : (SPEC.eyeGirl || '#3d6e3a');
+  const eyeGeo = merge([-1, 1].flatMap(s => [part(new THREE.SphereGeometry(0.02, 12, 8), '#ffffff', s * 0.046, 1.392, 0.11, 0, 0, 0, 1, 1.15, 0.7), part(new THREE.SphereGeometry(0.012, 10, 8), iris, s * 0.046, 1.392, 0.124), part(new THREE.SphereGeometry(0.006, 8, 6), '#111111', s * 0.046, 1.392, 0.132), part(new THREE.SphereGeometry(0.0035, 6, 4), '#ffffff', s * 0.046 - 0.006, 1.398, 0.134)]));
   // gear (only the era art world.js passes in)
   for (const o of built) { if (o.body) body.push(...o.body); if (o.rhand) rhand.push(...o.rhand); }
 
@@ -308,10 +317,13 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   const torsoMesh = new THREE.Mesh(merge(body), mat); torsoMesh.castShadow = true; torso.add(torsoMesh);
   const eyes = new THREE.Mesh(eyeGeo, mat); torso.add(eyes);
   const limb = (geos, px, py, pz) => { const piv = new THREE.Group(); piv.position.set(px, py, pz); const m = new THREE.Mesh(merge(geos), mat); m.castShadow = true; piv.add(m); return piv; };
-  const legs = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.056, 0.52, 4, 10), O.leg, 0, -0.33, 0), part(new THREE.SphereGeometry(0.07, 10, 8), O.shoe, 0, -0.66, 0.035, 0, 0, 0, 0.9, 0.62, 1.45),
+  const legs = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.056, 0.52, 5, 12), O.leg, 0, -0.33, 0), part(new THREE.SphereGeometry(0.07, 12, 8), O.shoe || MOC, 0, -0.66, 0.04, 0, 0, 0, 0.95, 0.62, 1.5),
     O.boot ? part(new THREE.CylinderGeometry(0.068, 0.066, 0.3, 10), O.boot, 0, -0.52, 0) : null, O.boot ? part(new THREE.TorusGeometry(0.068, 0.02, 4, 12), '#efe8dc', 0, -0.37, 0, Math.PI / 2) : null,
     O.sole ? part(new THREE.BoxGeometry(0.09, 0.04, 0.17), O.sole, 0, -0.71, 0.035) : null].filter(Boolean), s * 0.08, 0.72, 0));
-  const arms = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.044, 0.38, 4, 10), O.sleeve, 0, -0.22, 0), part(new THREE.SphereGeometry(0.045, 10, 8), SKIN, 0, -0.45, 0), ...(s === 1 ? rhand.map(g => g.clone().translate(0, -0.65, 0.05)) : [])], s * 0.205, 1.19, 0));
+  const handParts = (s) => [part(new THREE.SphereGeometry(0.034, 10, 8), SKIN, 0, -0.50, 0.02),
+    ...[-1, 0, 1].map(f => part(new THREE.CapsuleGeometry(0.0075, 0.038, 3, 6), SKIN, f * 0.013, -0.555, 0.028, 0.45, 0, 0)),
+    part(new THREE.CapsuleGeometry(0.0075, 0.028, 3, 6), SKIN, s * 0.026, -0.52, 0.016, 0.2, 0, s * 0.9)];
+  const arms = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.044, 0.42, 5, 12), O.sleeve, 0, -0.24, 0), ...handParts(s), ...(s === 1 ? rhand.map(g => g.clone().translate(0, -0.65, 0.05)) : [])], s * 0.205, 1.19, 0));
   legs.forEach(l => root.add(l)); arms.forEach(a => torso.add(a));
   for (const a of arms) a.rotation.z = 0;
   arms[0].rotation.z = -0.08; arms[1].rotation.z = 0.08;
@@ -322,10 +334,10 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
     const sw = Math.sin(ph) * (O.long ? 0.34 : 0.62) * k;     // v2.9: a shorter stride inside a long skirt (no clipping)
     legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
     arms[0].rotation.x = -sw * 0.8; arms[1].rotation.x = sw * 0.55 - (rhand.length ? 0.12 : 0);
-    torso.position.y = Math.abs(Math.cos(ph)) * 0.035 * k + Math.sin(t * 2) * 0.004 * (1 - k);
+    torso.position.y = Math.abs(Math.cos(ph)) * 0.035 * k + Math.sin(t * 2.2) * 0.01 * (1 - k);
     torso.rotation.y = Math.sin(ph) * 0.06 * k;
     blinkT -= dt; const b = blinkT < 0.12 ? 0.1 : 1; if (blinkT < 0) blinkT = 2.5 + Math.random() * 2.5;
-    eyes.scale.y = b; eyes.position.y = (1 - b) * 1.385;
+    eyes.scale.y = b; eyes.position.y = (1 - b) * 1.392;
   }
   function dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); mat.dispose(); }
   return { root, animate, dispose, height: 1.5, chars: () => [root] };

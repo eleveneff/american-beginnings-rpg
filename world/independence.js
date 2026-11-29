@@ -115,19 +115,22 @@ function unionFlagGeo(h = 7) {   // the British Union flag of 1707 (crosses of S
   g.push(P(BOX(1.9, 0.32, 0.06), '#f4f1e6', fx, fy, 0), P(BOX(0.36, 1.2, 0.06), '#f4f1e6', fx, fy, 0), P(BOX(1.9, 0.18, 0.07), '#c0302a', fx, fy, 0), P(BOX(0.2, 1.2, 0.07), '#c0302a', fx, fy, 0));
   return M(g);
 }
+function tagNpc(g, role, pal) { g.userData.npcRole = role; if (pal) g.userData.npcPal = pal; return g; }
 function personGeo(coat, hat = '#2a2622', skirt) {
-  if (skirt) return M([P(CYL(0.2, 0.34, 0.7, 7), skirt, 0, 0.35, 0), P(CYL(0.15, 0.2, 0.36, 6), coat, 0, 0.86, 0), P(new THREE.SphereGeometry(0.14, 6, 5), '#e0b890', 0, 1.15, 0), P(new THREE.SphereGeometry(0.15, 6, 4, 0, 6.3, 0, 1.6), '#f2eee2', 0, 1.2, 0)]);
-  return M([P(CYL(0.18, 0.24, 0.9, 6), coat, 0, 0.45, 0), P(new THREE.SphereGeometry(0.15, 6, 5), '#e0b890', 0, 1.05, 0), P(CYL(0.24, 0.24, 0.06, 3), hat, 0, 1.18, 0)]);
+  const g = skirt ? M([P(CYL(0.2, 0.34, 0.7, 7), skirt, 0, 0.35, 0), P(CYL(0.15, 0.2, 0.36, 6), coat, 0, 0.86, 0), P(new THREE.SphereGeometry(0.14, 6, 5), '#e0b890', 0, 1.15, 0), P(new THREE.SphereGeometry(0.15, 6, 4, 0, 6.3, 0, 1.6), '#f2eee2', 0, 1.2, 0)])
+    : M([P(CYL(0.18, 0.24, 0.9, 6), coat, 0, 0.45, 0), P(new THREE.SphereGeometry(0.15, 6, 5), '#e0b890', 0, 1.05, 0), P(CYL(0.24, 0.24, 0.06, 3), hat, 0, 1.18, 0)]);
+  return tagNpc(g, skirt ? 'woman' : 'man', skirt ? 'l9-gown' : 'l9-coat');
 }
 function soldierGeo(coat, cuff, legs = '#e8e2d2') {
-  return M([P(CYL(0.08, 0.08, 0.5, 5), legs, -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), legs, 0.09, 0.25, 0), P(CYL(0.17, 0.26, 0.62, 6), coat, 0, 0.72, 0),
+  return tagNpc(M([P(CYL(0.08, 0.08, 0.5, 5), legs, -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), legs, 0.09, 0.25, 0), P(CYL(0.17, 0.26, 0.62, 6), coat, 0, 0.72, 0),
     P(BOX(0.1, 0.42, 0.12), coat, -0.25, 0.8, 0), P(BOX(0.1, 0.42, 0.12), coat, 0.25, 0.8, 0), P(BOX(0.12, 0.1, 0.14), cuff, -0.25, 0.6, 0), P(BOX(0.12, 0.1, 0.14), cuff, 0.25, 0.6, 0),
     P(BOX(0.36, 0.05, 0.05), '#f2eee2', 0, 0.8, 0.2, 0, 0, 0.7), P(new THREE.SphereGeometry(0.14, 6, 5), '#e0b890', 0, 1.15, 0), P(CYL(0.012, 0.016, 1.2, 4), '#4a3a2a', 0.27, 1.0, -0.05, 0.12, 0, 0),
-    P(CYL(0.24, 0.24, 0.07, 3), '#1e1c1a', 0, 1.27, 0)]);
+    P(CYL(0.24, 0.24, 0.07, 3), '#1e1c1a', 0, 1.27, 0)]), coat === '#2a4a7a' ? 'soldier' : 'soldier', coat === '#2a4a7a' ? 'l9-officer' : 'l9-redcoat');
 }
 function militiaGeo(coat = '#c8b888') {   // a colonial militiaman in a hunting shirt, no formal uniform
-  return M([P(CYL(0.08, 0.08, 0.5, 5), '#3a2a1a', -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), '#3a2a1a', 0.09, 0.25, 0), P(CYL(0.2, 0.26, 0.7, 6), coat, 0, 0.75, 0),
+  const g = M([P(CYL(0.08, 0.08, 0.5, 5), '#3a2a1a', -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), '#3a2a1a', 0.09, 0.25, 0), P(CYL(0.2, 0.26, 0.7, 6), coat, 0, 0.75, 0),
     P(new THREE.SphereGeometry(0.14, 6, 5), '#e0b890', 0, 1.18, 0), P(CYL(0.2, 0.2, 0.08, 3), '#3a2a1a', 0, 1.3, 0), P(CYL(0.012, 0.016, 1.15, 4), '#4a3a2a', 0.26, 1.0, -0.05, 0.12, 0, 0)]);
+  return tagNpc(g, coat === '#2a4a7a' ? 'soldier' : 'militia', coat === '#2a4a7a' ? 'l9-officer' : (coat === '#8a6a44' ? 'l9-militia2' : (coat === '#4a3a2a' ? 'l9-militia3' : 'l9-militia')));
 }
 function brickHouseGeo(w, d, h, rnd, wall = '#9a4a32', roof = '#3a3e48') {
   const g = [P(BOX(w, h, d), wall, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)];
@@ -319,7 +322,11 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
   const occC = (x, z, r, y1, y0 = -5) => camOcc.push({ x, z, r, y0, y1 });
   const labels = [], gy = (x, z) => groundH(x, z);
   const building = (geo, x, z, ry, w, d, h) => { add(geo, x, z, ry); const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2; box(x - hx, x + hx, z - hz, z + hz); occBox(x - hx, x + hx, z - hz, z + hz, gy(x, z) + h + 1); };
-  const figure = (geo, x, z, face, s = 1) => { add(geo, x, z, Math.atan2(face[0] - x, face[1] - z), s); circ(x, z, 0.3); };
+  const figure = (geo, x, z, face, s = 1) => {   // v3.5.2: register a person; world/npcs.js instances the rounded figure (do not merge a peg)
+    const people = scene.userData.people || (scene.userData.people = []);
+    people.push({ role: (geo && geo.userData && geo.userData.npcRole) || 'man', pal: geo && geo.userData && geo.userData.npcPal, x, z, face, s });
+    circ(x, z, 0.3);
+  };
   const line = (geoFn, x0, z0, x1, z1, n, face) => { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; figure(geoFn(i), x, z, face); } };
   const poster = (title, lines, x, z, ry, y = 1.7) => { const m = broadsideTex(title, lines); m.position.set(x, gy(x, z) + y, z); m.rotation.y = ry; m.name = 'broadside'; scene.add(m); return m; };
 

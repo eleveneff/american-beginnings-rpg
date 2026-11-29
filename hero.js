@@ -260,10 +260,12 @@
     o = o || {}; var U = "h" + (++uid);
     var girl = o.gender !== "boy";
     var eq = o.equip || {};
-    /* v2.9: a bought dress replaces the tunic; a bought dye recolors it; hair style/color are bought too */
+    var SPEC = window.HeroSpec || {};
+    /* v2.9: a bought dress replaces the tunic; a bought dye recolors it; hair style/color are bought too.
+       v3.5.2: colours come from HeroSpec so this portrait and the 3D hero stay in agreement. */
     var dress = eq.dress && DRESS[eq.dress.art] ? eq.dress : null;
-    var tunic = dress ? (dress.top || dress.color) : (eq.dye && eq.dye.color) || o.tunic || "#a68a64", tD = sh(tunic, -32), tL = sh(tunic, 28);
-    var skin = o.skin || "#f0c49c", skinD = sh(skin, -26), hair = (eq.haircolor && eq.haircolor.color) || o.hair || (girl ? "#7a3e1d" : "#4e2c14"), hairD = sh(hair, -22);
+    var tunic = dress ? (dress.top || dress.color) : (eq.dye && eq.dye.color) || o.tunic || SPEC.tunic || "#a68a64", tD = sh(tunic, -32), tL = sh(tunic, 28);
+    var skin = o.skin || SPEC.skin || "#f0c49c", skinD = sh(skin, -26), hair = (eq.haircolor && eq.haircolor.color) || o.hair || (girl ? (SPEC.hair || "#7a3e1d") : (SPEC.hairBoy || "#4e2c14")), hairD = sh(hair, -22);
     var headArt = eq.head && ART[eq.head.art] ? eq.head.art : "", covered = !!COVER[headArt], hs = eq.hair && HAIR[eq.hair.art] ? HAIR[eq.hair.art](hair, !!headArt || !!(eq.cloak && eq.cloak.art === "huik")) : null;
     var lay = { cloakBack: "", back: "", feet: "", body: "", belt: "", neck: "", strap: "", cloakFront: "", head: "", handR: "", handL: "" };
     Object.keys(eq).forEach(function (slot) { var it = eq[slot]; if (!it || slot === "dress" || slot === "dye" || slot === "hair" || slot === "haircolor" || !ART[it.art]) return; var r = ART[it.art](it.color || "#888888", girl); Object.keys(r).forEach(function (k) { lay[k] += r[k]; }); });
@@ -314,7 +316,7 @@
     [[136, 1], [164, -1]].forEach(function (e) {
       var x = e[0];
       s.push('<ellipse cx="' + x + '" cy="91" rx="7" ry="5" fill="#fff" stroke="' + INK + '" stroke-width="1.4"/>',
-        '<circle cx="' + x + '" cy="91.5" r="3.8" fill="' + (girl ? "#3d6e3a" : "#4a3420") + '"/><circle cx="' + x + '" cy="91.5" r="1.8" fill="#111"/><circle cx="' + (x - 1.2) + '" cy="90" r="1.1" fill="#fff"/>',
+        '<circle cx="' + x + '" cy="91.5" r="3.8" fill="' + (girl ? (SPEC.eyeGirl || "#3d6e3a") : (SPEC.eyeBoy || "#4a3420")) + '"/><circle cx="' + x + '" cy="91.5" r="1.8" fill="#111"/><circle cx="' + (x - 1.2) + '" cy="90" r="1.1" fill="#fff"/>',
         L("M" + (x - 8) + ",88 Q" + x + ",84 " + (x + 8) + ",88", INK, 1.6));
       s.push(L("M" + (x - 8) + "," + (girl ? 81 : 80) + " Q" + x + "," + (girl ? 76 : 77) + " " + (x + 8) + "," + (girl ? 80 : 81), hairD, girl ? 2.2 : 3));
       if (girl) s.push(L("M" + (x + 6 * e[1] * -1) + ",87 l" + (-3 * e[1]) + ",-2", INK, 1.2));

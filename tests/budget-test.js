@@ -1,6 +1,6 @@
 /* v3.4.3 renderer budget test (standard base A-series iPad is the target device). On every level, at the start spot and 7 other spots (rings spread across the map),
    at the iPad landscape size, it reads the renderer's own counters (renderer.info) for the frame that was just drawn and gates:
-     draw calls <= 260 and triangles <= 220 000 (the iPad budget from the graphics plan), and no more than 120% of the v3.4.2 baseline in tests/budget-baseline.json
+     draw calls <= 260 and triangles <= 220 000 (the iPad budget from the graphics plan), and no more than 120% of tests/budget-baseline.json (refreshed after v3.5.1; the v3.4.2 file was never rewritten after sky/terrain landed)
      (draw calls, triangles, geometries, textures). A new stage that adds sky, water or landmarks must stay inside both.
    fps is logged for information only: the test Chrome draws in software (SwiftShader), so only the relative numbers mean anything.
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ [LEVELS=s1,s7] [UPDATE=1 to rewrite the baseline] node tests/budget-test.js */

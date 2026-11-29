@@ -1,83 +1,83 @@
 {
  "s1": {
-  "calls": 147,
-  "tris": 159355,
-  "geometries": 163,
+  "calls": 151,
+  "tris": 165711,
+  "geometries": 166,
   "textures": 21,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 14.9
+  "fpsMedian": 15.5
  },
  "s2": {
-  "calls": 143,
-  "tris": 190136,
-  "geometries": 194,
+  "calls": 148,
+  "tris": 205139,
+  "geometries": 198,
   "textures": 32,
   "dpr": 1,
   "worst": "kiva",
-  "fpsMedian": 16.2
+  "fpsMedian": 15.3
  },
  "s3": {
-  "calls": 106,
-  "tris": 135154,
-  "geometries": 142,
+  "calls": 110,
+  "tris": 141516,
+  "geometries": 146,
   "textures": 24,
   "dpr": 1,
   "worst": "s3-l4",
-  "fpsMedian": 16.4
+  "fpsMedian": 16.5
  },
  "s4": {
-  "calls": 159,
-  "tris": 120679,
-  "geometries": 187,
+  "calls": 162,
+  "tris": 127061,
+  "geometries": 190,
   "textures": 31,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 15.2
+  "fpsMedian": 16.1
  },
  "s5": {
-  "calls": 189,
-  "tris": 131498,
-  "geometries": 152,
+  "calls": 193,
+  "tris": 139677,
+  "geometries": 156,
   "textures": 36,
   "dpr": 1,
   "worst": "ship-south",
-  "fpsMedian": 15.8
+  "fpsMedian": 17.8
  },
  "s6": {
-  "calls": 178,
-  "tris": 118237,
-  "geometries": 177,
+  "calls": 182,
+  "tris": 130057,
+  "geometries": 181,
   "textures": 31,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 16.3
+  "fpsMedian": 19.1
  },
  "s7": {
-  "calls": 190,
-  "tris": 124624,
-  "geometries": 184,
+  "calls": 195,
+  "tris": 148316,
+  "geometries": 189,
   "textures": 36,
   "dpr": 1,
   "worst": "cabin",
-  "fpsMedian": 17.9
+  "fpsMedian": 16.7
  },
  "s8": {
-  "calls": 208,
-  "tris": 123373,
-  "geometries": 188,
-  "textures": 37,
+  "calls": 212,
+  "tris": 145409,
+  "geometries": 193,
+  "textures": 38,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 17.8
+  "fpsMedian": 17
  },
  "s9": {
-  "calls": 180,
-  "tris": 129806,
-  "geometries": 171,
+  "calls": 184,
+  "tris": 154466,
+  "geometries": 175,
   "textures": 23,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 18.6
+  "fpsMedian": 20.1
  }
 }

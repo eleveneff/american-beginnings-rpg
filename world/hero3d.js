@@ -285,11 +285,16 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   body.push(part(new THREE.TorusGeometry(0.016, 0.005, 5, 10, Math.PI), SPEC.lip || '#b5483a', 0, 1.330, 0.118, 0, 0, Math.PI)); // smile
   for (const s of [-1, 1]) body.push(part(new THREE.BoxGeometry(0.036, 0.007, 0.01), SPEC.brow || '#2a1a12', s * 0.046, 1.43, 0.114, 0, 0, s * -0.12)); // brows
   for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.018, 6, 5), SPEC.blush || '#f08a8a', s * 0.07, 1.35, 0.102, 0, 0, 0, 1, 0.7, 0.5)); // blush
-  // hair: warm volume and a fringe, not a dark helmet; girl = two braids hanging down both sides with red ties, like the 2D portrait; boy = short. A covering cap hides it.
+  // hair: v3.9 flattens the top and opens a centre part so it matches the portrait, not a rounded helmet. Braids already hang forward with red ties.
   const HC = hairCol;
-  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.132, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), HC, 0, 1.43, -0.016, -0.18));
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.12, 16, 12), HC, 0, 1.40, -0.05, 0, 0, 0, 1.05, 0.98, 0.95));
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.096, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.38), HC, 0, 1.468, 0.018, 0.28, 0, 0, 1.06, 0.48, 0.92)); // fringe / part, a little forehead like the portrait
+  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.128, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), HC, 0, 1.418, -0.016, -0.12, 0, 0, 1.02, 0.78, 0.98));
+  if (!cover) {
+    body.push(part(new THREE.SphereGeometry(0.112, 16, 12), HC, -0.032, 1.412, -0.03, 0, 0.08, 0, 0.9, 0.72, 0.96));
+    body.push(part(new THREE.SphereGeometry(0.112, 16, 12), HC,  0.032, 1.412, -0.03, 0, -0.08, 0, 0.9, 0.72, 0.96));
+    body.push(part(new THREE.SphereGeometry(0.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), HC, 0, 1.455, -0.02, 0, 0, 0, 1.0, 0.55, 0.92));
+    body.push(part(new THREE.BoxGeometry(0.007, 0.012, 0.155), shade(HC, -0.38), 0, 1.512, 0.012, -0.32, 0, 0)); // centre part, like the portrait
+  }
+  if (!cover) body.push(part(new THREE.SphereGeometry(0.096, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.38), HC, 0, 1.468, 0.018, 0.28, 0, 0, 1.06, 0.48, 0.92)); // fringe, a little forehead like the portrait
   if (gender !== 'boy' && !cover) {
     const chain = (x0, y0, z0, x1, y1, z1, n, r0, col) => { for (let i = 0; i < n; i++) { const t = i / (n - 1); body.push(part(new THREE.SphereGeometry(r0 * (1 - t * 0.3), 8, 6), col, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t)); } };
     if (!hairStyle) {

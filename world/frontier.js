@@ -47,6 +47,8 @@ export const BOUNDS = { x0: -70, x1: 70, z0: -72, z1: 90 };
 export const FORK = [50, 16];
 const ALLEGHENY = [FORK, [45, 30], [42, 46]], MONONGAHELA = [FORK, [45, 2], [47, -24], [55, -60], [58, -80]], OHIO = [FORK, [62, 26], [80, 40]];
 const HUDSON = [[-47, 8], [-47.5, 30], [-49, 46]];
+// v3.9: a short reach of Wills Creek east of the Ohio Company post, so a canoe can sit on water (the earlier try at (cx-14, cz+2) was dry land). The creek is a tributary of the Potomac at the later Fort Cumberland site; this is still the 1754 trading post, not the fort.
+const WILLS_CREEK = [[-47.5, -48], [-49.2, -40], [-50, -34], [-50.6, -26], [-51.5, -18]];
 export const RIVER_S = 49.6, RIVER_N = 59.8, CLIFF_Z0 = 63.0, CLIFF_Z1 = 66.6, PLATEAU = 6.5, RAMP_X = 14;
 const rampW = x => smooth(3.2, 1.8, Math.abs(x - RAMP_X));
 export const riverZ = () => -9999;
@@ -59,6 +61,7 @@ function rawH(x, z) {
   w = Math.max(w, smooth(3.8, 1.8, polyDist(x, z, MONONGAHELA)));
   w = Math.max(w, smooth(4.6, 2.2, polyDist(x, z, OHIO)));
   w = Math.max(w, smooth(3.4, 1.6, polyDist(x, z, HUDSON)) * smooth(8, 14, z) * smooth(46, 41, z));
+  w = Math.max(w, smooth(2.15, 0.7, polyDist(x, z, WILLS_CREEK)));   // a narrow creek east of the post; the polyline stays off the road and the rings
   // north of the St. Lawrence: a narrow beach, then the cliff (with one steep path at RAMP_X), then the plateau
   if (z > RIVER_S - 3) {
     const beach = 0.35, cliff = smooth(CLIFF_Z0 + 0.2, CLIFF_Z1 - 0.4, z), ramp = smooth(60.8, 70.5, z), b = rampW(x);
@@ -157,6 +160,19 @@ function nativeGeo(shirt = '#e8e0d0', legs = '#6a4a2e', blanket) {   // a man of
   return tagNpc(M(g), 'hunter', 'l7-ohio');
 }
 function canoeGeo() { return M([P(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#8a6a42', 0, 0.38, 0, Math.PI, 0, 0, 0.55, 0.3, 2.8)]); }
+function bermBankGeo(len, toe, crest, h, rnd) {   // a low earth bank: wide toe, narrow shorter crest, sloped faces and ends (not stacked boxes)
+  const hl = len / 2, hlC = len * 0.46, v = [
+    -hl, 0, -toe / 2,  hl, 0, -toe / 2,  hl, 0, toe / 2,  -hl, 0, toe / 2,
+    -hlC, h, -crest / 2,  hlC, h, -crest / 2,  hlC, h, crest / 2,  -hlC, h, crest / 2
+  ];
+  for (let i = 4; i < 8; i++) v[i * 3 + 1] = h * (0.9 + rnd() * 0.14);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  geo.setIndex([0, 1, 5, 0, 5, 4,  3, 7, 6, 3, 6, 2,  0, 4, 7, 0, 7, 3,  1, 2, 6, 1, 6, 5,  4, 5, 6, 4, 6, 7,  0, 3, 2, 0, 2, 1]);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function bateauGeo() { return M([P(BOX(1.3, 0.45, 4.2), '#6a4a2c', 0, 0.2, 0), P(BOX(1.1, 0.06, 3.8), '#4a3420', 0, 0.42, 0), P(new THREE.ConeGeometry(0.65, 0.9, 4), '#6a4a2c', 0, 0.2, 2.5, Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.45)]); }
 function steepleGeo(w, d, h, rnd, wall = '#c8c0b0', tower = 4.5, spire = 3.2) {
   const g = [P(BOX(w, h, d), wall, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
@@ -270,7 +286,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     figure(nativeGeo('#e8e0d0', '#5a3a28', '#2a4a7a'), cx + 4.8, cz + 0.6, [cx + 3.5, cz + 3]); figure(nativeGeo('#d8c8a8', '#6a4a2e'), cx + 2.2, cz + 0.4, [cx + 3.5, cz + 3]);
     figure(personGeo('#5a4a3a'), cx + 3.6, cz + 4.6, [cx + 3.5, cz + 2]);
     add(wormFenceGeo(8), cx - 8.2, cz + 6.5, Math.PI / 2, 1, false); box(cx - 8.5, cx - 7.9, cz + 2.5, cz + 10.5);   // a modest yard around the storehouse, north of the rings (this is still a trading post, not later Fort Cumberland)
-    // held back: a canoe at (cx-14, cz+2) sits on land — this station has no nearby water at WATER_Y
+    add(canoeGeo(), -50, -34, 0.35, 1, true, WATER_Y + 0.05);   // a dugout on Wills Creek, east of the post, 1754
     labels.push([STATIONS.willscreek, '2 · Wills Creek trading post', 'the fur trade · Native allies']);
   }
   // ===== 3 · The Great Meadows: Fort Necessity, a small ROUND stockade with a storehouse inside (June–July 1754)
@@ -281,11 +297,13 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M(g), fx, fz);
     for (let a = 0; a < Math.PI * 2; a += 0.12) { if (Math.abs(((a - Math.PI * 1.5) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.4) continue; circ(fx + Math.cos(a) * R, fz + Math.sin(a) * R, 0.26); }
     circ(fx, fz + 0.6, 1.5);
-    // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate
-    { const berm = [];
+    // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate.
+    // v3.9: each face is a single sloped bank (wide toe, narrow shorter crest, sloped ends) so the mounds no longer read as stacked boxes.
+    { const berm = [], dirt = '#7a6a44', dirt2 = '#6e6240', br = rng(17540703);
       for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1;
-        berm.push(P(BOX(8.6 * shorten, 0.5, 1.5), '#7a6a44', Math.cos(a) * 5.7, 0.18, Math.sin(a) * 5.7, 0, -a, 0));
+        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1, len = 8.6 * shorten;
+        const bx = Math.cos(a) * 5.7, bz = Math.sin(a) * 5.7;
+        berm.push(P(bermBankGeo(len, 2.6, 0.7, 0.55, br), i % 2 ? dirt2 : dirt, bx, 0, bz, 0, -a, 0));
       }
       add(M(berm), fx, fz, 0, 1, false);
     }

@@ -118,18 +118,35 @@ function herd(geo, n, mat, ink) {
 }
 
 // ---------------- props ----------------
-function tentGeo(rnd) {   // v3.7: a hide windbreak, not a Plains tipi. Open to the south (−z): hides over a
-  // bent-pole frame about 1.7 m high, rocks along the hem. Beringian camps used low skin windbreaks
-  // (NPS Beringia; graphics-kit-review: tents stay hidden). The later conical tipi is a Plains form.
+function drapeHideGeo(colScale = 1, phase = 0) {   // a hide stretched over an arch, sagging between bent poles and wrinkling at the hem (not a smooth barrel or a flat lean-to)
+  const geo = new THREE.CylinderGeometry(1.18, 1.42, 3.2, 16, 10, true, Math.PI * 0.16, Math.PI * 0.68);
+  geo.rotateZ(Math.PI / 2); geo.translate(0, 0.92, 0.48);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const between = Math.pow(Math.sin((x + 1.6) / 3.2 * Math.PI * 4 + phase), 2);   // sag between four pole stations
+    const hem = Math.max(0, 1.35 - y);
+    const wrinkle = 0.045 * Math.sin(x * 6.2 + z * 4.8 + phase) + 0.03 * Math.sin(z * 9.1 + phase * 2);
+    pos.setY(i, y - 0.22 * between * colScale - 0.08 * hem * between + wrinkle);
+    pos.setZ(i, z + 0.06 * between + 0.04 * Math.sin(x * 5.1 + phase));
+  }
+  pos.needsUpdate = true; geo.computeVertexNormals();
+  return geo;
+}
+function tentGeo(rnd) {   // v3.9: a draped hide windbreak, not a flat-roofed lean-to or a Plains tipi. Open to the south (−z):
+  // overlapping hides over a bent-pole frame about 1.7 m high, rocks along the hem. Beringian camps used low skin
+  // windbreaks (NPS Beringia; Bering Land Bridge National Preserve). The later conical tipi is a Plains form.
   const g = [], hides = ['#b08a5c', '#a07c50', '#bc9868', '#9a7449'], W = '#6b4f30';
-  const shell = new THREE.CylinderGeometry(1.15, 1.38, 3.15, 11, 3, true, Math.PI * 0.18, Math.PI * 0.64);
-  shell.rotateZ(Math.PI / 2); shell.translate(0, 0.95, 0.45);
-  g.push(P(shell, hides[0], 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.16, rnd));
-  for (let i = 0; i <= 5; i++) { const t = i / 5, a = Math.PI * (0.18 + 0.64 * t), x = Math.cos(a) * 1.05, z = 0.45 + Math.sin(a) * 1.05;
-    const len = 2.15, tilt = Math.atan2(1.05 - 0.2, 0.55); g.push(P(new THREE.CylinderGeometry(0.035, 0.045, len, 5), W, x * 0.55, 0.95, z, 0, 0, (a - Math.PI / 2) * 0.35)); }
-  g.push(P(new THREE.CylinderGeometry(0.04, 0.04, 3.0, 5), W, 0, 1.68, 0.35, 0, 0, Math.PI / 2));   // ridge pole
+  const hideRnd = rng(20161101);   // own stream, so the shared level rng (trees, hearths, later props) stays put
+  g.push(P(drapeHideGeo(1, 0), hides[0], 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.18, hideRnd));
+  g.push(P(drapeHideGeo(0.85, 0.7), hides[2], 0.04, 0.02, 0.03, 0, 0.08, 0, 0.96, 0.97, 1.02, 0.2, hideRnd));
+  for (let i = 0; i <= 4; i++) {   // bent poles under the hides
+    const t = i / 4, a = Math.PI * (0.18 + 0.64 * t), x = Math.cos(a) * 1.05, z = 0.45 + Math.sin(a) * 1.05;
+    g.push(P(new THREE.CylinderGeometry(0.035, 0.045, 2.15, 5), W, x * 0.55, 0.95, z, 0, 0, (a - Math.PI / 2) * 0.35));
+  }
+  g.push(P(new THREE.CylinderGeometry(0.04, 0.04, 3.0, 5), W, 0, 1.58, 0.35, 0, 0, Math.PI / 2));   // ridge pole, a little lower so the hides drape over it
   g.push(P(new THREE.PlaneGeometry(1.1, 1.15), '#3a2818', 0, 0.7, -0.55, -0.15, 0, 0));            // dark open mouth
-  g.push(P(new THREE.PlaneGeometry(0.7, 1.1), hides[3], 0.7, 0.7, -0.35, -0.2, 0.4, 0.15));        // flap pinned back
+  g.push(P(new THREE.PlaneGeometry(0.75, 1.15), hides[3], 0.72, 0.62, -0.32, -0.28, 0.45, 0.2));   // a hide flap pinned back, hanging loose
   for (let i = 0; i < 11; i++) { const t = i / 10, a = Math.PI * (0.15 + 0.7 * t), x = Math.cos(a) * 1.42, z = 0.45 + Math.sin(a) * 1.22;
     g.push(P(new THREE.DodecahedronGeometry(0.16, 0), '#8c8a84', x, 0.08, z, rnd(), rnd(), 0, 1, 0.7, 1, 0.2, rnd)); }
   return M(g);

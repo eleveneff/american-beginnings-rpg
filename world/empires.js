@@ -82,7 +82,7 @@ export const RING_AT = {
   l2: [56.5, -21.5], palace: [60.5, -20.6], adobe: [64.5, -23],
   beaver: [16, 15.5], furtrade: [20.5, 11],
   'canoe-south': [-12, 41],
-  l3: [-7, 57], champlain: [-12, 57.8], l6: [-17, 57], wendat: [-21.5, 57.2], 'canoe-north': [-3, 55.5],
+  l3: [-7, 55.8], champlain: [-12, 56.4], l6: [-17, 55.8], wendat: [-21.5, 57.2], 'canoe-north': [-3, 55.5],
   market: [-55, 13.2], windmill: [-51.5, 23], goals: [-61, 13.2],
   l4: [-54.5, 6.2], geomap: [-58, 7.5], manhattan: [-61.5, 6.2],
   l5: [-28.5, -19], timeline: [-19.5, -19], trial: [-24, -14.6]
@@ -235,6 +235,13 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     // v3.4.3: the dovecote and the flagpole stand just outside the building's footprint, so the camera used to pass through them (a big brown pillar and a dark post filled the view at the Quebec scroll). Now they are solid and the camera stops short of them.
     circ(hx - 5.6, hz - 1.4, 0.9); occC(hx - 5.6, hz - 1.4, 0.8, gy(hx, hz) + 6.4); occC(hx - 6.4, hz - 1.6, 0.2, gy(hx, hz) + 7);
     occBox(hx - 4.8, hx + 4.8, hz + 1.9, hz + 2.6, gy(hx, hz) + 2.9);   // the gallery rail along the south side
+    // v3.9: a yard palisade around the Habitation, open wide to the south so the learning rings (nudged a step south) stay in the clear. Champlain's 1608 Habitation stood inside a palisaded enclosure (LOC Champlain engraving).
+    { const xE = hx - 6.8, xW = hx + 6.8, zS = hz - 2.6, zN = hz + 3.4, gate = 10.6, pr = rng(160808);
+      const pWall = (x0, z0, x1, z1, h = 2.5) => { const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; add(palisadeGeo(len, h, pr), mx, mz, ry);
+        const n = Math.ceil(len / 1.5); for (let i = 0; i <= n; i++) { const t = i / n; circ(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.5); } occBox(Math.min(x0, x1) - 0.3, Math.max(x0, x1) + 0.3, Math.min(z0, z1) - 0.3, Math.max(z0, z1) + 0.3, gy(mx, mz) + h); };
+      pWall(xE, zS, xE, zN); pWall(xW, zS, xW, zN); pWall(xE, zN, xW, zN);
+      pWall(xE, zS, hx - gate / 2, zS); pWall(hx + gate / 2, zS, xW, zS);   // south wall with a wide river gate
+    }
     building(longhouseGeo(6, rnd), -25.5, 60.5, 0.1, 3.8, 6.2, 2.8);
     labels.push([STATIONS.quebec, '4 · Quebec, 1608', 'France · Champlain · the Wendat and Algonquin']);
   }

@@ -1087,6 +1087,14 @@ async function ensureBuilt(sid = L.sid) {
     }
     const sparks = SPK.createSparks(THREE, lvl.scene, renderer, 400, L.cam);
     const gfx = G.createGfx({ THREE, renderer, scene: lvl.scene, sun: lvl.sun, hemi: lvl.hemi, getFocus: () => L.pos, isTouch: () => L.touch, toon: L.toon, chars: () => [L.hero && L.hero.root], sparks, onSlow: fps => offerClassic(fps), onApply: () => { L.dirty = true; } });
+    // v3.5.0 graphics stage 2 (world/sky.js): one shared sky dome shader, fog tied to the horizon, per-era light for all nine levels.
+    // Runs before scenery so the painted horizon ridges haze toward the new fog colour. A failure only keeps the old sky.
+    try { const SKY = await import("./world/sky.js"), sk = SKY.enhanceSky({ lvl, sid }), upS = lvl.update;
+      lvl.update = (dt, pos) => { upS.call(lvl, dt, pos); sk.update(FX.frozen != null ? 0 : dt); }; lvl.skyfx = sk;
+      if (FX.frozen != null) sk.freeze(FX.frozen); } catch (e) { console.warn("[world] sky skipped", e); }
+    // v3.5.0: trees between the camera and Abigail shrink and ease back (world/treefade.js); real time even while QC freezes the effects
+    try { const TF = await import("./world/treefade.js"), tf = TF.enhanceTreeFade({ lvl, getCam: () => L.cam, getFocus: () => L.pos }), upT = lvl.update;
+      lvl.update = (dt, pos) => { upT.call(lvl, dt, pos); if (L.zone === "out") tf.update(dt); }; lvl.treefade = tf; } catch (e) { console.warn("[world] tree fade skipped", e); }
     // v2.6 graphics pass 1: natural backdrop, ground colour variation, clouds, plants and water ripples for every level (world/scenery.js,
     // its own seeded random so the level layouts never move; no colliders, no save data). A failure only skips the extras.
     try { const SC = await import("./world/scenery.js"), sc = SC.enhanceScenery({ lvl, B, sid, rings }), up = lvl.update;
@@ -1183,7 +1191,7 @@ function setPhase(p) {
   document.body.classList.toggle("world-linked", p === "panel");
   if (stage) stage.hidden = p === "active";
   if (hud) hud.hidden = p !== "active";
-  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && L.lvl.polish && L.lvl.polish.exposure) || 1.05; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
+  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 1.05; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
   if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); bgBuiltFor = null; bgDirty = true; }
   if (p === "panel") L.dirty = true;
   if (was !== p) syncChips();
@@ -1259,7 +1267,7 @@ const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 // v2.6.2 QC: FX.frozen pins clouds, ripples, motes and the levels' own animation to one moment, so before/after shots match
 const FX = { frozen: null };
 function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t === "number" ? t : 10);
-  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.polish) v.polish.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
+  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }

@@ -5,6 +5,8 @@
 //  • ACES tone mapping at exposure ~1.05 with a cooler Ice Age sun (#ffe9d0), cool fill + hemisphere;
 //  • follow-shadow box ±25 m, snapped to shadow texels (unchanged from the kit);
 //  • adaptive DPR reports slow streaks to onSlow() so the world can offer Classic mode (never forced).
+// v3.5.0: one sun vector for the shadow light, the sky disc and the sky bloom (elevation about 42°, was 56°: longer shadows read better; the 47 m offset is unchanged)
+export const SUN_OFFSET = [30, 32, 19];
 export const GFX_KEY = 'americanBeginningsRPG_gfx';
 export function readGfxMode() { let m = 'auto'; try { m = localStorage.getItem(GFX_KEY) || 'auto'; } catch (e) { } return ['auto', 'high', 'low'].includes(m) ? m : 'auto'; }
 export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch, toon, chars, sparks, onSlow, onApply }) {
@@ -19,7 +21,7 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   const fill = new THREE.DirectionalLight('#c9dcff', 0.4); fill.position.set(-30, 18, -25); scene.add(fill);
 
   // ---- 2: shadow box follows the hero
-  const HALF = 25, OFF = new THREE.Vector3(22, 38, 14);
+  const HALF = 25, OFF = new THREE.Vector3(...SUN_OFFSET);
   Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 110 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun.target);
@@ -39,7 +41,8 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   function apply() {
     if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
     else if (st.mode === 'low') { st.cap = 1; st.floor = Math.min(1, rawDPR) * 0.75; setShadows(true); setShadowSize(1024); renderer.shadowMap.type = THREE.PCFShadowMap; }   // v2.6: Low keeps one 1024 hard shadow (grounding); drops ink, extras, DPR
-    else { st.cap = Math.min(rawDPR, 1.5); st.floor = Math.min(0.75, st.cap); setShadows(true); setShadowSize(phone ? 1024 : 2048); renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; }
+    else { st.cap = Math.min(rawDPR, 1.5); const tablet = !!(isTouch && isTouch()) && Math.min(window.innerWidth, window.innerHeight) >= 600; st.floor = Math.min(tablet ? 1.0 : 0.75, st.cap);   // v3.5.0: a standard iPad never drops below pixel ratio 1.0 (phones keep 0.75)
+    setShadows(true); setShadowSize(phone ? 1024 : 2048); renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; }
     // v2.3: a step-down sticks for this visit (coming back from a lesson panel used to reset it and re-run the slow ramp)
     st.dpr = renderer.getPixelRatio();   // the Classic background may have changed it behind our back
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);

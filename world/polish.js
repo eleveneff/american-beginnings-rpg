@@ -26,8 +26,9 @@ export function enhancePolish({ lvl, sid, renderer, getCam, getFocus, groundH })
   const G = GRADE[sid]; if (!G || !lvl || !lvl.scene) return { update() {}, freeze() {} };
   const scene = lvl.scene, out = { sid, parts: {} };
   // 1 · light grade (the level's sun and hemisphere; gfx.js keeps tone mapping)
-  if (lvl.sun) { lvl.sun.color.set(G.sun); lvl.sun.intensity = G.si; }
-  if (lvl.hemi) { lvl.hemi.color.set(G.sky); lvl.hemi.groundColor.set(G.gr); }
+  // v3.5.0: world/sky.js owns the light grade for all nine levels now (it runs first); this grade only applies if it was skipped
+  if (!lvl.skyfx) { if (lvl.sun) { lvl.sun.color.set(G.sun); lvl.sun.intensity = G.si; }
+    if (lvl.hemi) { lvl.hemi.color.set(G.sky); lvl.hemi.groundColor.set(G.gr); } }
   out.exposure = G.exp; out.rim = G.rim; out.parts.grade = true;   // rim: Abigail's rim-light tint (cool snow light in Beringia, warm sun later)
   // 2 · labels: overhead boards only (ship names, region labels, La Navidad): sprites at least 2.5 m wide standing more than
   // 3 m above the ground, never ring icons. Mat labels (1.7 m up) stay solid: she reads them while sorting. Opacity only;

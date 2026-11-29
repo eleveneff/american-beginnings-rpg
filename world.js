@@ -1112,6 +1112,12 @@ async function ensureBuilt(sid = L.sid) {
     try { const PO = await import("./world/polish.js"), po = PO.enhancePolish({ lvl, sid, renderer, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), up2 = lvl.update;
       lvl.update = (dt, pos) => { const d = FX.frozen != null ? 0 : dt; up2.call(lvl, d, pos); po.update(d); }; lvl.polish = po;
       if (FX.frozen != null) { po.freeze(FX.frozen); if (lvl.scenery && lvl.scenery.setTime) lvl.scenery.setTime(FX.frozen); } } catch (e) { console.warn("[world] polish skipped", e); }
+    // v3.5.2 graphics stage 4 (world/npcs.js): rounded instanced people with period clothes, faces, and a cheap walk/idle.
+    // Replaces the old peg figures on Levels 7–9 (those builds register placements instead of merging peg meshes) and adds
+    // people to Levels 1–6. A failure only skips the people.
+    try { const PN = await import("./world/npcs.js"), pn = PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
+      lvl.update = (dt, pos) => { upP.call(lvl, dt, pos); pn.update(FX.frozen != null ? 0 : dt); }; lvl.people = pn;
+      if (FX.frozen != null) pn.freeze(FX.frozen); } catch (e) { console.warn("[world] people skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
     useLevel(sid);
     buildHero();
@@ -1275,7 +1281,7 @@ const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 // v2.6.2 QC: FX.frozen pins clouds, ripples, motes and the levels' own animation to one moment, so before/after shots match
 const FX = { frozen: null };
 function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t === "number" ? t : 10);
-  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.waterfx) v.waterfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
+  for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.waterfx) v.waterfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.people) v.people.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
@@ -1456,8 +1462,10 @@ function placeCamera(dt, snap) {
   // In the State House yard, facing the hall: longer boom, flatter pitch, look a little higher so the 1776 steeple clears the top HUD.
   const hallYard = L.sid === "s9" && L.zone === "out" && L.pos.z > 56;
   const facingHall = hallYard && Math.cos(yaw) > 0.35;
-  const pitch = facingHall ? 0.16 : (hallYard ? 0.32 : 0.5), dist = facingHall ? 18 : (hallYard ? 12 : 7);
-  tgt.set(L.pos.x, L.pos.y + 1.25 + (facingHall ? 5.2 : 0), L.pos.z);
+  const indoor = L.zone === "cave";
+  // v3.5.2: indoors (the Beringia trial cave) the camera sits at about head height with a short follow, so walls do not fill the lens.
+  const pitch = indoor ? 0.08 : (facingHall ? 0.16 : (hallYard ? 0.32 : 0.5)), dist = indoor ? 3.2 : (facingHall ? 18 : (hallYard ? 12 : 7));
+  tgt.set(L.pos.x, L.pos.y + (indoor ? 1.38 : 1.25) + (facingHall ? 5.2 : 0), L.pos.z);
   const cp = new THREE.Vector3(tgt.x - Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z - Math.cos(yaw) * Math.cos(pitch) * dist);
   if (L.zone === "out") { const gh = B.groundH(cp.x, cp.z) + 0.7; if (cp.y < gh) cp.y = gh; if (L.sid === "s1" && cp.z > B.BOUNDS.iceZ - 0.5 && L.pos.z > B.BOUNDS.iceZ - 2) { cp.x = Math.max(B.BOUNDS.cx0 + 0.6, Math.min(B.BOUNDS.cx1 - 0.6, cp.x)); cp.z = Math.min(189.4, cp.z); } }
   else cp.y = Math.min(cp.y, 4.0);

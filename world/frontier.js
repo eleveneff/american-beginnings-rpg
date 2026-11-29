@@ -135,7 +135,8 @@ function wormFenceGeo(len) {   // a zig-zag split-rail ("worm") fence along loca
   for (let i = 0; i < n; i++) { const a = i % 2 ? 0.35 : -0.35; for (let r = 0; r < 3; r++) g.push(P(BOX(seg * 1.08, 0.08, 0.1), '#7a6248', (i + 0.5) * seg - len / 2, 0.25 + r * 0.28, 0, 0, a, 0)); }
   return M(g);
 }
-function personGeo(coat, hat = '#2a2622') { return M([P(CYL(0.18, 0.24, 0.9, 6), coat, 0, 0.45, 0), P(new THREE.SphereGeometry(0.15, 6, 5), '#e0b890', 0, 1.05, 0), P(CYL(0.2, 0.2, 0.06, 8), hat, 0, 1.18, 0)]); }
+function tagNpc(g, role, pal) { g.userData.npcRole = role; if (pal) g.userData.npcPal = pal; return g; }
+function personGeo(coat, hat = '#2a2622') { return tagNpc(M([P(CYL(0.18, 0.24, 0.9, 6), coat, 0, 0.45, 0), P(new THREE.SphereGeometry(0.15, 6, 5), '#e0b890', 0, 1.05, 0), P(CYL(0.2, 0.2, 0.06, 8), hat, 0, 1.18, 0)]), 'man', 'l7-farm'); }
 // soldiers: coat, cuff/facing colour, hat ('tri' tricorne, 'cap' wool tuque, 'round' felt hat), musket on the shoulder
 function soldierGeo(coat, cuff, hat = 'tri', legs = '#e8e2d2', sash) {
   const g = [P(CYL(0.08, 0.08, 0.5, 5), legs, -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), legs, 0.09, 0.25, 0), P(CYL(0.17, 0.26, 0.62, 6), coat, 0, 0.72, 0),
@@ -145,13 +146,15 @@ function soldierGeo(coat, cuff, hat = 'tri', legs = '#e8e2d2', sash) {
   if (hat === 'tri') g.push(P(CYL(0.24, 0.24, 0.07, 3), '#1e1c1a', 0, 1.27, 0));
   else if (hat === 'cap') g.push(P(new THREE.ConeGeometry(0.14, 0.3, 6), '#b8302a', 0, 1.34, -0.04, -0.4, 0, 0));
   else g.push(P(CYL(0.22, 0.22, 0.04, 8), '#3a3026', 0, 1.24, 0), P(CYL(0.12, 0.13, 0.12, 8), '#3a3026', 0, 1.3, 0));
-  return M(g);
+  const pal = coat === '#b22222' ? 'l7-redcoat' : coat === '#d8d4c8' ? 'l7-marine' : coat === '#e2ded2' ? 'l7-french' : 'l7-militia';
+  const role = (coat === '#3a5a8a') ? 'militia' : 'soldier';
+  return tagNpc(M(g), role, pal);
 }
-function nativeGeo(shirt = '#e8e0d0', legs = '#6a4a2e', blanket) {   // a man of the Ohio nations or the Haudenosaunee: trade shirt, leggings, a feather
+function nativeGeo(shirt = '#e8e0d0', legs = '#6a4a2e', blanket) {   // a man of the Ohio nations or the Haudenosaunee: trade shirt, leggings (no war bonnet)
   const g = [P(CYL(0.08, 0.08, 0.5, 5), legs, -0.09, 0.25, 0), P(CYL(0.08, 0.08, 0.5, 5), legs, 0.09, 0.25, 0), P(CYL(0.17, 0.24, 0.62, 6), shirt, 0, 0.72, 0),
     P(new THREE.SphereGeometry(0.14, 6, 5), '#b8825a', 0, 1.15, 0), P(BOX(0.03, 0.26, 0.06), '#f2eee2', 0, 1.36, -0.08, -0.3, 0, 0)];
   if (blanket) g.push(P(CYL(0.22, 0.27, 0.5, 6, 1, true), blanket, 0, 0.8, 0));
-  return M(g);
+  return tagNpc(M(g), 'hunter', 'l7-ohio');
 }
 function canoeGeo() { return M([P(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#8a6a42', 0, 0.38, 0, Math.PI, 0, 0, 0.55, 0.3, 2.8)]); }
 function bateauGeo() { return M([P(BOX(1.3, 0.45, 4.2), '#6a4a2c', 0, 0.2, 0), P(BOX(1.1, 0.06, 3.8), '#4a3420', 0, 0.42, 0), P(new THREE.ConeGeometry(0.65, 0.9, 4), '#6a4a2c', 0, 0.2, 2.5, Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.45)]); }
@@ -222,7 +225,11 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const occC = (x, z, r, y1, y0 = -5) => camOcc.push({ x, z, r, y0, y1 });
   const labels = [], gy = (x, z) => groundH(x, z);
   const building = (geo, x, z, ry, w, d, h) => { add(geo, x, z, ry); const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2; box(x - hx, x + hx, z - hz, z + hz); occBox(x - hx, x + hx, z - hz, z + hz, gy(x, z) + h + 1); };
-  const figure = (geo, x, z, face, s = 1) => { add(geo, x, z, Math.atan2(face[0] - x, face[1] - z), s); circ(x, z, 0.3); };
+  const figure = (geo, x, z, face, s = 1) => {   // v3.5.2: register a person for instancing (world/npcs.js)
+    const people = scene.userData.people || (scene.userData.people = []);
+    people.push({ role: (geo && geo.userData && geo.userData.npcRole) || 'man', pal: geo && geo.userData && geo.userData.npcPal, x, z, face, s });
+    circ(x, z, 0.3);
+  };
   const line = (geoFn, x0, z0, x1, z1, n, face) => { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; figure(geoFn(i), x, z, face); } };
   // uniforms
   const MARINE = () => soldierGeo('#d8d4c8', '#2a3f8a', 'tri', '#d8d4c8');          // troupes de la Marine: grey-white, blue cuffs

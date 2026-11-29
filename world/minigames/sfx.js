@@ -1,9 +1,12 @@
-// Tiny WebAudio stingers for the 3D mini-games. No asset files. Mute is stored in sessionStorage
-// (not the progress save). Silent when the world test flag __world.quiet is on, or the tab is hidden.
+// Tiny WebAudio stingers for the 3D mini-games. v3.6: prefer the master bus in
+// world/audio.js (same mute, volume, and iOS unlock). Falls back to a local
+// graph if the bus has not been created yet. Mute is never stored in the progress save.
 export function makeSfx() {
+  const bus = () => window.ABAudio;
+  // local fallback (tests or a load order where audio.js is not yet imported)
   let ac = null, master = null, mute = false;
   try { mute = sessionStorage.getItem('abrpg-mg-mute') === '1'; } catch (e) { }
-  const silenced = () => mute || document.hidden || !!(window.__world && window.__world.quiet);
+  const silenced = () => (bus() ? (bus().muted || !bus().ready) : mute) || document.hidden || !!(window.__world && window.__world.quiet);
   function ctx() {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -30,30 +33,27 @@ export function makeSfx() {
       const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; src.connect(f); env(f, t, dur, vol, 0.02);
     } catch (e) { }
   }
+  const local = {
+    hit: () => beep(740, 0.11, 'triangle', 0.7),
+    miss: () => beep(196, 0.16, 'square', 0.35, 110),
+    win: () => { beep(523, 0.12, 'triangle', 0.6); setTimeout(() => beep(659, 0.12, 'triangle', 0.6), 90); setTimeout(() => beep(784, 0.22, 'triangle', 0.7), 180); },
+    lose: () => beep(220, 0.28, 'sawtooth', 0.3, 110),
+    whoosh: () => noise(0.22, 0.35, 1200),
+    splash: () => noise(0.2, 0.4, 600),
+    thunk: () => beep(130, 0.1, 'sine', 0.7),
+    click: () => beep(720, 0.04, 'square', 0.25),
+    fire: () => noise(0.28, 0.22, 400),
+    hoof: () => beep(90, 0.07, 'sine', 0.45),
+    wind: () => noise(0.35, 0.18, 900),
+    paddle: () => noise(0.12, 0.28, 500),
+    warn: () => beep(392, 0.12, 'triangle', 0.45),
+    scoop: () => { noise(0.12, 0.3, 700); beep(620, 0.08, 'sine', 0.4); },
+    jump: () => beep(300, 0.1, 'sine', 0.4, 520),
+  };
   return {
-    get mute() { return mute; },
-    setMute(on) { mute = !!on; try { sessionStorage.setItem('abrpg-mg-mute', mute ? '1' : '0'); } catch (e) { } },
-    unlock() { if (silenced()) return; try { ctx(); } catch (e) { } },
-    play(name) {
-      if (silenced()) return;
-      const t = {
-        hit: () => beep(740, 0.11, 'triangle', 0.7),
-        miss: () => beep(196, 0.16, 'square', 0.35, 110),
-        win: () => { beep(523, 0.12, 'triangle', 0.6); setTimeout(() => beep(659, 0.12, 'triangle', 0.6), 90); setTimeout(() => beep(784, 0.22, 'triangle', 0.7), 180); },
-        lose: () => beep(220, 0.28, 'sawtooth', 0.3, 110),
-        whoosh: () => noise(0.22, 0.35, 1200),
-        splash: () => noise(0.2, 0.4, 600),
-        thunk: () => beep(130, 0.1, 'sine', 0.7),
-        click: () => beep(720, 0.04, 'square', 0.25),
-        fire: () => noise(0.28, 0.22, 400),
-        hoof: () => beep(90, 0.07, 'sine', 0.45),
-        wind: () => noise(0.35, 0.18, 900),
-        paddle: () => noise(0.12, 0.28, 500),
-        warn: () => beep(392, 0.12, 'triangle', 0.45),
-        scoop: () => { noise(0.12, 0.3, 700); beep(620, 0.08, 'sine', 0.4); },
-        jump: () => beep(300, 0.1, 'sine', 0.4, 520),
-      };
-      try { t[name] && t[name](); } catch (e) { }
-    }
+    get mute() { return bus() ? bus().muted : mute; },
+    setMute(v) { if (bus()) bus().setMuted(!!v); else { mute = !!v; try { sessionStorage.setItem('abrpg-mg-mute', mute ? '1' : '0'); } catch (e) { } } },
+    unlock() { if (bus()) bus().unlock(); else if (!silenced()) try { ctx(); } catch (e) { } },
+    play(name) { if (silenced()) return; if (bus() && bus().ready) { bus().play(name); return; } try { local[name] && local[name](); } catch (e) { } }
   };
 }

@@ -187,3 +187,17 @@ body.touch #w-prompt{ bottom:max(1.2rem, env(safe-area-inset-bottom, 0px)); }
   body.touch #w-prompt{ bottom:max(.5rem, env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 16rem); }
 }
 @media (max-height:500px){ #w-comp{ width:2.2rem; height:2.2rem; margin:-.15rem 0 -.15rem -.4rem; } }
+
+
+/* v3.6 sound prompt, mute chips and Help volume */
+#snd-ask{position:fixed;inset:0;z-index:40;background:rgba(12,18,32,.55);display:flex;align-items:center;justify-content:center;padding:1.2rem;font-family:inherit}
+#snd-ask .snd-ask-in{background:linear-gradient(#fff8e8,#f3e0b8);border:3px solid #000;border-radius:18px;padding:1.1rem 1.2rem 1.2rem;max-width:22rem;width:100%;box-shadow:0 8px 0 #000;color:#2a1d0e}
+#snd-ask h3{margin:0 0 .4rem;font-size:1.25rem}
+#snd-ask p{margin:0 0 .8rem;line-height:1.35}
+#snd-ask .snd-ask-btns{display:flex;gap:.55rem;flex-wrap:wrap}
+#snd-ask .snd-ask-btns .btn{flex:1;min-height:48px;min-width:48px}
+.snd-vol-row,.snd-help{display:flex;align-items:center;gap:.55rem;margin:.4rem 0 .8rem;font-weight:bold}
+.snd-vol-row input,.snd-help input{flex:1;accent-color:#3ee0b0;min-height:32px}
+.snd-help{background:rgba(34,48,78,.08);border:2px solid #000;border-radius:12px;padding:.45rem .65rem;margin:0 0 .8rem}
+#w-mute,#btn-sound{white-space:nowrap}
+@media (max-width:600px){#w-mute{min-width:48px;padding:.28rem .5rem}}

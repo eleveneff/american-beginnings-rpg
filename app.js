@@ -319,6 +319,7 @@
           var pick = ch[+b.getAttribute("data-k")], ok = pick === c.choices[0], r = vrec(key), n = 0;
           $all(".vc-ch button", box).forEach(function (x) { x.disabled = true; if (ch[+x.getAttribute("data-k")] === c.choices[0]) x.classList.add("right"); });
           if (!ok) b.classList.add("wrong");
+          if (window.ABAudio) ABAudio.play(ok ? "ok" : "bad");
           recordTopic(v.section, c, ok);
           if (ok) { right++; r.right++; if (!S.vidQ[c.id]) { S.vidQ[c.id] = 1; n = addStars(C.stars.videoCheck, "video", c.id); got += n; r.stars += n; } } else r.wrong++;
           save(); renderHUD();
@@ -586,6 +587,7 @@
     var answered = false;
     function done(ok) {
       if (answered) return; answered = true;
+      if (window.ABAudio) ABAudio.play(ok ? "ok" : "bad");
       var fb = document.getElementById("fb");
       var correct = (q.type === "mc" || q.type === "vocab") ? q.choices[0] : (q.display || q.accept[0]);
       var star = ok && !S.qStar[q.id] ? ' <span class="star-pop">+' + C.stars.perQuestion + " ⭐</span>" : "";

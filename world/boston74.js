@@ -118,6 +118,49 @@ function towerHallGeo(w, d, h, rnd, { wall = '#9a4a32', trim = '#efe8d6', tower 
   if (lion) g.push(P(BOX(0.7, 0.8, 0.2), '#c9a227', -1.0, ty, d / 2 + 0.1), P(BOX(0.7, 0.8, 0.2), '#e8e4da', 1.0, ty, d / 2 + 0.1));   // the lion (gold) and the unicorn (silver-white) on the gable
   return M(g);
 }
+function oldSouthGeo(rnd) {   // Old South Meeting House (1729): a brick hall with a tall white tower and spire on the street (south) front — not the later rebuilt steeple details, and no Gothic points. NPS Boston NHP.
+  const brick = '#9a4a32', trim = '#efe8d6', wood = '#efe8d6';
+  const w = 6.4, d = 5.0, h = 4.8;
+  const g = [P(BOX(w, h, d), brick, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
+  for (const p of roofGeo(w, d, 2.0, '#3a3e48')) { p.translate(0, h, 0); g.push(p); }
+  g.push(P(BOX(w + 0.1, 0.16, d + 0.1), trim, 0, h, 0));
+  for (let i = -2; i <= 2; i++) if (i) g.push(P(BOX(0.6, 1.15, 0.06), '#e8e4da', i * w / 6, h * 0.62, d / 2 + 0.03), P(BOX(0.46, 1.0, 0.07), '#2a3440', i * w / 6, h * 0.62, d / 2 + 0.04));
+  g.push(P(BOX(1.15, 2.2, 0.08), '#2a3a2a', 0, 1.1, d / 2 + 0.03));
+  const tz = d / 2 + 1.0;   // tower on the SOUTH front; with rotation Math.PI it faces the approach
+  g.push(P(BOX(2.4, h + 2.4, 2.4), brick, 0, (h + 2.4) / 2, tz, 0, 0, 0, 1, 1, 1, 0.03, rnd));
+  g.push(P(BOX(2.0, 2.6, 2.0), wood, 0, h + 2.4 + 1.3, tz));
+  for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const ox = Math.sin(a) * 1.02, oz = tz + Math.cos(a) * 1.02;
+    g.push(P(BOX(a % Math.PI === 0 ? 0.9 : 0.08, 1.6, a % Math.PI === 0 ? 0.08 : 0.9), '#2a3440', ox, h + 2.4 + 1.3, oz));
+  }
+  g.push(P(BOX(1.4, 1.6, 1.4), wood, 0, h + 2.4 + 2.6 + 0.8, tz));
+  g.push(P(new THREE.ConeGeometry(0.85, 6.4, 8), wood, 0, h + 2.4 + 2.6 + 1.6 + 3.2, tz));
+  g.push(P(CYL(0.03, 0.03, 0.9, 4), '#c9a227', 0, h + 2.4 + 2.6 + 1.6 + 6.5, tz));
+  return M(g);
+}
+function faneuilGeo(rnd) {   // Faneuil Hall as built in 1742 (before Bulfinch's 1806 enlargement): two storeys, an open ground-floor market arcade, a cupola in the centre of the roof, and Shem Drowne's gilded grasshopper vane. NPS Boston NHP.
+  const brick = '#9a4a32', trim = '#efe8d6';
+  const g = [P(BOX(7.4, 4.2, 4.4), brick, 0, 2.1, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
+  for (const p of roofGeo(7.4, 4.4, 1.7, '#3a3e48')) { p.translate(0, 4.2, 0); g.push(p); }
+  g.push(P(BOX(7.5, 0.14, 4.5), trim, 0, 2.2, 0));   // belt between market and hall
+  // ground-floor arcade (seven bays) and upper hall windows
+  for (let i = -3; i <= 3; i++) {
+    g.push(P(BOX(0.7, 1.7, 0.08), '#2a2018', i * 0.95, 0.95, 2.22));
+    g.push(P(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 8, 1, false, 0, Math.PI), '#2a2018', i * 0.95, 1.8, 2.22, 0, 0, Math.PI / 2));
+    g.push(P(BOX(0.6, 1.0, 0.07), '#e8e4da', i * 0.95, 3.15, 2.23), P(BOX(0.46, 0.86, 0.07), '#2a3440', i * 0.95, 3.15, 2.24));
+  }
+  g.push(P(BOX(1.2, 2.0, 0.08), '#2a3a2a', 0, 1.0, 2.24));
+  // central cupola (Bulfinch later moved it) and a simple gilded grasshopper
+  g.push(P(new THREE.CylinderGeometry(0.7, 0.75, 1.5, 8), trim, 0, 6.4, 0));
+  g.push(P(new THREE.ConeGeometry(0.78, 0.9, 8), trim, 0, 7.5, 0));
+  g.push(P(CYL(0.03, 0.03, 0.7, 4), '#c9a227', 0, 8.1, 0));
+  const gy = 8.5;
+  g.push(P(BOX(0.55, 0.14, 0.12), '#c9a227', 0.1, gy, 0));             // body
+  g.push(P(BOX(0.16, 0.12, 0.1), '#c9a227', 0.42, gy + 0.04, 0));      // head
+  g.push(P(BOX(0.22, 0.04, 0.04), '#c9a227', -0.28, gy + 0.1, 0, 0.5, 0, 0));  // tail
+  for (const z of [-0.1, 0.1]) g.push(P(BOX(0.04, 0.22, 0.04), '#c9a227', 0.05, gy - 0.14, z, 0.4, 0, 0));
+  return M(g);
+}
 function carpentersHallGeo(rnd) {   // Carpenters' Hall: Georgian brick, a cross-shaped plan, a white cupola
   const g = [P(BOX(6, 4.2, 3.4), '#a5523a', 0, 2.1, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd), P(BOX(3.4, 4.2, 6), '#a5523a', 0, 2.1, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
   for (const p of roofGeo(6, 3.4, 1.8, '#3a3e48')) { p.translate(0, 4.2, 0); g.push(p); }
@@ -206,8 +249,9 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   // ===== 1 · The Liberty Tree, 1765: the great elm at Hanover Square, broadsides nailed to the trunk, houses around
   { const { x: cx, z: cz } = STATIONS.libertytree, tx = cx - 4.5, tz = cz + 2;
-    add(elmGeo(rnd), tx, tz); circ(tx, tz, 1.0); occC(tx, tz, 3.2, gy(tx, tz) + 9, gy(tx, tz) + 4);
-    poster('LIBERTY,', ['PROPERTY,', 'and', 'NO STAMPS.'], tx + 0.92, tz, Math.PI / 2, 1.8);
+    add(elmGeo(rnd), tx, tz, 0, 1.15); circ(tx, tz, 1.15); occC(tx, tz, 3.6, gy(tx, tz) + 10, gy(tx, tz) + 4);
+    poster('LIBERTY,', ['PROPERTY,', 'and', 'NO STAMPS.'], tx + 1.05, tz, Math.PI / 2, 1.8);
+    poster('STAMP', ['ACT', 'REPEALED', '1766'], tx - 1.05, tz + 0.2, -Math.PI / 2, 1.6);
     add(M([P(CYL(0.08, 0.1, 6, 6), '#6b4f36', 0, 3, 0), P(BOX(0.5, 0.3, 0.06), '#e8d9a8', 0.3, 5.7, 0)]), tx + 2.6, tz - 2.6);   // a flagstaff on the tree (the Sons raised a flag here when they met)
     for (const [hx, hz, ry, wall] of [[cx + 9, cz + 1, -Math.PI / 2, '#9a4a32'], [cx + 9, cz - 6, -Math.PI / 2, '#b8a888'], [cx - 13, cz + 6, Math.PI / 2, '#8a8478'], [cx + 3, cz + 10, Math.PI, '#9a4a32']]) building(brickHouseGeo(4, 3.4, 3.4, rnd, wall), hx, hz, ry, 4, 3.4, 5.4);
     line(TOWN, cx - 1, cz + 4, cx + 2, cz + 5.5, 3, [tx, tz]);
@@ -224,6 +268,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     building(brickHouseGeo(5, 3.6, 3.2, rnd, '#8a7a62'), cx + 6, cz + 6, Math.PI, 5, 3.6, 5.2);
     building(brickHouseGeo(4, 3.4, 3.2, rnd, '#9a4a32'), cx + 7.5, cz - 4, -Math.PI / 2, 4, 3.4, 5.2);
     add(barrelGeo(), cx - 3.5, cz + 3.8); add(barrelGeo(), cx - 2.8, cz + 4.4); add(crateGeo('#8a6a48'), cx - 4.2, cz + 4.6, 0.3); box(cx - 4.9, cx - 2.2, cz + 3.2, cz + 5.2);
+    add(M([P(CYL(0.12, 0.14, 4.2, 6), '#6b4f36', 0, 2.1, 0), P(BOX(0.12, 0.12, 3.2), '#6b4f36', 0, 3.8, 1.4, 0.7, 0, 0), P(CYL(0.03, 0.03, 2.0, 4), '#3a3a3a', 0, 2.4, 2.4)]), sx - 10, cz + 0.2, 0);   // a timber hoist on the wharf
     labels.push([STATIONS.longwharf, '2 · Long Wharf, 1768', 'redcoats land · homespun and boycotts']);
   }
   // ===== 3 · King Street, March 5, 1770: the Old State House at the head of the street, the Custom House, the sentry box, snow
@@ -240,7 +285,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   }
   // ===== 4 · The Old South Meeting House, December 16, 1773: brick, with its tall white steeple; a crowd at the doors
   { const { x: cx, z: cz } = STATIONS.oldsouth;
-    building(towerHallGeo(6.4, 5, 4.6, rnd, { tower: 3.6, spire: 6, spireCol: '#efe8d6' }), cx + 1, cz + 8.5, Math.PI, 6.4, 7.0, 15);
+    building(oldSouthGeo(rnd), cx + 1, cz + 8.5, Math.PI, 6.4, 7.2, 18);
     line(TOWN, cx - 4, cz + 4.4, cx + 5, cz + 4.4, 7, [cx + 1, cz + 8]);
     for (const [hx, hz, ry] of [[cx + 10, cz + 2, -Math.PI / 2], [cx - 9, cz + 5, Math.PI / 2]]) building(brickHouseGeo(4, 3.4, 3.4, rnd, '#b8a888'), hx, hz, ry, 4, 3.4, 5.4);
     poster('TEA!', ['A meeting at', 'the Old South,', 'Dec. 16, 1773'], cx - 4.4, cz + 6, 0.2, 1.6);
@@ -258,10 +303,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   }
   // ===== 6 · Faneuil Hall, 1774: the market hall with its grasshopper vane; sheep and rice barrels sent for the closed port
   { const { x: cx, z: cz } = STATIONS.faneuil;
-    const g = [P(BOX(7, 4, 4), '#9a4a32', 0, 2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)]; for (const p of roofGeo(7, 4, 1.6, '#3a3e48')) { p.translate(0, 4, 0); g.push(p); }
-    for (let i = -3; i <= 3; i++) g.push(P(BOX(0.7, 1.4, 0.06), '#2a3440', i, 1.0, 2.02), P(BOX(0.55, 0.9, 0.06), '#2a3440', i, 3.0, 2.02));
-    g.push(P(CYL(0.55, 0.6, 1.2, 8), '#efe8d6', 0, 6.2, 0), P(new THREE.ConeGeometry(0.6, 0.8, 8), '#efe8d6', 0, 7.2, 0), P(BOX(0.5, 0.14, 0.12), '#c9a227', 0, 7.8, 0));   // cupola + the gilded grasshopper
-    building(M(g), cx - 1, cz + 7.5, Math.PI, 7, 4, 8.2);
+    building(faneuilGeo(rnd), cx - 1, cz + 7.5, Math.PI, 7.4, 4.4, 9.2);
     for (let i = 0; i < 5; i++) add(sheepGeo(), cx + 6 + (i % 3) * 1.2, cz - 4 + Math.floor(i / 3) * 1.4, rnd() * 6);   // sheep driven from Connecticut towns
     box(cx + 5.2, cx + 9.4, cz - 4.8, cz - 1.8);
     for (let i = 0; i < 3; i++) add(barrelGeo(), cx - 7 + i * 0.8, cz - 3); box(cx - 7.6, cx - 4.8, cz - 3.6, cz - 2.4);   // rice from South Carolina

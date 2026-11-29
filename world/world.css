@@ -75,3 +75,115 @@ body.touch:has(#w-prompt:not([hidden])) #toast{bottom:15rem}
 @keyframes wfp{from{transform:scale(1)}to{transform:scale(1.12)}}
 @media (max-width:760px),(max-height:500px){#w-ford .wf-s{font-size:.62rem;padding:.05rem .3rem}#w-ford .wf-end{display:none}}
 
+
+/* ---------- v3.5.3 touch UI: strips, safe areas, 48–72 px targets, one-line banner ---------- */
+#w-hud, #w-hud *{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+#w-obj, #w-prompt, #w-use, #w-tools .chip, #w-joy{ touch-action:manipulation; }
+#w-joy{ touch-action:none; }
+
+/* Objective: a readable pill, never a wrapping circle; one line with ellipsis, tap to expand */
+#w-obj{
+  pointer-events:auto; cursor:pointer;
+  top:4.1rem; left:50%; transform:translateX(-50%);
+  max-width:min(72vw, 640px);
+  border-radius:18px;
+  padding:.35rem .85rem;
+  font-size:1rem; line-height:1.25;
+  align-items:center;
+  min-height:48px;
+  box-sizing:border-box;
+}
+#w-obj-t{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:bold; }
+#w-obj.open #w-obj-t{ white-space:normal; overflow:visible; text-overflow:unset; }
+#w-obj:focus-visible, #w-use:focus-visible, #w-prompt:focus-visible, #w-tools .chip:focus-visible{
+  outline:3px solid var(--gold); outline-offset:2px;
+}
+#w-comp{ flex:0 0 auto; width:2.5rem; height:2.5rem; margin:-.2rem .15rem -.2rem -.4rem; }
+#w-dist{ flex:0 0 auto; }
+
+/* Era stays in the same centre column; wraps up to two lines, never runs under Auto/Help or off the edge */
+#w-era{
+  white-space:normal; text-align:center; line-height:1.25;
+  width:max-content; max-width:min(72vw, 640px);
+  box-sizing:border-box; padding:0 .4rem;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  text-shadow:0 1px 3px #000, 0 0 8px rgba(0,0,0,.7);
+  font-size:.82rem;
+  pointer-events:none;
+}
+
+/* Bottom strip: joystick (left), prompt (centre), Use (right), safe-area insets */
+#w-joy{
+  left:max(1rem, env(safe-area-inset-left, 0px));
+  bottom:max(1.1rem, env(safe-area-inset-bottom, 0px));
+  width:128px; height:128px;
+  box-sizing:border-box;
+}
+#w-knob{ left:39px; top:39px; width:50px; height:50px; box-sizing:border-box; }
+#w-joy.held{ background:radial-gradient(circle,rgba(255,255,255,.16) 40%,rgba(255,215,94,.4)); border-color:rgba(0,0,0,.7); }
+#w-joy.held #w-knob{ background:radial-gradient(circle at 40% 35%,#fff, #e0b23a 70%, #c99a1a); transform-origin:center; }
+.w-joy-tick{ position:absolute; width:0; height:0; border-style:solid; opacity:.55; pointer-events:none; }
+.w-joy-tick.n{ left:50%; top:8px; transform:translateX(-50%); border-width:0 6px 8px 6px; border-color:transparent transparent rgba(0,0,0,.55) transparent; }
+.w-joy-tick.s{ left:50%; bottom:8px; transform:translateX(-50%); border-width:8px 6px 0 6px; border-color:rgba(0,0,0,.55) transparent transparent transparent; }
+.w-joy-tick.e{ right:8px; top:50%; transform:translateY(-50%); border-width:6px 0 6px 8px; border-color:transparent transparent transparent rgba(0,0,0,.55); }
+.w-joy-tick.w{ left:8px; top:50%; transform:translateY(-50%); border-width:6px 8px 6px 0; border-color:transparent rgba(0,0,0,.55) transparent transparent; }
+
+#w-use{
+  right:max(1rem, env(safe-area-inset-right, 0px));
+  bottom:max(1.3rem, env(safe-area-inset-bottom, 0px));
+  min-width:72px; min-height:72px; font-size:1rem;
+}
+#w-use:active, #w-use.held{ transform:translateY(3px); box-shadow:0 1px 0 #000; filter:brightness(1.08); }
+
+/* Prompt lives in the bottom strip, between the stick and Use, so it no longer covers the hero */
+#w-prompt{
+  left:50%; transform:translateX(-50%);
+  bottom:max(1.2rem, env(safe-area-inset-bottom, 0px));
+  z-index:9;
+  min-height:48px; max-height:none;
+  max-width:min(560px, calc(100vw - 17.5rem));
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:.25rem; text-align:center;
+  overflow:visible;
+  box-sizing:border-box;
+  font-size:.95rem;
+}
+#w-prompt:active{ transform:translateX(-50%) translateY(2px); box-shadow:0 2px 0 #000; }
+body.touch #w-prompt{ bottom:max(1.2rem, env(safe-area-inset-bottom, 0px)); }
+#w-keys{ bottom:max(.6rem, env(safe-area-inset-bottom, 0px)); pointer-events:none; }
+
+/* Tools stay in the top strip on every size (no longer a row over the hero on a phone) */
+#w-tools{ top:4.1rem; right:max(.6rem, env(safe-area-inset-right, 0px)); flex-direction:column; gap:.4rem; bottom:auto; }
+#w-tools .chip{ min-height:48px; min-width:48px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
+
+/* Cards and toasts respect safe areas and stay inside the viewport */
+#w-card{ padding:max(.75rem, env(safe-area-inset-top, 0px)) max(.75rem, env(safe-area-inset-right, 0px)) max(.75rem, env(safe-area-inset-bottom, 0px)) max(.75rem, env(safe-area-inset-left, 0px)); }
+.w-card-in{
+  max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+  overflow:auto;
+}
+.w-card-btns .btn{ min-height:48px; min-width:48px; touch-action:manipulation; }
+#w-banner{ max-width:min(94vw, calc(100vw - 2rem)); bottom:max(4.2rem, calc(env(safe-area-inset-bottom, 0px) + 3.2rem)); }
+#toast{ max-width:min(90vw, 36rem); bottom:max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+
+/* Override earlier phone / short-landscape rules that shrank targets below 48 px or moved tools over the hero */
+@media (max-width:600px){
+  #w-obj{ font-size:.92rem; padding:.32rem .7rem; }
+  #w-era{ font-size:.75rem; white-space:normal; }
+  #w-tools{ top:4.1rem; right:max(.45rem, env(safe-area-inset-right, 0px)); bottom:auto; flex-direction:column; }
+  body.touch #w-tools{ top:4.1rem; bottom:auto; flex-direction:column; }
+  /* On a phone the gap between the stick and Use is too narrow for a label; sit the prompt in the bottom strip just above them */
+  body.touch #w-prompt{ bottom:calc(128px + 1.25rem + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 1.6rem); max-height:none; overflow:visible; }
+  body.touch:has(#w-prompt:not([hidden])) #toast{ bottom:max(7.2rem, calc(env(safe-area-inset-bottom, 0px) + 6rem)); }
+}
+@media (orientation:landscape) and (max-height:500px){
+  #w-obj{ font-size:.88rem; padding:.28rem .7rem; min-height:48px; }
+  #w-era{ font-size:.72rem; }
+  body.touch #w-joy{ width:112px; height:112px; left:max(.6rem, env(safe-area-inset-left, 0px)); bottom:max(.5rem, env(safe-area-inset-bottom, 0px)); }
+  body.touch #w-knob{ left:31px; top:31px; }
+  body.touch #w-use{ min-width:64px; min-height:64px; /* 64 stays inside 48–72 */ right:max(.6rem, env(safe-area-inset-right, 0px)); bottom:max(.6rem, env(safe-area-inset-bottom, 0px)); font-size:.9rem; }
+  body.touch #w-tools{ top:3.3rem; bottom:auto; flex-direction:column; }
+  body.touch #w-tools .chip{ min-height:48px; }
+  body.touch #w-prompt{ bottom:max(.5rem, env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 16rem); }
+}
+@media (max-height:500px){ #w-comp{ width:2.2rem; height:2.2rem; margin:-.15rem 0 -.15rem -.4rem; } }

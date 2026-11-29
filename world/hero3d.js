@@ -285,18 +285,19 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   body.push(part(new THREE.TorusGeometry(0.016, 0.005, 5, 10, Math.PI), SPEC.lip || '#b5483a', 0, 1.330, 0.118, 0, 0, Math.PI)); // smile
   for (const s of [-1, 1]) body.push(part(new THREE.BoxGeometry(0.036, 0.007, 0.01), SPEC.brow || '#2a1a12', s * 0.046, 1.43, 0.114, 0, 0, s * -0.12)); // brows
   for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.018, 6, 5), SPEC.blush || '#f08a8a', s * 0.07, 1.35, 0.102, 0, 0, 0, 1, 0.7, 0.5)); // blush
-  // hair: warm volume and a fringe, not a dark helmet; girl = two braids (one over a shoulder, red ties) like the portrait; boy = short. A covering cap hides it.
+  // hair: warm volume and a fringe, not a dark helmet; girl = two braids hanging down both sides with red ties, like the 2D portrait; boy = short. A covering cap hides it.
   const HC = hairCol;
-  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.134, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), HC, 0, 1.42, -0.012, -0.16));
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.122, 16, 12), HC, 0, 1.39, -0.045, 0, 0, 0, 1.06, 1, 0.95));
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), HC, 0, 1.455, 0.02, 0.4, 0, 0, 1.08, 0.5, 0.95)); // fringe / part
+  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.132, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), HC, 0, 1.43, -0.016, -0.18));
+  if (!cover) body.push(part(new THREE.SphereGeometry(0.12, 16, 12), HC, 0, 1.40, -0.05, 0, 0, 0, 1.05, 0.98, 0.95));
+  if (!cover) body.push(part(new THREE.SphereGeometry(0.096, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.38), HC, 0, 1.468, 0.018, 0.28, 0, 0, 1.06, 0.48, 0.92)); // fringe / part, a little forehead like the portrait
   if (gender !== 'boy' && !cover) {
     const chain = (x0, y0, z0, x1, y1, z1, n, r0, col) => { for (let i = 0; i < n; i++) { const t = i / (n - 1); body.push(part(new THREE.SphereGeometry(r0 * (1 - t * 0.3), 8, 6), col, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t)); } };
     if (!hairStyle) {
-      chain(-0.11, 1.34, 0.02, -0.20, 0.98, 0.08, 8, 0.032, HC);   // left braid over the shoulder (visible from the front, beside the arm)
-      chain(0.10, 1.34, -0.08, 0.12, 0.96, -0.16, 8, 0.032, HC);   // right braid down the back
-      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', -0.20, 0.96, 0.085));
-      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', 0.12, 0.94, -0.165));
+      // v3.5.3: both braids hang down the front, mid-torso, mirroring the Character portrait (lighter than redrawing the 2D art)
+      chain(-0.115, 1.33, 0.05, -0.165, 0.70, 0.11, 10, 0.033, HC);
+      chain( 0.115, 1.33, 0.05,  0.165, 0.70, 0.11, 10, 0.033, HC);
+      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', -0.165, 0.685, 0.11));
+      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b',  0.165, 0.685, 0.11));
     } else if (hairStyle === 'loose' || hairStyle === 'ribbon') {
       const len = hairStyle === 'loose' ? 0.42 : 0.26;
       body.push(part(new THREE.CylinderGeometry(0.125, 0.19, len, 16, 1, true, Math.PI * 0.5, Math.PI), HC, 0, 1.38 - len / 2, -0.02));

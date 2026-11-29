@@ -30,8 +30,8 @@ const LEVELS = (process.env.LEVELS || H.SIDS.join(',')).split(',');
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
         const gh = B.groundH(x, z), d = Math.abs(y - gh);
         if (d <= e) match++; else { miss++; if (d > maxMiss) maxMiss = d; }
-        if (B.pathDist && B.pathDist(x, z) < 1.1 && gh > WY + 0.4) { pathN++; const b = fx.bump ? Math.abs(fx.bump(x, z)) : 0; if (b < 0.04) pathFlat++; }
-        for (const k in st) { const s = st[k]; if (Math.hypot(x - s.x, z - s.z) < Math.max(2, (s.r || 6) * 0.45) && gh > WY + 0.4) { stN++; const b = fx.bump ? Math.abs(fx.bump(x, z)) : 0; if (b < 0.05) stFlat++; } }
+        if (B.pathDist && B.pathDist(x, z) < 1.1 && gh > WY + 0.4) { pathN++; const b = (fx && fx.bump) ? Math.abs(fx.bump(x, z)) : 0; if (b < 0.04) pathFlat++; }
+        for (const k in st) { const s = st[k]; if (Math.hypot(x - s.x, z - s.z) < Math.max(2, (s.r || 6) * 0.45) && gh > WY + 0.4) { stN++; const b = (fx && fx.bump) ? Math.abs(fx.bump(x, z)) : 0; if (b < 0.05) stFlat++; } }
       };
       for (const tile of tiles) {
         const n = tile.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 80));

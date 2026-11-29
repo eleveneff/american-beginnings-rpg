@@ -70,7 +70,10 @@ export function keepWatercraftUnmerged(mergeAO, B) {
       o.getWorldPosition(wp);
       if (wp.y > WY + 2.2 || wp.y < WY - 2.2) return;
       if (B.onStone && B.onStone(wp.x, wp.z, 2)) return;
-      if (B.groundH && B.groundH(wp.x, wp.z) > WY + 0.55) return;
+      if (B.groundH && B.groundH(wp.x, wp.z) > WY - 0.1) return;   // bank reeds stay merged; only hulls sitting in the water
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const rad = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.z) : 0;
+      if (rad < 0.7) return;
       o.userData.noMerge = true; o.userData.watercraft = true;
     });
     return raw(root, opts);
@@ -146,15 +149,18 @@ void main(){
 function waterMaterial(kind, lvl) {
   const W = WAVE[kind] || WAVE.salt;
   const sun = (lvl && lvl.sun) || null, hemi = (lvl && lvl.hemi) || null;
-  const U = {
+  const U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uTime: { value: 0 }, uAmp: { value: W.amp }, uDisplace: { value: 0 }, uOpacity: { value: W.opacity },
     uBase: { value: C(W.base) }, uTrough: { value: C(W.trough) }, uCrest: { value: C(W.crest) }, uFoam: { value: C(W.foam) },
     uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() },
     uSunCol: { value: sun ? sun.color.clone() : C('#ffe9d0') }, uSunI: { value: sun ? Math.min(1.15, sun.intensity * 0.45) : 0.9 },
     uHemiS: { value: hemi ? hemi.color.clone() : C('#e4eefc') }, uHemiG: { value: hemi ? hemi.groundColor.clone() : C('#9a8f74') },
     uHemiI: { value: hemi ? Math.min(0.85, hemi.intensity * 0.7) : 0.7 }
-  };
+  }]);
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: true, toneMapped: true });
+  const dummy = new THREE.Texture(); dummy.generateMipmaps = false; dummy.minFilter = THREE.NearestFilter; dummy.magFilter = THREE.NearestFilter;
+  dummy.offset = new THREE.Vector2(); dummy.repeat = new THREE.Vector2(1, 1);
+  mat.map = dummy;   // Beringia still writes melt.material.map.offset; the shader does not sample this
   mat.userData.kind = kind; mat.userData.waveAmp = W.amp;
   return mat;
 }
@@ -166,14 +172,18 @@ function segsOf(geo) {
   return n > 8 ? Math.round(Math.sqrt(n)) : 1;
 }
 
-function wrapGround(B, bump) {
-  const origH = B.groundH.bind(B);
-  B.groundH = (x, z) => origH(x, z) + bump(x, z);
-  if (typeof B.walkY === 'function') {
-    const origW = B.walkY.bind(B);
-    B.walkY = (x, z) => origW(x, z) + ((B.onStone && B.onStone(x, z)) ? 0 : bump(x, z));
-  }
-  return origH;
+// B is an ES-module namespace (frozen), so we cannot assign B.groundH. Return a Proxy instead.
+function wrapModule(B, origH, bump) {
+  const groundH = (x, z) => origH(x, z) + bump(x, z);
+  const walkY = (x, z) => { const s = B.onStone && B.onStone(x, z); return s ? s.top : groundH(x, z); };
+  return new Proxy(B, {
+    get(t, p) {
+      if (p === 'groundH') return groundH;
+      if (p === 'walkY') return walkY;
+      const v = Reflect.get(t, p, t);
+      return (typeof v === 'function') ? v.bind(t) : v;
+    }
+  });
 }
 
 function makeBump(B, sid, rings, lvl, amp) {
@@ -273,7 +283,7 @@ function shoreThreshold(x, z, WY) { return WY + 0.06 + 0.42 * (fbm(x * 0.16 + 2,
 function buildShore(B, origH, cfg, bounds) {
   const WY = typeof B.WATER_Y === 'number' ? B.WATER_Y : -0.4;
   const x0 = bounds.x0 - 4, x1 = bounds.x1 + 4, z0 = bounds.z0 - 4, z1 = bounds.z1 + 4;
-  const step = 1.6, nx = Math.max(2, Math.round((x1 - x0) / step)), nz = Math.max(2, Math.round((z1 - z0) / step));
+  const step = 2.1, nx = Math.max(2, Math.round((x1 - x0) / step)), nz = Math.max(2, Math.round((z1 - z0) / step));
   const field = new Float32Array((nx + 1) * (nz + 1));
   const at = (i, j) => field[j * (nx + 1) + i];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -363,7 +373,7 @@ function placeLife(scene, segs, B, origH, cfg, rings, lvl) {
   };
   const proto = cfg.kind === 'salt' ? grassTuftGeo(rnd) : reedGeo(rnd);
   const obj = new THREE.Object3D(); let n = 0;
-  const stride = Math.max(1, Math.floor(segs.length / 90));
+  const stride = Math.max(1, Math.floor(segs.length / 64));
   for (let i = 0; i < segs.length; i += stride) {
     const [a, b] = segs[i], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
     const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, px = -dz / len, pz = dx / len;
@@ -371,17 +381,22 @@ function placeLife(scene, segs, B, origH, cfg, rings, lvl) {
     const lx = x + px * land * (0.7 + rnd() * 0.8), lz = z + pz * land * (0.7 + rnd() * 0.8);
     if (!free(lx, lz) || rnd() < 0.25) continue;
     obj.position.set(lx, origH(lx, lz), lz); obj.rotation.set(0, rnd() * 6.28, 0); obj.scale.setScalar(0.85 + rnd() * 0.5); obj.updateMatrix();
-    const g = proto.clone(); g.applyMatrix4(obj.matrix); bake.push(g); n++; if (n >= 90) break;
+    const g = proto.clone(); g.applyMatrix4(obj.matrix); bake.push(g); n++; if (n >= 64) break;
   }
   if (!bake.length) return 0;
   const m = new THREE.Mesh(mergeGeometries(bake), new THREE.MeshLambertMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }));
   m.name = 'gfx-shore-life'; m.userData.noMerge = true; m.castShadow = false; m.receiveShadow = true; scene.add(m); return n;
 }
 
-function placeDocks(scene, boats, B, origH, cfg, lvl) {
+function placeDocks(scene, boats, B, origH, cfg, lvl, rings = []) {
   if (!cfg.docks || !boats.length) return 0;
   const WY = B.WATER_Y, cols = (lvl.colliders && (lvl.colliders.out || lvl.colliders)) || [], proto = pierGeo(), bake = [], used = [];
-  const blocked = (x, z, pad) => { for (const o of cols) { if (o.type === 'c' ? Math.hypot(x - o.x, z - o.z) < o.r + pad : Math.abs(x - o.x) < (o.hx || 0) + pad && Math.abs(z - o.z) < (o.hz || 0) + pad) return true; } return false; };
+  const ringPts = (rings || []).map(r => r.pos || r.position || r).filter(r => r && typeof r.x === 'number');
+  const blocked = (x, z, pad) => {
+    if (ringPts.some(r => Math.hypot(x - r.x, z - r.z) < 6)) return true;
+    for (const o of cols) { if (o.type === 'c' ? Math.hypot(x - o.x, z - o.z) < o.r + pad : Math.abs(x - o.x) < (o.hx || 0) + pad && Math.abs(z - o.z) < (o.hz || 0) + pad) return true; }
+    return false;
+  };
   for (const b of boats) {
     if (used.length >= 2) break;
     const bx = b.rest.x, bz = b.rest.z; let best = null, bestD = 14;
@@ -424,7 +439,8 @@ function collectBoats(scene, B, origH) {
     o.getWorldPosition(wp);
     if (wp.y > WY + 2.0 || wp.y < WY - 2.0) return;
     if (B.onStone && B.onStone(wp.x, wp.z, 2)) return;
-    if (origH(wp.x, wp.z) > WY + 0.55) return;
+    if (origH(wp.x, wp.z) > WY - 0.1) return;
+    if (!o.userData.watercraft && !(o.geometry.boundingSphere && o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.z) >= 0.7)) return;
     if (!o.geometry || !o.geometry.boundingSphere) { try { o.geometry.computeBoundingSphere(); } catch (e) { return; } }
     const r = o.geometry.boundingSphere ? o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.z) : 1;
     out.push({ mesh: o, rest: { x: wp.x, z: wp.z }, restY: o.position.y, restRX: o.rotation.x, restRZ: o.rotation.z, restRY: o.rotation.y, rollable: r >= 1.1 });
@@ -437,8 +453,10 @@ export function enhanceTerrain({ lvl, B, sid, rings = [], getCam, getFocus }) {
   const scene = lvl.scene, out = { sid, parts: {} }, kind = cfg.kind, W = WAVE[kind];
   const tiles = []; scene.traverse(o => { if (o.name === 'terrain-tile' && o.geometry) tiles.push(o); });
   const bump = makeBump(B, sid, rings, lvl, cfg.bump);
-  const origH = wrapGround(B, bump);
-  out.origH = origH; out.bump = bump; out.waveHeight = (x, z, t) => waveHeight(x, z, t == null ? out.time() : t, kind);
+  const origH = B.groundH.bind(B);
+  out.origH = origH; out.bump = bump; out.groundH = (x, z) => origH(x, z) + bump(x, z);
+  out.wrapB = () => wrapModule(B, origH, bump);
+  out.waveHeight = (x, z, t) => waveHeight(x, z, t == null ? out.time() : t, kind);
   out.kind = kind;
   for (const t of tiles) tintTerrain(t, B, cfg, origH, bump);
   out.parts.tiles = tiles.length;
@@ -463,8 +481,12 @@ export function enhanceTerrain({ lvl, B, sid, rings = [], getCam, getFocus }) {
   if (scene.userData) scene.userData.concordWater = null;   // stop the level's own JS vertex-wave so the shared shader owns the motion
   out.parts.shader = mats.length; out.parts.fog = mats.every(m => m.fog !== false); out.waters = waters; out.mats = mats;
   const boats = collectBoats(scene, B, origH);
+  if (boats.length) {
+    const fleet = new THREE.Group(); fleet.name = 'fleet'; fleet.userData.noMerge = true; scene.add(fleet);
+    for (const b of boats) { if (b.mesh.parent) fleet.attach(b.mesh); if (!b.mesh.name) b.mesh.name = 'watercraft'; }
+  }
   out.boats = boats; out.parts.boats = boats.length;
-  out.parts.docks = placeDocks(scene, boats, B, origH, cfg, lvl);
+  out.parts.docks = placeDocks(scene, boats, B, origH, cfg, lvl, rings);
   let t = 0, frozen = null;
   out.time = () => (frozen != null ? frozen : t);
   out.freeze = v => { frozen = (v === false || v == null) ? null : (typeof v === 'number' ? v : 10); const T = out.time(); for (const m of mats) m.uniforms.uTime.value = T; };

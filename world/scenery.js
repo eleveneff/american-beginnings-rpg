@@ -55,14 +55,14 @@ const LOOK = {
     tint: ['#a9a066', '#6c8f48'], grass: '#7c9150', plant: '#547a3a',
     flowers: (x, z) => z < -30 ? ['#e9c43a', '#f2eee2'] : ['#e8b830', '#8f7ad0', '#f2eee2'],   // black-eyed Susan and yarrow on the tidewater; goldenrod and aster farther north
     plantCol: (x, z) => z < -30 ? null : '#4e7d3c',
-    rock: '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.6, foot: '#6a8a58' },
+    rock: '#8b867e', clouds: '#ffffff', cloudN: 10, density: 0.48, foot: '#6a8a58' },
   s7: {   // French and Indian War: inland forests and rivers (Ohio, Hudson, St. Lawrence); forested ridges all round, no ocean
     bands: [{ col: '#c4c8c0', snow: '#eef1f3', kind: a => (a > deg(40) && a < deg(150)) ? 'ridge' : 'low', amp: 0.7 },
             { col: '#a8aea8', snow: '#e6ebee', kind: a => (a > deg(50) && a < deg(140)) ? 'ridge' : 'low', amp: 0.45 }],
     tint: ['#b09a58', '#6a7a40'], grass: '#7a8448', plant: '#4e6a34',
     flowers: ['#e8b830', '#8f7ad0', '#f2eee2'],   // autumn goldenrod, aster, yarrow
     plantCol: () => '#4e6a34',
-    rock: '#8a8278', clouds: '#fdf8ee', cloudN: 9, density: 0.55, foot: '#6a7a4a' },
+    rock: '#8a8278', clouds: '#fdf8ee', cloudN: 9, density: 0.32, foot: '#6a7a4a' },
   s8: {   // Boston, 1774: harbour and the Atlantic to the east (−x); low New England hills west and north; a greyer harbour day
     bands: [{ col: '#c5cdd2', snow: '#eef1f3', kind: a => (a > deg(-165) && a < deg(-20)) ? 'sea' : 'low', amp: 0.55 },
             { col: '#a8b2b8', snow: '#e6ebee', kind: a => (a > deg(-170) && a < deg(-15)) ? 'sea' : 'low', amp: 0.35 }],
@@ -76,7 +76,7 @@ const LOOK = {
     tint: ['#a8a466', '#5f8444'], grass: '#6a8a48', plant: '#4e7a36',
     flowers: ['#f2eee2', '#e8b830', '#d8402a'],   // ox-eye daisy, buttercup, a little wild columbine — spring into early summer
     plantCol: () => '#4e7a36',
-    rock: '#8a8278', clouds: '#ffffff', cloudN: 10, density: 0.65, foot: '#6a8a52' }
+    rock: '#8a8278', clouds: '#ffffff', cloudN: 10, density: 0.5, foot: '#6a8a52' }
 };
 
 // ---------- painted horizon band

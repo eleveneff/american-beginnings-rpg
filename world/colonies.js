@@ -210,7 +210,11 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [x, z] of [A, B, T]) { const g = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.push(P(CYL(0.2, 0.22, 2.9, 5), '#7a5a3a', Math.cos(a) * 2.1, 1.45, Math.sin(a) * 2.1, 0, 0, 0, 1, 1, 1, 0.1, rnd)); } g.push(P(CYL(1.9, 1.9, 0.2, 12), '#6b4f36', 0, 1.6, 0));
       add(M(g), x, z); circ(x, z, 2.3); occC(x, z, 2.3, gy(x, z) + 3); }
     building(englishHouseGeo(3.6, 3.0, 2.3, rnd, '#a89068'), -22, -19.5, Math.PI, 3.6, 3.0, 4.4);   // the storehouse, its door toward the gate
-    add(flagGeo(), -28.5, -29.2); add(barrelGeo(), -19.4, -21.6); add(barrelGeo(), -18.9, -22.4); add(crateGeo(), -25, -21.5, 0.3);
+    // v3.7: the triangle was historically correct but empty (Strachey 1610; Historic Jamestowne). A second house would sit on the fort5 ring, so only a well, a cook fire and stores are added, keeping the three gates and the centre ring clear.
+    add(M([P(CYL(0.7, 0.8, 0.55, 12), '#8a867c', 0, 0.28, 0), P(CYL(0.55, 0.55, 0.2, 12), '#5a5850', 0, 0.52, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', -0.55, 0.9, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', 0.55, 0.9, 0), P(CYL(0.04, 0.04, 1.2, 5), '#5a3d24', 0, 1.5, 0, 0, 0, Math.PI / 2)]), -18.2, -26.8); circ(-18.2, -26.8, 0.85);
+    add(M([P(CYL(0.55, 0.65, 0.22, 8), '#5a4a3a', 0, 0.12, 0), P(new THREE.ConeGeometry(0.32, 0.45, 5), '#e0802a', 0, 0.42, 0)]), -25.6, -27.4);
+    add(M([P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', -0.7, 0.45, 0), P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', 0.7, 0.45, 0), P(BOX(1.6, 0.7, 0.55), '#6b4f36', 0, 0.7, 0)]), -16.4, -23.2, 0.4); circ(-16.4, -23.2, 0.8);
+    add(flagGeo(), -28.5, -29.2); add(barrelGeo(), -19.4, -21.6); add(barrelGeo(), -18.9, -22.4); add(crateGeo(), -25, -21.5, 0.3); add(barrelGeo(), -16.8, -22.0); add(crateGeo('#8a6a48'), -17.2, -24.0, 0.2);
     labels.push([STATIONS.jamestown, '2 · James Fort, 1607', 'Virginia · the first lasting English colony']);
     // the church outside the fort, where the General Assembly met on July 30, 1619
     building(M([englishHouseGeo(4, 7, 2.8, rnd, '#c0aa82'), P(BOX(1.2, 1.2, 1.2), '#8a6a46', 0, 4.6, 3.0), P(new THREE.ConeGeometry(0.95, 1.5, 4), '#5a4a3a', 0, 5.9, 3.0, 0, Math.PI / 4, 0)]), -38, -18.5, Math.PI, 4, 7, 6);

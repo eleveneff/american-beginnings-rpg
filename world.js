@@ -1099,6 +1099,8 @@ async function ensureBuilt(sid = L.sid) {
     const mergeAO = MA.createMergeAO(THREE, aoHolder, { groundH: B.groundH });
     // v3.5.1: leave boats and canoes unmerged so they can pitch and roll on the shared wave function
     try { const TW = await import("./world/terrain.js"); TW.keepWatercraftUnmerged(mergeAO, B); } catch (e) { console.warn("[world] watercraft merge skip", e); }
+    // v3.7: register landmark clearings before the level places trees, so spots() can keep an open view.
+    try { const LM0 = await import("./world/landmarks.js"); LM0.prepare(sid); } catch (e) { console.warn("[world] landmark clearings skipped", e); }
     let lvl, cave;
     if (sid === "s2" || sid === "s3" || sid === "s4" || sid === "s5" || sid === "s6" || sid === "s7" || sid === "s8" || sid === "s9") {
       const SS = window.ABRPG.sectionById(sid), clues = SS && (SS.activities || []).find(a => a.id === (sid === "s4" ? "s4-goals" : sid === "s3" ? "s3-exchange" : "s2-clues")), matLabels = {};
@@ -1132,6 +1134,8 @@ async function ensureBuilt(sid = L.sid) {
     // its own seeded random so the level layouts never move; no colliders, no save data). A failure only skips the extras.
     try { const SC = await import("./world/scenery.js"), sc = SC.enhanceScenery({ lvl, B, sid, rings }), up = lvl.update;
       lvl.update = (dt, pos) => { up.call(lvl, dt, pos); sc.update(dt); }; lvl.scenery = sc; } catch (e) { console.warn("[world] scenery extras skipped", e); }
+    // v3.7: trim any instanced trees that still sit in a landmark clearing (tree-fade only covers the camera-to-hero line).
+    try { const LM = await import("./world/landmarks.js"), lm = LM.enhanceLandmarks({ lvl, B, sid }); lvl.landmarks = lm; } catch (e) { console.warn("[world] landmarks skipped", e); }
     // v2.6.2 graphics pass 2: softer ring light, labels that fade near the camera, a per-era light grade and drifting motes
     // (world/polish.js). While QC freezes the effects (FX.frozen) the level's own animation steps with dt 0.
     try { const PO = await import("./world/polish.js"), po = PO.enhancePolish({ lvl, sid, renderer, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), up2 = lvl.update;

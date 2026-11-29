@@ -367,8 +367,8 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (let z = 0; z <= len; z += 3) for (const sx of [-1, 1]) g.push(P(CYL(0.16, 0.18, 4.2, 6), '#5a4126', sx * ((p.x1 - p.x0) / 2 - 0.1), p.top - 2.2, -len / 2 + z), P(CYL(0.12, 0.12, 0.7, 6), '#5a4126', sx * ((p.x1 - p.x0) / 2 - 0.1), p.top + 0.3, -len / 2 + z));
     add(M(g), (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2, 0, 1, true, 0);
     for (let z = p.z0; z <= p.z1; z += 3) for (const x of [p.x0 + 0.1, p.x1 - 0.1]) circ(x, z, 0.14);
-    const ships = [['caravel', 'lateen', -28.3, 15, 'Niña', 'caravel'], ['caravel', 'square', -39.7, 16, 'Pinta', 'caravel'], ['nao', 'square', -46, 10, 'Santa María', 'nao (the flagship)']];
-    for (const [k, rig, x, z, name, type] of ships) { add(shipGeo(k, rig), x, z, rnd() * 0.06 - 0.03, 0.8, true, WATER_Y - 0.15); const lab = labelSprite(name, 4.2, type); lab.position.set(x, 12.5, z); lab.name = 'ship-label'; scene.add(lab); occC(x, z, 2.6, 2.5); }
+    const ships = [['caravel', 'lateen', -28.3, 15, 'Niña', 'caravel', null], ['caravel', 'square', -39.7, 16, 'Pinta', 'caravel', { furled: true }], ['nao', 'square', -46, 10, 'Santa María', 'nao (the flagship)', { furled: true }]];
+    for (const [k, rig, x, z, name, type, extra] of ships) { add(shipGeo(k, rig, extra || {}), x, z, rnd() * 0.06 - 0.03, 0.8, true, WATER_Y - 0.15); const lab = labelSprite(name, 4.2, type); lab.position.set(x, 12.5, z); lab.name = 'ship-label'; scene.add(lab); occC(x, z, 2.6, 2.5); }
     add(M([barrelGeo(), (() => { const b = barrelGeo(); b.translate(0.8, 0, 0.2); return b; })(), (() => { const c = crateGeo(); c.translate(-0.2, 0, 1.0); return c; })()]), -36.5, 27.5); circ(-36.2, 28, 1.1);
     labels.push([STATIONS.pier, '5 · Pier', 'Niña · Pinta · Santa María']); }
 

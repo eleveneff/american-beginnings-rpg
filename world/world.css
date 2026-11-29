@@ -173,7 +173,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
   #w-tools{ top:4.1rem; right:max(24px, env(safe-area-inset-right, 0px)); bottom:auto; flex-direction:column; }
   body.touch #w-tools{ top:4.1rem; bottom:auto; flex-direction:column; }
   /* On a phone the gap between the stick and Use is too narrow for a label; sit the prompt in the bottom strip just above them */
-  body.touch #w-prompt{ bottom:calc(128px + 1.25rem + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 1.6rem); max-height:none; overflow:visible; }
+  body.touch #w-prompt{ bottom:calc(128px + 24px + 1.25rem + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 1.6rem); max-height:none; overflow:visible; }
   body.touch:has(#w-prompt:not([hidden])) #toast{ bottom:max(7.2rem, calc(env(safe-area-inset-bottom, 0px) + 6rem)); }
 }
 @media (orientation:landscape) and (max-height:500px){

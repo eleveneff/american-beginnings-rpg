@@ -1,29 +1,28 @@
-/* v3.7 before/after shots of the planned L1–L5 hero landmarks (eye-height approach + a closer portrait camera).
+/* v3.8 before/after shots of the planned L6–L9 hero landmarks (eye-height approach + a closer portrait camera).
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ node tests/landmark-shots.js <before|after> [outDir] */
 const H = require('./harness-lib');
 const label = process.argv[2] || 'after';
-const OUT = (process.argv[3] || 'shots-harness/v3.7') + '/' + label + '/';
+const OUT = (process.argv[3] || 'shots-harness/v3.8') + '/' + label + '/';
 H.fs.mkdirSync(OUT, { recursive: true });
 
 // Viewpoints chosen from the south or the path so the landmark fills the shot. look = [x, z] the camera aims at.
 const MARKS = [
-  { sid: 's1', id: 'ice-margin', x: -5, z: 108, look: [-5, 122], y: 12 },
-  { sid: 's1', id: 'camp-shelters', x: 0, z: -4, look: [0, 9], y: 2.2 },
-  { sid: 's1', id: 'herds', x: 18, z: 18, look: [44, 40], y: 2.4 },
-  { sid: 's2', id: 'plank-houses', x: 38, z: 66, look: [41, 52], y: 3.2 },
-  { sid: 's2', id: 'pueblo', x: 32, z: -28, look: [44, -55], y: 4.0 },
-  { sid: 's2', id: 'cahokia-mound', x: -41, z: -24, look: [-41, -44], y: 5.0 },
-  { sid: 's2', id: 'longhouses', x: -20, z: 30, look: [-42, 48], y: 3.4 },
-  { sid: 's3', id: 'palos-square', x: -38, z: 44, look: [-38, 58], y: 6.0 },
-  { sid: 's3', id: 'palos-quay', x: -34, z: 24, look: [-38, 14], y: 4.5 },
-  { sid: 's3', id: 'lucayan', x: 58, z: 0, look: [70, 12], y: 3.0 },
-  { sid: 's4', id: 'st-augustine', x: -56, z: -58, look: [-60, -48], y: 3.2 },
-  { sid: 's4', id: 'governors-palace', x: 60, z: -28, look: [60, -14], y: 3.6 },
-  { sid: 's4', id: 'quebec-habitation', x: -12, z: 55.4, look: [-12, 61.3], y: 4.2 },
-  { sid: 's4', id: 'new-amsterdam', x: -58, z: 10, look: [-58, 18], y: 4.0 },
-  { sid: 's5', id: 'james-fort', x: -22, z: -40, look: [-22, -24], y: 4.0 },
-  { sid: 's5', id: 'mayflower', x: -46, z: 22, look: [-61, 22], y: 5.0 },
-  { sid: 's5', id: 'plymouth-street', x: -19, z: 32, look: [-19, 42], y: 3.2 }
+  { sid: 's6', id: 'williamsburg-capitol', x: -14, z: -36, look: [-16, -22], y: 6.5 },
+  { sid: 's6', id: 'charles-town-rice', x: -36, z: -68, look: [-33, -56], y: 2.4 },
+  { sid: 's6', id: 'philadelphia-street', x: -28, z: 4, look: [-28, 14], y: 4.2 },
+  { sid: 's6', id: 'ne-meetinghouse', x: -44, z: 24, look: [-44, 34], y: 7.0 },
+  { sid: 's7', id: 'fort-necessity', x: 7, z: -20, look: [7, -7], y: 3.2 },
+  { sid: 's7', id: 'wills-creek', x: -34, z: -42, look: [-35, -27], y: 3.6 },
+  { sid: 's7', id: 'albany-street', x: -30, z: 20, look: [-30, 39], y: 6.0 },
+  { sid: 's7', id: 'quebec-heights', x: 8, z: 72, look: [-16, 79], y: 8.0 },
+  { sid: 's8', id: 'old-south', x: 28, z: 0, look: [29, 16.5], y: 10.0 },
+  { sid: 's8', id: 'faneuil-hall', x: 2, z: 28, look: [1, 43.5], y: 7.0 },
+  { sid: 's8', id: 'long-wharf', x: -24, z: -44, look: [-48, -34], y: 4.5 },
+  { sid: 's8', id: 'liberty-tree', x: -2, z: -66, look: [-10.5, -56], y: 7.0 },
+  { sid: 's9', id: 'buckman-green', x: -6, z: -70, look: [-6, -54], y: 4.5 },
+  { sid: 's9', id: 'north-bridge', x: -44, z: -32, look: [-32, -24], y: 3.0 },
+  { sid: 's9', id: 'breeds-hill', x: 16, z: -6, look: [16, 8], y: 3.2 },
+  { sid: 's9', id: 'independence-hall', x: 8, z: 80, look: [8, 98], y: 14.0 }
 ];
 
 async function portrait(p, m, path) {

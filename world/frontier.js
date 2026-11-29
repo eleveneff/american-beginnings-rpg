@@ -286,17 +286,17 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     circ(fx, fz + 0.6, 1.5);
     // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate.
     // v3.9: each face is a sloped bank (wide toe, narrow crest, a little height and plan irregularity) so the mounds no longer read as boxes.
-    { const berm = [], dirt = '#7a6a44', dirt2 = '#6e6240';
+    { const berm = [], dirt = '#7a6a44', dirt2 = '#6e6240', br = rng(17540703);
       for (let i = 0; i < 4; i++) {
         const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1, len = 8.6 * shorten;
         const bx = Math.cos(a) * 5.7, bz = Math.sin(a) * 5.7;
         // three stacked lifts, each narrower than the one below, plus two short end ramps so the crest does not end square
-        berm.push(P(BOX(len, 0.2, 2.4), dirt, bx, 0.08, bz, 0, -a, 0, 1, 1, 1, 0.08, rnd));
-        berm.push(P(BOX(len * 0.96, 0.2, 1.55), dirt2, bx, 0.24, bz, 0, -a, 0, 1, 1, 1, 0.07, rnd));
-        berm.push(P(BOX(len * 0.9, 0.18, 0.85), dirt, bx, 0.4, bz, 0, -a, 0, 1, 1, 1, 0.08, rnd));
+        berm.push(P(BOX(len, 0.2, 2.4), dirt, bx, 0.08, bz, 0, -a, 0, 1, 1, 1, 0.08, br));
+        berm.push(P(BOX(len * 0.96, 0.2, 1.55), dirt2, bx, 0.24, bz, 0, -a, 0, 1, 1, 1, 0.07, br));
+        berm.push(P(BOX(len * 0.9, 0.18, 0.85), dirt, bx, 0.4, bz, 0, -a, 0, 1, 1, 1, 0.08, br));
         for (const end of [-1, 1]) {
           const ex = bx + Math.cos(-a) * (len / 2) * end, ez = bz + Math.sin(-a) * (len / 2) * end;
-          berm.push(P(new THREE.ConeGeometry(1.15, 0.42, 6), dirt, ex, 0.2, ez, 0, 0, 0, 1, 1, 0.85, 0.1, rnd));
+          berm.push(P(new THREE.ConeGeometry(1.15, 0.42, 6), dirt, ex, 0.2, ez, 0, 0, 0, 1, 1, 0.85, 0.1, br));
         }
       }
       add(M(berm), fx, fz, 0, 1, false);

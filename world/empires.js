@@ -236,9 +236,11 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     circ(hx - 5.6, hz - 1.4, 0.9); occC(hx - 5.6, hz - 1.4, 0.8, gy(hx, hz) + 6.4); occC(hx - 6.4, hz - 1.6, 0.2, gy(hx, hz) + 7);
     occBox(hx - 4.8, hx + 4.8, hz + 1.9, hz + 2.6, gy(hx, hz) + 2.9);   // the gallery rail along the south side
     // v3.9: a yard palisade around the Habitation, open wide to the south so the learning rings (nudged a step south) stay in the clear. Champlain's 1608 Habitation stood inside a palisaded enclosure (LOC Champlain engraving).
-    { const xE = hx - 6.8, xW = hx + 6.8, zS = hz - 2.6, zN = hz + 3.4, gate = 10.6;
-      wall(xE, zS, xE, zN, 2.5); wall(xW, zS, xW, zN, 2.5); wall(xE, zN, xW, zN, 2.5);
-      wall(xE, zS, hx - gate / 2, zS, 2.5); wall(hx + gate / 2, zS, xW, zS, 2.5);   // south wall with a wide river gate
+    { const xE = hx - 6.8, xW = hx + 6.8, zS = hz - 2.6, zN = hz + 3.4, gate = 10.6, pr = rng(160808);
+      const pWall = (x0, z0, x1, z1, h = 2.5) => { const len = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; add(palisadeGeo(len, h, pr), mx, mz, ry);
+        const n = Math.ceil(len / 1.5); for (let i = 0; i <= n; i++) { const t = i / n; circ(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 0.5); } occBox(Math.min(x0, x1) - 0.3, Math.max(x0, x1) + 0.3, Math.min(z0, z1) - 0.3, Math.max(z0, z1) + 0.3, gy(mx, mz) + h); };
+      pWall(xE, zS, xE, zN); pWall(xW, zS, xW, zN); pWall(xE, zN, xW, zN);
+      pWall(xE, zS, hx - gate / 2, zS); pWall(hx + gate / 2, zS, xW, zS);   // south wall with a wide river gate
     }
     building(longhouseGeo(6, rnd), -25.5, 60.5, 0.1, 3.8, 6.2, 2.8);
     labels.push([STATIONS.quebec, '4 · Quebec, 1608', 'France · Champlain · the Wendat and Algonquin']);

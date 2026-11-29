@@ -67,7 +67,7 @@ export const MATS = [];
 export const MAT_HALF = 1.2;
 export const RING_AT = {
   l2: [-40, -49], rice: [-35.5, -55], indigo: [-27, -55], port6: [-48.5, -50],
-  l3: [-14, -27], capitol: [-19, -27], trade6: [-9, -27.5],
+  l3: [-14, -28.6], capitol: [-19, -27], trade6: [-9, -27.5],
   l5: [20, -6], whitefield: [25.5, -4.5],
   l1: [-24, 4], l8: [-28.5, 3.5], press: [-33, 4], franklin: [-19.5, 4.5], library: [-24, 12.5], penn: [-32.5, 12],
   l4: [10, 22], candle: [16.5, 23.5], hornbook: [13, 29],
@@ -84,7 +84,7 @@ function brickHouseGeo(w, d, h, rnd, wall = '#a8553a', roof = '#5a4a44') {   // 
   for (const sx of [-1, 1]) g.push(P(BOX(0.6, 1.4, 0.8), '#8a4a34', sx * (w / 2 - 0.3), h + 0.9, 0));
   return M(g);
 }
-function apseEnds(bx, brick, trim, roof, rnd) {   // v3.9: low brick apses on the north and south ends of a Capitol wing. Same wall height and a half-hip roof at the wing's pitch — not a tall drum, so they read as apsidal ends, not grain silos. Colonial Williamsburg first Capitol, about 1705.
+function apseEnds(bx, brick, trim, roof, rnd) { rnd = rnd || rng(170511);   // v3.9: low brick apses on the north and south ends of a Capitol wing. Same wall height and a half-hip roof at the wing's pitch — not a tall drum, so they read as apsidal ends, not grain silos. Colonial Williamsburg first Capitol, about 1705.
   const g = [], R = 2.05, H = 5.0;
   for (const [sz, theta0] of [[-1, Math.PI], [1, 0]]) {
     const z = 0.3 + sz * 3.2;
@@ -111,7 +111,7 @@ function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 170
     const bx = sx * 3.35;
     g.push(P(BOX(4.2, 5.0, 6.4), brick, bx, 2.5, 0.3, 0, 0, 0, 1, 1, 1, 0.04, rnd));
     for (const p of roofGeo(4.2, 6.4, 1.6, roof)) { p.translate(bx, 5.0, 0.3); g.push(p); }
-    g.push(...apseEnds(bx, brick, trim, roof, rnd));
+    g.push(...apseEnds(bx, brick, trim, roof, rng(170511 + sx)));
     g.push(P(BOX(0.55, 1.2, 0.7), '#8a4a34', bx, 6.3, 2.9));
     g.push(P(BOX(4.4, 0.12, 6.6), trim, bx, 2.55, 0.3));
     for (const fl of [1.4, 3.55]) for (const dz of [-1.6, 0.4, 2.2]) g.push(P(BOX(0.55, 0.9, 0.06), '#e8e4da', bx + sx * 2.12, fl, dz), P(BOX(0.42, 0.76, 0.07), '#2a3440', bx + sx * 2.13, fl, dz));

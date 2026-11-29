@@ -47,6 +47,8 @@ export const BOUNDS = { x0: -70, x1: 70, z0: -72, z1: 90 };
 export const FORK = [50, 16];
 const ALLEGHENY = [FORK, [45, 30], [42, 46]], MONONGAHELA = [FORK, [45, 2], [47, -24], [55, -60], [58, -80]], OHIO = [FORK, [62, 26], [80, 40]];
 const HUDSON = [[-47, 8], [-47.5, 30], [-49, 46]];
+// v3.9: a short reach of Wills Creek east of the Ohio Company post, so a canoe can sit on water (the earlier try at (cx-14, cz+2) was dry land). The creek is a tributary of the Potomac at the later Fort Cumberland site; this is still the 1754 trading post, not the fort.
+const WILLS_CREEK = [[-47.5, -48], [-49.2, -40], [-50, -34], [-50.6, -26], [-51.5, -18]];
 export const RIVER_S = 49.6, RIVER_N = 59.8, CLIFF_Z0 = 63.0, CLIFF_Z1 = 66.6, PLATEAU = 6.5, RAMP_X = 14;
 const rampW = x => smooth(3.2, 1.8, Math.abs(x - RAMP_X));
 export const riverZ = () => -9999;
@@ -59,6 +61,7 @@ function rawH(x, z) {
   w = Math.max(w, smooth(3.8, 1.8, polyDist(x, z, MONONGAHELA)));
   w = Math.max(w, smooth(4.6, 2.2, polyDist(x, z, OHIO)));
   w = Math.max(w, smooth(3.4, 1.6, polyDist(x, z, HUDSON)) * smooth(8, 14, z) * smooth(46, 41, z));
+  w = Math.max(w, smooth(2.15, 0.7, polyDist(x, z, WILLS_CREEK)));   // a narrow creek east of the post; the polyline stays off the road and the rings
   // north of the St. Lawrence: a narrow beach, then the cliff (with one steep path at RAMP_X), then the plateau
   if (z > RIVER_S - 3) {
     const beach = 0.35, cliff = smooth(CLIFF_Z0 + 0.2, CLIFF_Z1 - 0.4, z), ramp = smooth(60.8, 70.5, z), b = rampW(x);
@@ -270,7 +273,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     figure(nativeGeo('#e8e0d0', '#5a3a28', '#2a4a7a'), cx + 4.8, cz + 0.6, [cx + 3.5, cz + 3]); figure(nativeGeo('#d8c8a8', '#6a4a2e'), cx + 2.2, cz + 0.4, [cx + 3.5, cz + 3]);
     figure(personGeo('#5a4a3a'), cx + 3.6, cz + 4.6, [cx + 3.5, cz + 2]);
     add(wormFenceGeo(8), cx - 8.2, cz + 6.5, Math.PI / 2, 1, false); box(cx - 8.5, cx - 7.9, cz + 2.5, cz + 10.5);   // a modest yard around the storehouse, north of the rings (this is still a trading post, not later Fort Cumberland)
-    // held back: a canoe at (cx-14, cz+2) sits on land — this station has no nearby water at WATER_Y
+    add(canoeGeo(), -50, -34, 0.35, 1, true, WATER_Y + 0.05);   // a dugout on Wills Creek, east of the post, 1754
     labels.push([STATIONS.willscreek, '2 · Wills Creek trading post', 'the fur trade · Native allies']);
   }
   // ===== 3 · The Great Meadows: Fort Necessity, a small ROUND stockade with a storehouse inside (June–July 1754)
@@ -281,11 +284,20 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M(g), fx, fz);
     for (let a = 0; a < Math.PI * 2; a += 0.12) { if (Math.abs(((a - Math.PI * 1.5) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.4) continue; circ(fx + Math.cos(a) * R, fz + Math.sin(a) * R, 0.26); }
     circ(fx, fz + 0.6, 1.5);
-    // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate
-    { const berm = [];
+    // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate.
+    // v3.9: each face is a sloped bank (wide toe, narrow crest, a little height and plan irregularity) so the mounds no longer read as boxes.
+    { const berm = [], dirt = '#7a6a44', dirt2 = '#6e6240';
       for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1;
-        berm.push(P(BOX(8.6 * shorten, 0.5, 1.5), '#7a6a44', Math.cos(a) * 5.7, 0.18, Math.sin(a) * 5.7, 0, -a, 0));
+        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1, len = 8.6 * shorten;
+        const bx = Math.cos(a) * 5.7, bz = Math.sin(a) * 5.7;
+        // three stacked lifts, each narrower than the one below, plus two short end ramps so the crest does not end square
+        berm.push(P(BOX(len, 0.2, 2.4), dirt, bx, 0.08, bz, 0, -a, 0, 1, 1, 1, 0.08, rnd));
+        berm.push(P(BOX(len * 0.96, 0.2, 1.55), dirt2, bx, 0.24, bz, 0, -a, 0, 1, 1, 1, 0.07, rnd));
+        berm.push(P(BOX(len * 0.9, 0.18, 0.85), dirt, bx, 0.4, bz, 0, -a, 0, 1, 1, 1, 0.08, rnd));
+        for (const end of [-1, 1]) {
+          const ex = bx + Math.cos(-a) * (len / 2) * end, ez = bz + Math.sin(-a) * (len / 2) * end;
+          berm.push(P(new THREE.ConeGeometry(1.15, 0.42, 6), dirt, ex, 0.2, ez, 0, 0, 0, 1, 1, 0.85, 0.1, rnd));
+        }
       }
       add(M(berm), fx, fz, 0, 1, false);
     }

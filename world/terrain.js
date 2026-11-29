@@ -3,7 +3,7 @@
 // wrapped ground and scenery skips its old ripple texture when this shader is in place.
 //  • terrain: heightfield normals (kills the tiled-slab lighting crease), a little open-field roll that
 //    matches walkable groundH, greener lower slopes, grass-to-sand (or mud) at the waterline, a wobbly
-//    shore colour band, and a perimeter skirt so aerial views no longer show a hard slab edge;
+//    shore colour band, and a sloped, irregular perimeter apron so aerial views no longer show a hard rectangular slab edge;
 //  • water: one stylized shader (deep-blue or fresh green-brown base, darker troughs, lighter crests,
 //    thin foam lines only). No sky reflection, no sun glint, no broad whitecaps. Short wave detail fades
 //    with distance; a wide swell fade keeps any ring from showing. Boats and canoes ride the same wave
@@ -134,7 +134,10 @@ void main(){
   col = mix(col, uCrest, smoothstep(0.62, 0.92, n));
   float d = length(uCam.xz - xz);
   float foam = smoothstep(0.88, 0.96, n) * (1.0 - smoothstep(0.985, 1.0, n));
-  foam *= (1.0 - smoothstep(22.0, 70.0, d));
+  foam *= (1.0 - smoothstep(14.0, 36.0, d));
+  // v3.9: fade pale crest foam when the camera is high (aerial views of the open sea, e.g. San Salvador), keeping the sea colour.
+  float camH = max(0.0, uCam.y - vWorld.y);
+  foam *= (1.0 - smoothstep(7.0, 18.0, camH));
   col = mix(col, uFoam, foam * 0.85);
   float e = 0.45;
   vec3 N = normalize(vec3(-(waveH(vec2(xz.x + e, xz.y), uTime) - waveH(vec2(xz.x - e, xz.y), uTime)) / (2.0 * e), 1.0,
@@ -250,29 +253,50 @@ function tintTerrain(mesh, B, cfg, origH, bump) {
 }
 
 function buildSkirt(tiles, B, origH, bump, fog) {
+  // v3.9: a sloped, noise-irregular apron instead of a vertical rectangular drop, so aerial views no longer show a boxy slab edge.
   if (!tiles.length) return null;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   for (const t of tiles) { const bb = t.geometry.boundingBox || (t.geometry.computeBoundingBox(), t.geometry.boundingBox); if (!bb) continue;
     t.updateMatrixWorld(true); const b = bb.clone().applyMatrix4(t.matrixWorld); x0 = Math.min(x0, b.min.x); x1 = Math.max(x1, b.max.x); z0 = Math.min(z0, b.min.z); z1 = Math.max(z1, b.max.z); }
   if (!(x1 > x0 && z1 > z0)) return null;
-  const step = 2.2, drop = 14, pos = [], col = [], idx = [];
+  const step = 2.0, drop = 16, apron = 12, rings = 4, pos = [], col = [], idx = [];
   const topC = C('#6a7a58'), botC = (fog ? fog.clone() : C('#c1d2df')).lerp(C('#2a3228'), 0.35);
-  const edges = [
-    () => { const n = Math.max(2, Math.round((x1 - x0) / step)); const pts = []; for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * (i / n), z0]); return pts; },
-    () => { const n = Math.max(2, Math.round((x1 - x0) / step)); const pts = []; for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * (i / n), z1]); return pts; },
-    () => { const n = Math.max(2, Math.round((z1 - z0) / step)); const pts = []; for (let i = 0; i <= n; i++) pts.push([x0, z0 + (z1 - z0) * (i / n)]); return pts; },
-    () => { const n = Math.max(2, Math.round((z1 - z0) / step)); const pts = []; for (let i = 0; i <= n; i++) pts.push([x1, z0 + (z1 - z0) * (i / n)]); return pts; }
+  // four sides: outward unit (ox, oz). Sample along the map edge, push a sloped strip out, and wrinkle the outline.
+  const sides = [
+    { n: Math.max(3, Math.round((x1 - x0) / step)), at: (i, n) => [x0 + (x1 - x0) * (i / n), z0], ox: 0, oz: -1 },
+    { n: Math.max(3, Math.round((x1 - x0) / step)), at: (i, n) => [x0 + (x1 - x0) * (i / n), z1], ox: 0, oz: 1 },
+    { n: Math.max(3, Math.round((z1 - z0) / step)), at: (i, n) => [x0, z0 + (z1 - z0) * (i / n)], ox: -1, oz: 0 },
+    { n: Math.max(3, Math.round((z1 - z0) / step)), at: (i, n) => [x1, z0 + (z1 - z0) * (i / n)], ox: 1, oz: 0 }
   ];
-  for (const make of edges) {
-    const pts = make(), base = pos.length / 3;
-    for (const [x, z] of pts) {
-      const y = origH(x, z) + bump(x, z);
-      pos.push(x, y + 0.02, z, x, y - drop, z);
-      col.push(topC.r, topC.g, topC.b, botC.r, botC.g, botC.b);
+  const yAt = (x, z) => origH(x, z) + bump(x, z);
+  const tint = (k) => { const c = topC.clone().lerp(botC, k); return [c.r, c.g, c.b]; };
+  for (const s of sides) {
+    const rows = [];
+    for (let r = 0; r <= rings; r++) {
+      const t = r / rings, pts = [];
+      for (let i = 0; i <= s.n; i++) {
+        const [ex, ez] = s.at(i, s.n);
+        const wrinkle = (fbm(ex * 0.09 + 4, ez * 0.09 - 7) - 0.5) * 5.5 * t;
+        const jag = (fbm(ex * 0.21 - 11, ez * 0.21 + 3) - 0.5) * 2.4 * t;
+        const ox = s.ox * (apron * t + wrinkle) + s.oz * jag * 0.35;
+        const oz = s.oz * (apron * t + wrinkle) - s.ox * jag * 0.35;
+        const x = ex + ox, z = ez + oz;
+        const y = yAt(ex, ez) - drop * (t * t * (3 - 2 * t)) + (r === 0 ? 0.02 : 0);
+        pts.push([x, y, z]);
+      }
+      rows.push(pts);
     }
-    for (let i = 0; i < pts.length - 1; i++) { const a = base + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    for (let r = 0; r < rings; r++) {
+      for (let i = 0; i < s.n; i++) {
+        const a = pos.length / 3;
+        const q = [rows[r][i], rows[r][i + 1], rows[r + 1][i + 1], rows[r + 1][i]];
+        for (const [x, y, z] of q) { pos.push(x, y, z); col.push(...tint((r + 0.5) / rings)); }
+        idx.push(a, a + 1, a + 2, a, a + 2, a + 3);
+      }
+    }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }));
   m.name = 'terrain-skirt'; m.userData.noMerge = true; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
   return m;

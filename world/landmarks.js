@@ -12,7 +12,7 @@ export const FILLER_RE = /^(houses-brick|houses-wood)$/;   // instanced town-hou
 // view is a suggested approach [x, z] for shots and the visibility test; look is the aim point.
 export const CATALOG = {
   s1: [
-    { id: 'ice-margin', x: -5, z: 120, r: 16, y: 10, label: 'Ice-sheet margin', hero: true, view: [-5, 108], look: [-5, 122] },
+    { id: 'ice-margin', x: -5, z: 120, r: 16, y: 10, label: 'Ice-sheet margin', hero: true, view: [-8, 94], look: [-5, 122] },
     { id: 'camp-shelters', x: 0, z: 8, r: 10, y: 2.0, label: 'Hide windbreaks', view: [0, -4], look: [0, 9] },
     { id: 'herds', x: 44, z: 40, r: 8, y: 2.4, label: 'Mammoth and bison herds', view: [18, 18], look: [44, 40] },
     { id: 'hearth', x: -15, z: 85, r: 8, y: 2.0, label: "Toolmakers' hearth", view: [-15, 76], look: [-15, 85] }
@@ -20,7 +20,7 @@ export const CATALOG = {
   s2: [
     { id: 'plank-houses', x: 41, z: 52, r: 12, y: 3.4, label: 'Northwest cedar plank houses', hero: true, view: [38, 66], look: [41, 52] },
     { id: 'pueblo', x: 44, z: -54, r: 15, y: 5.0, label: 'Pueblo cliff and plaza', hero: true, view: [32, -28], look: [44, -55] },
-    { id: 'cahokia-mound', x: -44, z: -54, r: 16, y: 8.0, label: 'Cahokia platform mound', hero: true, view: [-41, -24], look: [-44, -54] },
+    { id: 'cahokia-mound', x: -44, z: -54, r: 16, y: 8.0, label: 'Cahokia platform mound', hero: true, view: [-28, -38], look: [-44, -54] },
     { id: 'longhouses', x: -42, z: 48, r: 17, y: 4.0, label: 'Eastern Woodlands longhouses', hero: true, view: [-20, 30], look: [-42, 48] },
     { id: 'plains-camp', x: 56, z: -2, r: 10, y: 2.4, label: 'Plains hide tepees (dog days)', view: [40, -1], look: [56, -2] }
   ],
@@ -36,7 +36,7 @@ export const CATALOG = {
     { id: 'new-amsterdam', x: -58, z: 16, r: 11, y: 4.2, label: 'New Amsterdam', hero: true, view: [-58, 10], look: [-58, 18] }
   ],
   s5: [
-    { id: 'james-fort', x: -22, z: -24, r: 15, y: 4.0, label: 'James Fort, 1607', hero: true, view: [-22, -40], look: [-22, -24] },
+    { id: 'james-fort', x: -22, z: -24, r: 15, y: 4.0, label: 'James Fort, 1607', hero: true, view: [-6, -22], look: [-22, -24] },
     { id: 'mayflower', x: -61, z: 22, r: 9, y: 5.0, label: 'Mayflower at Cape Cod Harbor', hero: true, view: [-46, 22], look: [-61, 22] },
     { id: 'plymouth-street', x: -19, z: 40, r: 13, y: 3.2, label: "Plymouth's first street", hero: true, view: [-19, 32], look: [-19, 42] }
   ],
@@ -53,7 +53,7 @@ export const CATALOG = {
     { id: 'quebec-heights', x: -16, z: 79, r: 16, y: 8.0, label: 'Quebec heights, 1759', view: [8, 72], look: [-16, 79] }
   ],
   s8: [
-    { id: 'old-south', x: 29, z: 16.5, r: 14, y: 10.0, label: 'Old South Meeting House, 1729', hero: true, view: [28, 0], look: [29, 16.5] },
+    { id: 'old-south', x: 29, z: 16.5, r: 14, y: 10.0, label: 'Old South Meeting House, 1729', hero: true, view: [28, -12], look: [29, 16.5] },
     { id: 'faneuil-hall', x: 1, z: 43.5, r: 13, y: 7.0, label: 'Faneuil Hall, 1742', view: [2, 28], look: [1, 43.5] },
     { id: 'long-wharf', x: -48, z: -34, r: 14, y: 4.5, label: 'Long Wharf, 1768', view: [-24, -44], look: [-48, -34] },
     { id: 'liberty-tree', x: -10.5, z: -56, r: 12, y: 7.0, label: 'The Liberty Tree, 1765', view: [-2, -66], look: [-10.5, -56] }

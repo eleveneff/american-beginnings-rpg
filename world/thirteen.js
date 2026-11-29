@@ -84,13 +84,34 @@ function brickHouseGeo(w, d, h, rnd, wall = '#a8553a', roof = '#5a4a44') {   // 
   for (const sx of [-1, 1]) g.push(P(BOX(0.6, 1.4, 0.8), '#8a4a34', sx * (w / 2 - 0.3), h + 0.9, 0));
   return M(g);
 }
-function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 1705): an H of two rectangular brick wings, a connecting conference room, and an octagonal cupola — no Gothic spire. Apsidal ends were tried and dropped because half-cylinders read as silos at this scale; Colonial Williamsburg; NPS Colonial National Historical Park.
+function apseEnds(bx, brick, trim, roof, rnd) {   // v3.9: low brick apses on the north and south ends of a Capitol wing. Same wall height and a half-hip roof at the wing's pitch — not a tall drum, so they read as apsidal ends, not grain silos. Colonial Williamsburg first Capitol, about 1705.
+  const g = [], R = 2.05, H = 5.0;
+  for (const [sz, theta0] of [[-1, Math.PI], [1, 0]]) {
+    const z = 0.3 + sz * 3.2;
+    // open half-cylinder: the diameter sits on the wing's end wall, the curve projects out
+    const wall = new THREE.CylinderGeometry(R, R, H, 12, 1, true, theta0, Math.PI);
+    g.push(P(wall, brick, bx, H / 2, z, 0, 0, 0, 1, 1, 1, 0.04, rnd));
+    g.push(P(new THREE.TorusGeometry(R, 0.06, 6, 12, Math.PI), trim, bx, 2.55, z, 0, -theta0, 0));   // belt course continues around the curve
+    const roofG = new THREE.ConeGeometry(R + 0.2, 1.55, 12, 1, true, theta0, Math.PI);
+    g.push(P(roofG, roof, bx, H + 0.72, z));
+    // two sash windows on the curve at each floor, so the mass reads as a room, not a bin
+    for (const fl of [1.4, 3.55]) for (const k of [-0.45, 0.45]) {
+      const a = theta0 + Math.PI / 2 + k;
+      const px = bx + Math.cos(a) * (R - 0.02), pz = z + Math.sin(a) * (R - 0.02);
+      g.push(P(BOX(0.5, 0.85, 0.06), '#e8e4da', px, fl, pz, 0, -a + Math.PI / 2, 0));
+      g.push(P(BOX(0.38, 0.7, 0.07), '#2a3440', px + Math.cos(a) * 0.02, fl, pz + Math.sin(a) * 0.02, 0, -a + Math.PI / 2, 0));
+    }
+  }
+  return g;
+}
+function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 1705): an H of two rectangular brick wings with apsidal ends, a connecting conference room, and an octagonal cupola — no Gothic spire. Colonial Williamsburg; NPS Colonial National Historical Park.
   const brick = '#a8553a', trim = '#efe8d6', roof = '#5a4a44', wood = '#f2efe6';
   const g = [];
   for (const sx of [-1, 1]) {
     const bx = sx * 3.35;
     g.push(P(BOX(4.2, 5.0, 6.4), brick, bx, 2.5, 0.3, 0, 0, 0, 1, 1, 1, 0.04, rnd));
     for (const p of roofGeo(4.2, 6.4, 1.6, roof)) { p.translate(bx, 5.0, 0.3); g.push(p); }
+    g.push(...apseEnds(bx, brick, trim, roof, rnd));
     g.push(P(BOX(0.55, 1.2, 0.7), '#8a4a34', bx, 6.3, 2.9));
     g.push(P(BOX(4.4, 0.12, 6.6), trim, bx, 2.55, 0.3));
     for (const fl of [1.4, 3.55]) for (const dz of [-1.6, 0.4, 2.2]) g.push(P(BOX(0.55, 0.9, 0.06), '#e8e4da', bx + sx * 2.12, fl, dz), P(BOX(0.42, 0.76, 0.07), '#2a3440', bx + sx * 2.13, fl, dz));

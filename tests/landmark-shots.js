@@ -1,8 +1,8 @@
-/* v3.8 before/after shots of the planned L6–L9 hero landmarks (eye-height approach + a closer portrait camera).
+/* v3.9 before/after shots of the planned L6–L9 hero landmarks (eye-height approach + a closer portrait camera).
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ node tests/landmark-shots.js <before|after> [outDir] */
 const H = require('./harness-lib');
 const label = process.argv[2] || 'after';
-const OUT = (process.argv[3] || 'shots-harness/v3.8') + '/' + label + '/';
+const OUT = (process.argv[3] || 'shots-harness/v3.9') + '/' + label + '/';
 H.fs.mkdirSync(OUT, { recursive: true });
 
 // Viewpoints chosen from the south or the path so the landmark fills the shot. look = [x, z] the camera aims at.
@@ -15,7 +15,7 @@ const MARKS = [
   { sid: 's7', id: 'wills-creek', x: -34, z: -42, look: [-35, -27], y: 3.6 },
   { sid: 's7', id: 'albany-street', x: -30, z: 20, look: [-30, 39], y: 6.0 },
   { sid: 's7', id: 'quebec-heights', x: 8, z: 72, look: [-16, 79], y: 8.0 },
-  { sid: 's8', id: 'old-south', x: 28, z: 0, look: [29, 16.5], y: 10.0 },
+  { sid: 's8', id: 'old-south', x: 28, z: -12, look: [29, 16.5], y: 10.0 },
   { sid: 's8', id: 'faneuil-hall', x: 2, z: 28, look: [1, 43.5], y: 7.0 },
   { sid: 's8', id: 'long-wharf', x: -24, z: -44, look: [-48, -34], y: 4.5 },
   { sid: 's8', id: 'liberty-tree', x: -2, z: -66, look: [-10.5, -56], y: 7.0 },

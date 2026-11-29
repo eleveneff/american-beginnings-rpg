@@ -47,3 +47,52 @@ Every new or rebuilt landmark was checked against a period source before it was 
 ## Method
 
 Eye-height and portrait shots of each landmark are in `shots-harness/v3.7/before/` (v3.6.0) and `shots-harness/v3.7/after/` (this stage). The camera-clearance and overlap tests stay the gate for walkable spots. A cheap landmark-visibility test rays from the planned approach and fails if a named tree stands in front of the landmark. Clearings are trimmed after placement (instanced trees compacted, matching small colliders dropped). Skipping candidates during the random scatter would have shifted every later tree and broke the hornworm ring on Level 5.
+
+# Accuracy log — v3.8 landmarks, Levels 6–9
+
+Every new or rebuilt landmark was checked against a period source before it was built. The world stays stylized; the silhouettes follow the references. Public-domain or no-known-restriction sources only (LOC, NPS, Colonial Williamsburg, Massachusetts Historical Society). Compared at eye height and from a portrait camera; anachronisms (later landmark versions, Gothic spires, the 1843 Bunker Hill monument, a July 1776 flag at the State House, the name "Liberty Bell" before the 1830s) were swept. The v3.4.2 Independence Hall rules stay in force: no clock on the tower, and the bell was not called the Liberty Bell until the 1830s.
+
+## Level 6 · Thirteen Colonies to 1754
+
+| Landmark | What changed | Sources |
+| --- | --- | --- |
+| Williamsburg Capitol (hero) | Replaced two blank brick blocks with an H of rectangular wings, sash windows on the south and side faces, a recessed central door, a belt course, chimneys and a clearer octagonal cupola. Half-cylinder apsidal ends were tried and dropped: even when drawn as open half-cylinders they read as grain silos at this scale. No Gothic spire. A hitching rail stands in the yard, off the rings. | [Colonial Williamsburg, the Capitol](https://www.colonialwilliamsburg.org/discover/capital/capitol/); NPS Colonial National Historical Park. The 1705 Capitol (rebuilt 1934 after the 1747 fire) is an H-plan of two brick wings joined by a conference room, with a modest cupola. |
+| Charles Town rice fields | Added dikes, a trunk (sluice), a flooded field at ground height and a work basket, so the station reads as a tidal rice field rather than bare grass. The dikes have no colliders, so the rice ring stays walkable. | South Carolina lowcountry rice culture (tidal trunks and dikes); NPS and period accounts of Charles Town's rice and indigo economy. |
+| Philadelphia street (hero) | Georgian brick row houses with sash windows, a pent eave over the first floor and a stone stoop; a public pump on the east curb (moved off the townsfolk). Franklin's press and a table of sheets stay beside the print shop. | Penn's grid; mid-18th-century Philadelphia row-house form (pent eaves are a local Georgian feature). LOC prints of colonial Philadelphia streets. |
+| New England meetinghouse (hero) | A clapboard meetinghouse with a square tower on the street (south) front, a door in the tower, a modest white spire and no Gothic points. | Typical 18th-century New England meetinghouse: the tower and entrance face the street, the hall sits behind. |
+
+## Level 7 · French and Indian War, 1754–1763
+
+| Landmark | What changed | Sources |
+| --- | --- | --- |
+| Fort Necessity stockade (hero) | Kept the small circular palisade (~53 ft class, gate to the south) and storehouse. Replaced a torus trench with a low diamond of earth berms and a south gate gap, after the NPS reconstructed earthwork. The berms are still somewhat boxy at this scale. | [NPS Fort Necessity](https://www.nps.gov/fone/index.htm): Washington's 1754 stockade was a small circular palisade inside a diamond-shaped earthwork in the Great Meadows. |
+| Wills Creek post | Kept the Ohio Company storehouse, cabins and pelts; added a modest worm-fence yard north of the rings (still a trading post, not later Fort Cumberland). A canoe at the west edge was held back because this station has no nearby water at `WATER_Y` — it sat on land. | Ohio Company trading post on Wills Creek / the Potomac, 1754 (later the site of Fort Cumberland). |
+| Albany street | Dutch-stepped houses received stoops so the street reads as a walkable Albany lane for the 1754 Congress. | Mid-18th-century Albany: Dutch urban house form; the Albany Congress met here in 1754. |
+| Quebec heights | Split the town wall with a gatehouse and replaced a short church with a tall slate-spired church, so the heights read from the south-shore approach. | The French walls and church towers of Quebec, 1759 (battle of the Plains of Abraham). LOC views of Quebec; NPS related context. |
+
+## Level 8 · The Road to Revolution, 1763–1775
+
+| Landmark | What changed | Sources |
+| --- | --- | --- |
+| Old South Meeting House (hero) | A brick hall with a tower on the south (street) front, a door in the tower, and a tall white multi-stage belfry and spire. The close eye-height shot still clips the white stages in the HUD; the portrait camera shows the full steeple. No Gothic points. | [NPS Boston NHP, Old South Meeting House](https://www.nps.gov/bost/learn/historyculture/osm.htm) (1729 brick meeting house, tall steeple on the street front). |
+| Faneuil Hall | Rebuilt as the 1742 building: two storeys, an open ground-floor market arcade, a belt course, a cupola in the centre of the roof, and a simple gilded grasshopper vane (Shem Drowne). Not Bulfinch's 1806 third storey or the moved cupola. | [NPS Boston NHP, Faneuil Hall](https://www.nps.gov/bost/learn/historyculture/fh.htm); 1742 market house, enlarged by Charles Bulfinch in 1806. |
+| Long Wharf | Kept the 1768 military landing (warehouses, troops, Union flag). Added a timber hoist on the pier. Tea ships stay at Griffin's Wharf, which is where the 1773 destruction of the tea took place — not on Long Wharf. | Long Wharf as Boston's deep-water pier (begun 1710); the tea ships of December 1773 lay at Griffin's Wharf. NPS Boston NHP. |
+| Liberty Tree | Slightly larger elm, with a second broadside ("STAMP ACT REPEALED 1766") in addition to the existing protest poster. | The Liberty Tree at Hanover Square, Boston, a rallying point from 1765; Massachusetts Historical Society and NPS Boston NHP context. |
+
+## Level 9 · Independence Declared, 1775–1776
+
+| Landmark | What changed | Sources |
+| --- | --- | --- |
+| Buckman Tavern and Lexington Green | The tavern has two chimneys, a stoop and a hanging sign on the Green side. The Green, the militia and the regulars are unchanged. | [NPS Minute Man NHP](https://www.nps.gov/mima/); Buckman Tavern faces Lexington Green, 19 April 1775. |
+| Concord North Bridge | Left as a timber trestle with a flat deck — not the later arched stone or the 19th-century memorial form. | [NPS Minute Man NHP, North Bridge](https://www.nps.gov/mima/); the 1775 bridge was a simple timber bridge over the Concord River. |
+| Breed's Hill redoubt | A sloped earthen berm, open on the south, with a shallow visual ditch and militia inside. No 1843 Bunker Hill Monument. Narration already says "earthen fort," not a later redoubt monument. | The overnight earthwork on Breed's Hill, 16–17 June 1775; the granite obelisk dates from 1843. NPS Boston NHP / Bunker Hill. |
+| Independence Hall (hero) | The 1776 wooden steeple is kept. Clock faces stay off the tower (they belong on the east and west ends of the main hall, Thomas Stretch's 1753 clocks — not the later Strickland steeple clocks). No "Liberty Bell" label (the name is 1830s). No July 1776 flag in the yard. | [NPS Independence NHP](https://www.nps.gov/inde/); v3.4.2 video fixes. The original 1770s steeple had been removed by the early 1780s and was later reconstructed; the game shows the 1776 form. |
+
+## Method
+
+Eye-height and portrait shots of each landmark are in `shots-harness/v3.8/before/` (v3.7.0) and `shots-harness/v3.8/after/` (this stage). The camera-clearance and overlap tests stay the gate for walkable spots. The landmark-visibility test now covers Levels 1–9. Clearings trim instanced trees and, on these later levels, instanced filler houses (`houses-brick`, `houses-wood`) so a town block does not hide the approach; matching small colliders and camera occluders are dropped. Levels 7 and 9 sit near the 120% triangle budget, so new work reused shared materials and traded filler rather than adding heavy unique meshes.
+
+## Held back
+
+- A canoe beside the Wills Creek post (no water at that coordinate; it sat on land).
+- Williamsburg Capitol apsidal half-cylinders (unreadable as silos). The rectangular H-plan and cupola carry the silhouette instead.

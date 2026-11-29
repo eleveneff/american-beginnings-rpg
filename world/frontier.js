@@ -164,6 +164,18 @@ function steepleGeo(w, d, h, rnd, wall = '#c8c0b0', tower = 4.5, spire = 3.2) {
   g.push(P(BOX(1.8, tower, 1.8), wall, 0, tower / 2, d / 2 + 0.9), P(BOX(1.3, 1.2, 1.3), '#b8b0a0', 0, tower + 0.6, d / 2 + 0.9), P(new THREE.ConeGeometry(0.75, spire, 8), '#4a4e58', 0, tower + 1.2 + spire / 2, d / 2 + 0.9));
   return M(g);
 }
+function quebecChurchGeo(rnd) {   // a stone parish church on the heights, a tall slate spire that reads over the city wall (in the spirit of Notre-Dame de Québec; no later Wolfe–Montcalm monument)
+  const stone = '#c8c0b0', slate = '#4a4e58';
+  const g = [P(BOX(4.4, 4.4, 7.4), stone, 0, 2.2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
+  for (const p of roofGeo(4.4, 7.4, 2.0, slate)) { p.translate(0, 4.4, 0); g.push(p); }
+  g.push(P(BOX(2.2, 7.2, 2.2), stone, 0, 3.6, 3.4, 0, 0, 0, 1, 1, 1, 0.04, rnd));
+  g.push(P(BOX(1.6, 1.6, 1.6), '#b8b0a0', 0, 8.0, 3.4));
+  g.push(P(new THREE.ConeGeometry(1.0, 5.8, 8), slate, 0, 8.0 + 0.8 + 2.9, 3.4));
+  g.push(P(CYL(0.04, 0.04, 0.8, 4), '#c9a227', 0, 8.0 + 0.8 + 5.9, 3.4));
+  g.push(P(BOX(0.9, 2.0, 0.08), '#3a2a1a', 0, 1.0, -3.72));
+  for (const sx of [-1.3, 1.3]) g.push(P(BOX(0.7, 1.2, 0.06), '#2a3440', sx, 2.6, -3.72));
+  return M(g);
+}
 function joinOrDieTex() {   // Franklin's cartoon (Pennsylvania Gazette, May 9, 1754): a snake cut into 8 pieces
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
   x.fillStyle = '#efe4c8'; x.fillRect(0, 0, 512, 256); x.strokeStyle = '#2a2018'; x.lineWidth = 14; x.lineCap = 'round';
@@ -257,6 +269,8 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(barrelGeo(), cx - 5, cz + 3.6); add(barrelGeo(), cx - 5.8, cz + 3.0); add(crateGeo('#8a6a48'), cx - 4.6, cz + 2.6, 0.3); box(cx - 6.3, cx - 4.1, cz + 2.2, cz + 4.1);
     figure(nativeGeo('#e8e0d0', '#5a3a28', '#2a4a7a'), cx + 4.8, cz + 0.6, [cx + 3.5, cz + 3]); figure(nativeGeo('#d8c8a8', '#6a4a2e'), cx + 2.2, cz + 0.4, [cx + 3.5, cz + 3]);
     figure(personGeo('#5a4a3a'), cx + 3.6, cz + 4.6, [cx + 3.5, cz + 2]);
+    add(wormFenceGeo(8), cx - 8.2, cz + 6.5, Math.PI / 2, 1, false); box(cx - 8.5, cx - 7.9, cz + 2.5, cz + 10.5);   // a modest yard around the storehouse, north of the rings (this is still a trading post, not later Fort Cumberland)
+    // held back: a canoe at (cx-14, cz+2) sits on land — this station has no nearby water at WATER_Y
     labels.push([STATIONS.willscreek, '2 · Wills Creek trading post', 'the fur trade · Native allies']);
   }
   // ===== 3 · The Great Meadows: Fort Necessity, a small ROUND stockade with a storehouse inside (June–July 1754)
@@ -267,7 +281,14 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M(g), fx, fz);
     for (let a = 0; a < Math.PI * 2; a += 0.12) { if (Math.abs(((a - Math.PI * 1.5) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.4) continue; circ(fx + Math.cos(a) * R, fz + Math.sin(a) * R, 0.26); }
     circ(fx, fz + 0.6, 1.5);
-    add(M([P(new THREE.TorusGeometry(6.4, 0.45, 5, 40, Math.PI * 1.6), '#7a6a44', 0, 0, 0, Math.PI / 2, 0, 0, 1, 1, 0.6)]), fx, fz, -Math.PI * 0.2 + Math.PI, 1, false);   // the shallow trenches outside
+    // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate
+    { const berm = [];
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1;
+        berm.push(P(BOX(8.6 * shorten, 0.5, 1.5), '#7a6a44', Math.cos(a) * 5.7, 0.18, Math.sin(a) * 5.7, 0, -a, 0));
+      }
+      add(M(berm), fx, fz, 0, 1, false);
+    }
     add(unionFlagGeo(6), fx + 1.2, fz - 1.2);
     line(VIRGINIAN, fx - 3, fz + 7, fx + 3, fz + 7.6, 4, [fx, fz]);
     add(M([P(CYL(0.12, 0.16, 1.3, 6), '#3a3a3a', 0, 0.35, 0, Math.PI / 2 - 0.1, 0, 0), P(CYL(0.3, 0.3, 0.12, 8), '#5a3d24', 0.25, 0.3, 0.2, 0, 0, Math.PI / 2), P(CYL(0.3, 0.3, 0.12, 8), '#5a3d24', -0.25, 0.3, 0.2, 0, 0, Math.PI / 2)]), fx - 3.2, fz - 3.6, Math.PI + 0.6);   // a swivel gun
@@ -294,7 +315,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const p of roofGeo(6, 5, 2.8, '#6a4a3a')) { p.translate(0, 4.2, 0); g.push(p); }
     g.push(P(BOX(1.1, 2.0, 0.08), '#3a2a1a', 0, 1.0, 2.53), P(BOX(0.7, 0.9, 0.06), '#2a3440', -1.8, 2.8, 2.53), P(BOX(0.7, 0.9, 0.06), '#2a3440', 1.8, 2.8, 2.53));
     building(M(g), cx, cz + 9, Math.PI, 6, 5, 8);
-    for (const [hx, hz] of [[cx - 9, cz + 7], [cx + 8, cz + 8]]) { const h2 = [P(BOX(3.4, 3.4, 3.2), '#a8553a', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)]; for (let i = 0; i < 3; i++) h2.push(P(BOX(3.4 - i * 1.0, 0.6, 0.3), '#a8553a', 0, 3.7 + i * 0.6, 1.5)); for (const p of roofGeo(3.4, 3.2, 2.2, '#5a4a44')) { p.translate(0, 3.4, 0); h2.push(p); } h2.push(P(BOX(0.8, 1.6, 0.06), '#3a2a1a', 0, 0.8, 1.62)); building(M(h2), hx, hz, Math.PI, 3.4, 3.2, 6.2); }
+    for (const [hx, hz] of [[cx - 9, cz + 7], [cx + 8, cz + 8]]) { const h2 = [P(BOX(3.4, 3.4, 3.2), '#a8553a', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)]; for (let i = 0; i < 3; i++) h2.push(P(BOX(3.4 - i * 1.0, 0.6, 0.3), '#a8553a', 0, 3.7 + i * 0.6, 1.5)); for (const p of roofGeo(3.4, 3.2, 2.2, '#5a4a44')) { p.translate(0, 3.4, 0); h2.push(p); } h2.push(P(BOX(0.8, 1.6, 0.06), '#3a2a1a', 0, 0.8, 1.62)); h2.push(P(BOX(1.1, 0.16, 0.6), '#d0ccc4', 0, 0.2, 1.95)); building(M(h2), hx, hz, Math.PI, 3.4, 3.2, 6.2); }
     const jd = joinOrDieTex(); jd.position.set(cx - 5.5, gy(cx - 5.5, cz - 2) + 1.9, cz - 2); jd.rotation.y = Math.PI; jd.name = 'join-or-die'; scene.add(jd);
     add(M([P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', -1.6, 1.3, 0), P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', 1.6, 1.3, 0)]), cx - 5.5, cz - 1.9, 0); box(cx - 7.3, cx - 3.7, cz - 2.1, cz - 1.7);
     occBox(cx - 7.3, cx - 3.7, cz - 2.1, cz - 1.7, gy(cx - 5.5, cz - 2) + 3.6);   // v3.4.3: the board is a wall to the camera too (it hid her from the south at the ring)
@@ -316,8 +337,11 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
   }
   // ===== 7 · Quebec, September 13, 1759: the cliff path, the Plains of Abraham, the two armies, the walled city to the east
   { const { x: cx, z: cz } = STATIONS.gate, wx = -16;
-    add(M([P(BOX(1.2, 3.4, 24), '#a8a090', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.06, rnd), P(BOX(1.4, 0.4, 24), '#8a8478', 0, 3.5, 0)]), wx, 79); box(wx - 0.7, wx + 0.7, 67, 91); occBox(wx - 0.7, wx + 0.7, 67, 91, gy(wx, 79) + 4);
-    building(steepleGeo(4, 6, 3.8, rnd), wx - 6, 78, -Math.PI / 2, 6, 6, 9.5);
+    // the west wall of the Upper Town, split so a gate faces the Plains; a taller gatehouse in the gap
+    add(M([P(BOX(1.2, 3.4, 9.2), '#a8a090', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.06, rnd), P(BOX(1.4, 0.4, 9.2), '#8a8478', 0, 3.5, 0)]), wx, 72.2); box(wx - 0.7, wx + 0.7, 67.6, 76.8); occBox(wx - 0.7, wx + 0.7, 67.6, 76.8, gy(wx, 72.2) + 4);
+    add(M([P(BOX(1.2, 3.4, 9.2), '#a8a090', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.06, rnd), P(BOX(1.4, 0.4, 9.2), '#8a8478', 0, 3.5, 0)]), wx, 85.8); box(wx - 0.7, wx + 0.7, 81.2, 90.4); occBox(wx - 0.7, wx + 0.7, 81.2, 90.4, gy(wx, 85.8) + 4);
+    add(M([P(BOX(2.4, 4.6, 1.4), '#a8a090', -0.2, 2.3, -2.15), P(BOX(2.4, 4.6, 1.4), '#a8a090', -0.2, 2.3, 2.15), P(BOX(2.6, 1.2, 5.8), '#8a8478', -0.2, 5.0, 0), P(BOX(1.6, 3.0, 0.12), '#2a2a28', 1.05, 1.6, 0)]), wx, 79); box(wx - 1.4, wx + 0.6, 76.8, 81.2); occBox(wx - 1.4, wx + 0.6, 76.8, 81.2, gy(wx, 79) + 6);
+    building(quebecChurchGeo(rnd), wx - 6, 78, -Math.PI / 2, 7.4, 6, 15);
     for (const [hx, hz] of [[wx - 4, 70.5], [wx - 5, 86], [wx - 11, 84], [wx - 11, 72]]) building(houseGeo(3.6, 3.2, 3.2, '#c8c0b0', '#3a3e48', rnd), hx, hz, -Math.PI / 2, 3.6, 3.2, 4.6);
     add(M([P(CYL(0.07, 0.09, 7, 6), '#6b4f36', 0, 3.5, 0)]), wx - 2.2, 79); frenchFlag(scene, wx - 2.2, gy(wx - 2.2, 79), 79, -Math.PI / 2, 7);
     line(() => FR_REG(), -5, 73, -5, 86, 7, [cx, 79]);

@@ -1,10 +1,10 @@
-/* v3.7 cheap landmark-visibility check for Levels 1–5. For each catalog landmark, the camera stands at the
+/* v3.7 cheap landmark-visibility check for Levels 1–9. For each catalog landmark, the camera stands at the
    planned approach and a ray is cast toward the landmark. A named tree or tall shrub in front of it fails;
    hitting the landmark itself, the ground, or a building is fine. Tree-fade only covers the camera-to-hero line,
    so this is the test for the open-spot clearings.
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ [LEVELS=s1,s2] node tests/landmark-visibility-test.js */
 const H = require('./harness-lib');
-const LEVELS = (process.env.LEVELS || 's1,s2,s3,s4,s5').split(',');
+const LEVELS = (process.env.LEVELS || 's1,s2,s3,s4,s5,s6,s7,s8,s9').split(',');
 const SWEEP = () => {
   const TREE = /^(elms|maples|oaks|pines|birches|palms|laurels|spruces|conifers|trees|cypress|junipers|shrubs|sage|olives|willows)$/;
   const { L, THREE } = __world._dbg();

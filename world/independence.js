@@ -7,8 +7,11 @@
 // reached Concord. The Second Congress met in the State House, not Carpenters' Hall. British flags are
 // the Union flag of 1707 (no St Patrick saltire). No Stars and Stripes (that flag is 1777). In July 1776
 // the State House yard has no national flag (we do not invent one). The 1776 wooden steeple — already
-// decaying, taken down in 1781 and rebuilt in 1828 — is shown as it stood that summer: a full brick
-// clock tower with a white wooden belfry, cupola and spire. Nothing here touches the save.
+// decaying, taken down in 1781 and rebuilt in 1828 — is shown as it stood that summer: a brick tower
+// with a white wooden belfry, cupola and spire, and no clock on the tower (the 1753 Stretch clock had
+// faces on the east and west ends of the main building; the steeple clocks belong to Strickland's
+// 1828 rebuild). The State House bell is not labelled "Liberty Bell" — that name is from the 1830s.
+// Nothing here touches the save.
 import * as THREE from 'three';
 import { vc, P, M, rng, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL } from './voyage.js';
 export { labelSprite, setRingState, RING_COL };
@@ -148,30 +151,33 @@ function meetinghouseGeo(rnd) {   // a New England meetinghouse: wooden, a squar
   for (const sx of [-1.5, 1.5]) g.push(P(BOX(0.55, 0.9, 0.06), '#e8e4da', sx, 2.2, 1.83), P(BOX(0.42, 0.76, 0.07), '#2a3440', sx, 2.2, 1.84));
   return M(g);
 }
-function tavernGeo(rnd) {   // Buckman Tavern: a long clapboard inn
-  const g = [P(BOX(6.4, 3.4, 3.2), '#c8b490', 0, 1.7, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)];
-  for (const p of roofGeo(6.4, 3.2, 1.5, '#4a3e38')) { p.translate(0, 3.4, 0); g.push(p); }
-  g.push(P(BOX(0.55, 1.3, 0.55), '#7a3a2a', -2.4, 4.7, 0), P(BOX(0.9, 1.8, 0.08), '#2a3a2a', 0, 0.9, 1.62));
-  for (const sx of [-2.0, 2.0]) g.push(P(BOX(0.5, 0.7, 0.06), '#e8e4da', sx, 2.1, 1.63), P(BOX(0.38, 0.58, 0.07), '#2a3440', sx, 2.1, 1.64));
+function tavernGeo(rnd) {   // Buckman Tavern: a long two-storey clapboard inn facing the Green, two end chimneys, a hanging sign (NPS Minute Man NHP; the building stood by 1713)
+  const g = [P(BOX(6.8, 3.6, 3.4), '#c8b490', 0, 1.8, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)];
+  for (const p of roofGeo(6.8, 3.4, 1.6, '#4a3e38')) { p.translate(0, 3.6, 0); g.push(p); }
+  g.push(P(BOX(0.55, 1.4, 0.55), '#7a3a2a', -2.8, 5.0, 0), P(BOX(0.55, 1.4, 0.55), '#7a3a2a', 2.8, 5.0, 0));
+  g.push(P(BOX(0.9, 1.9, 0.08), '#2a3a2a', 0, 0.95, 1.72));
+  g.push(P(BOX(1.2, 0.16, 0.7), '#d0ccc4', 0, 0.2, 2.05));
+  for (const sx of [-2.2, 2.2]) for (const fl of [1.15, 2.55]) g.push(P(BOX(0.55, 0.75, 0.06), '#e8e4da', sx, fl, 1.73), P(BOX(0.42, 0.62, 0.07), '#2a3440', sx, fl, 1.74));
+  g.push(P(CYL(0.04, 0.05, 1.1, 5), '#5a3d24', 2.2, 3.4, 1.9), P(BOX(0.85, 0.55, 0.06), '#6a3a2a', 2.2, 2.85, 2.15));   // hanging sign on the Green side (local +z; rotation Math.PI/2 → world +x)
   return M(g);
 }
-function independenceHallGeo(rnd) {   // Pennsylvania State House as it stood in 1776: long brick hall, a full brick clock tower, and the original wooden steeple (already decaying; taken down in 1781, rebuilt 1828 — we show the 1776 one, not Strickland's)
+function independenceHallGeo(rnd) {   // Pennsylvania State House as it stood in 1776: long brick hall, a brick tower, and the original wooden steeple (already decaying; taken down in 1781, rebuilt 1828 — we show the 1776 one, not Strickland's). No clock on the tower: Thomas Stretch's 1753 clock had faces on the east and west ends of the main building (NPS Independence NHP; matches the v3.4.2 1775 State House).
   const w = 16, d = 5.0, h = 5.0, brick = '#a5523a', wood = '#efe6d0', woodDark = '#e6d9b8';
   const g = [P(BOX(w, h, d), brick, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
   for (const p of roofGeo(w, d, 1.8, '#3a3e48')) { p.translate(0, h, 0); g.push(p); }
   g.push(P(BOX(w + 0.12, 0.2, d + 0.12), '#efe8d6', 0, h, 0));
   for (let i = -5; i <= 5; i++) if (i && Math.abs(i) > 1) g.push(P(BOX(0.55, 1.0, 0.06), '#e8e4da', i * 1.28, h * 0.62, d / 2 + 0.03), P(BOX(0.42, 0.86, 0.07), '#2a3440', i * 1.28, h * 0.62, d / 2 + 0.04));
   g.push(P(BOX(1.5, 2.5, 0.08), '#f2eee2', 0, 1.25, d / 2 + 0.02), P(BOX(1.25, 2.3, 0.09), '#2a3a2a', 0, 1.15, d / 2 + 0.03));
-  // full brick clock tower, from the ground, slightly proud of the south facade, rising well above the roof
+  // Stretch clock (1753): modest faces on the EAST and WEST ends of the main hall, not on the tower
+  for (const sx of [-1, 1]) {
+    g.push(P(CYL(0.55, 0.55, 0.08, 12), '#efe8d6', sx * (w / 2 + 0.05), 3.4, 0, 0, 0, Math.PI / 2));
+    g.push(P(BOX(0.04, 0.32, 0.05), '#2a2018', sx * (w / 2 + 0.08), 3.52, 0));
+    g.push(P(BOX(0.05, 0.05, 0.24), '#2a2018', sx * (w / 2 + 0.08), 3.4, 0.1));
+  }
+  // brick tower, from the ground, slightly proud of the south facade, rising well above the roof — no clock faces
   const tw = 3.5, td = 3.6, th = 11.2, tz = d / 2 - td / 2 + 0.15;
   g.push(P(BOX(tw, th, td), brick, 0, th / 2, tz, 0, 0, 0, 1, 1, 1, 0.04, rnd));
   g.push(P(BOX(tw + 0.15, 0.22, td + 0.15), '#efe8d6', 0, th, tz));
-  // clock faces (south facade and north)
-  for (const fz of [tz + td / 2 + 0.04, tz - td / 2 - 0.04]) {
-    g.push(P(CYL(0.7, 0.7, 0.08, 12), '#efe8d6', 0, 9.0, fz));
-    g.push(P(BOX(0.06, 0.45, 0.04), '#2a2018', 0, 9.15, fz + (fz > 0 ? 0.02 : -0.02)));
-    g.push(P(BOX(0.32, 0.06, 0.04), '#2a2018', 0.12, 9.0, fz + (fz > 0 ? 0.02 : -0.02)));
-  }
   // white wooden belfry (arched openings) — the 1776 wooden steeple, slightly weathered
   const by = th + 1.5;
   g.push(P(BOX(2.7, 3.0, 2.7), wood, 0, by, tz, 0, 0, 0, 1, 1, 1, 0.03, rnd));
@@ -254,9 +260,14 @@ function makeConcordWater() {
   mesh.userData.baseY = Float32Array.from(pos.filter((_, i) => i % 3 === 1));
   return mesh;
 }
-function redoubtGeo() {   // a low earth wall on Breed's Hill
-  const g = [];
-  for (const [x, z, w, d] of [[0, -3.2, 8, 1.2], [-4.2, 0, 1.2, 6], [4.2, 0, 1.2, 6]]) g.push(P(BOX(w, 1.1, d), '#6a5a3a', x, 0.45, z));
+function redoubtGeo() {   // Breed's Hill, 16–17 June 1775: a roughly square earthen redoubt (not the 1843 Bunker Hill Monument). A sloped berm and a shallow front ditch; the south side is open toward the British approach.
+  const g = [], earth = '#6a5a3a', earthL = '#7a6a48', ditch = '#4a4030';
+  // outer slope and inner crest on three sides (N, E, W); leave the south open
+  for (const [x, z, w, d, ry] of [[0, 3.1, 8.6, 2.0, 0], [-4.4, 0.2, 2.0, 6.6, 0], [4.4, 0.2, 2.0, 6.6, 0]]) {
+    g.push(P(BOX(w, 0.55, d), earth, x, 0.22, z, 0, ry, 0));
+    g.push(P(BOX(w * 0.82, 0.7, d * 0.7), earthL, x, 0.7, z + (d > 3 ? 0 : 0), 0, ry, 0));
+  }
+  g.push(P(BOX(9.2, 0.28, 1.6), ditch, 0, 0.05, -4.4));   // a shallow ditch on the south face (visual only)
   return M(g);
 }
 function stoneWallGeo(len = 4) {
@@ -334,7 +345,7 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
   { const { x: cx, z: cz } = STATIONS.lexington;
     add(elmGeo(rnd), cx - 8, cz + 3, 0, 0.85);
     building(meetinghouseGeo(rnd), cx + 8, cz + 6, Math.PI, 5.2, 3.6, 7.2);
-    building(tavernGeo(rnd), cx - 11, cz - 2, Math.PI / 2, 6.4, 3.2, 5.2);
+    building(tavernGeo(rnd), cx - 11, cz - 2, Math.PI / 2, 6.8, 3.4, 5.6);
     add(stoneWallGeo(8), cx + 2, cz + 8, 0.2); box(cx - 2, cx + 6, cz + 7.7, cz + 8.3);
     line(i => militiaGeo(['#c8b888', '#8a6a44', '#4a3a2a'][i % 3]), cx - 13, cz + 1, cx - 13, cz + 6, 5, [cx, cz]);   // west of the Green, keep the road at x=-6 clear
     line(i => soldierGeo('#b22222', '#e8d27a'), cx - 4, cz - 10, cx + 4, cz - 10, 6, [cx, cz]);

@@ -40,6 +40,59 @@ const YAWS = [0, 2.1, -1.3];
       const tail = await p.evaluate(() => ({ id: __world.joy.id, x: __world.joy.x, y: __world.joy.y })); assert(tail.id == null && tail.x === 0 && tail.y === 0, 'touch stick, camera yaw ' + yaw + ': letting go stops her (stick released)');
     }
   }
+  // v3.5.3: docked thumb stick, Use button, and 120 ms Use buffer (arcade skill)
+  {
+    const sid = LEVELS[0];
+    await t.enter(sid);
+    await p.evaluate(() => document.body.classList.add('touch'));
+    await sleep(200);
+    const start = await W();
+    const spot = await p.evaluate((x0, z0) => { for (let r = 0; r < 30; r += 2) for (let a = 0; a < 6.28; a += 0.5) { const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; let ok = __world.walkable(x, z); for (let b = 0; ok && b < 6.28; b += 0.4) for (const d of [1.5, 3, 4]) if (!__world.walkable(x + Math.cos(b) * d, z + Math.sin(b) * d)) { ok = false; break; } if (ok) return { x, z }; } return { x: x0, z: z0 }; }, start.x, start.z);
+    const docked = async (dx, dy) => {
+      await p.evaluate(() => { __world.closeCard(); document.body.classList.add('touch'); });
+      const r = await p.evaluate(() => { const j = document.getElementById('w-joy'); const b = j.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; });
+      assert(r.w >= 48 && r.h >= 48, 'docked joystick is at least 48 px (' + r.w + 'x' + r.h + ')');
+      await p.touchscreen.touchStart(r.x, r.y); await sleep(60); await p.touchscreen.touchMove(r.x + dx, r.y + dy); await sleep(650); await p.touchscreen.touchEnd(); await sleep(150);
+    };
+    const T = { up: await measure(() => docked(0, -42), 0, spot) };
+    assert(T.up.fwd > 1 && Math.abs(T.up.right) < 0.3 * T.up.fwd, 'docked joystick: forward walks away from the camera (fwd ' + f(T.up.fwd) + ')');
+
+    const rings = await p.evaluate(() => __world.rings().filter(q => q.zone !== 'cave' && __world.walkable(q.x, q.z) && !/^mg-/.test(q.id) && !/^(market|trial)$/.test(q.id) && !/^s\d-/.test(q.id)));
+    let ring = null;
+    for (const r of rings) {
+      await p.evaluate((x, z) => { __world.closeCard(); __world.teleport(x, z); }, r.x, r.z);
+      await sleep(120);
+      await p.evaluate(() => __world.use());
+      await sleep(120);
+      const opened = await p.evaluate(() => !!__world.card());
+      await t.closeCards();
+      if (opened) { ring = r; break; }
+    }
+    assert(ring, 'found a walkable ring that opens a world card to test Use');
+    await p.evaluate((x, z) => { __world.closeCard(); __world.teleport(x, z); document.body.classList.add('touch'); }, ring.x, ring.z);
+    await sleep(350);
+    const useBox = await p.evaluate(() => { const b = document.getElementById('w-use').getBoundingClientRect(); return { w: b.width, h: b.height, vis: getComputedStyle(document.getElementById('w-use')).display !== 'none' }; });
+    assert(useBox.vis && Math.min(useBox.w, useBox.h) >= 48, 'Use button is visible and at least 48 px');
+    await p.evaluate(() => document.getElementById('w-use').click()); await sleep(350);
+    assert(await p.evaluate(() => !!__world.card()), 'tapping Use opens the ring card');
+    await t.closeCards();
+
+    await p.evaluate((x, z) => { __world.closeCard(); __world.teleport(x, z - 2.2); }, ring.x, ring.z);
+    await sleep(250);
+    assert(!(await p.evaluate(() => __world.near)), 'buffer test starts outside the ring');
+    const buf = await p.evaluate((x, z) => {
+      const fired = __world.use();
+      const armed = __world.useBuf.armed;
+      const card0 = __world.card();
+      __world.teleport(x, z);   // step into the ring while the 120 ms buffer is still armed
+      return { fired, armed, card0 };
+    }, ring.x, ring.z);
+    assert(!buf.fired && !buf.card0, 'Use outside the ring does not fire immediately');
+    assert(buf.armed > 0 && buf.armed <= 0.16, 'Use is buffered for about 120 ms (armed ' + buf.armed + ')');
+    await sleep(150);
+    assert(await p.evaluate(() => !!__world.card()), 'Use buffer fires when she enters the ring within 120 ms');
+    await t.closeCards();
+  }
   assert(t.errs.length === 0, 'no page errors' + (t.errs.length ? ': ' + t.errs.slice(0, 3).join(' | ') : ''));
   await t.close(); console.log('INPUT TEST PASSED (' + VP + ')');
 })().catch(e => { console.error(e); process.exit(1); });

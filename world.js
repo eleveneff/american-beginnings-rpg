@@ -887,9 +887,9 @@ function ui() {
   const mb = document.createElement("button"); mb.id = "w-mode"; mb.className = "chip"; mb.title = "Switch between walking the 3D world and the classic screens"; mb.onclick = () => { mb.blur(); setMode(mode() === "walk" ? "classic" : "walk", true); };
   tb.insertBefore(back, document.getElementById("btn-inv")); tb.appendChild(mb);
   const h = document.createElement("div"); h.id = "w-hud"; h.hidden = true;
-  h.innerHTML = '<div id="w-obj" aria-live="polite"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span></div><div id="w-era"></div>' +
+  h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span></div><div id="w-era"></div>' +
     '<button id="w-prompt" hidden></button>' +
-    '<div id="w-joy" aria-hidden="true"><div id="w-knob"></div></div><button id="w-use" aria-label="Use">✋ Use</button>' +
+    '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-use" aria-label="Use">✋ Use</button>' +
     '<div id="w-tools"><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button></div>' +
     '<div id="w-keys">W forward · Z back · A left · S right (or arrows) to walk · drag to look · <b>E</b> to use</div>';
   document.body.appendChild(h);
@@ -900,18 +900,39 @@ function ui() {
   document.getElementById("w-use").onclick = e => { e.currentTarget.blur(); useRing(); };
   document.getElementById("w-help").onclick = e => { e.currentTarget.blur(); helpCard(); };
   document.getElementById("gfx-mode").onclick = e => { e.currentTarget.blur(); if (L.gfx) L.gfx.cycle(); };
+  const obj = document.getElementById("w-obj");
+  const toggleObj = () => { obj.classList.toggle("open"); obj.setAttribute("aria-expanded", obj.classList.contains("open") ? "true" : "false"); layoutHud(); };
+  obj.setAttribute("aria-expanded", "false");
+  obj.addEventListener("click", toggleObj);
+  obj.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleObj(); } });
   syncChips();
 }
 const BACK = { s1: "🏕️ Back to Beringia", s2: "🔥 Back to the Council Fire", s3: "⛵ Back to the Voyage", s4: "🗺️ Back to the Three Empires", s5: "🏛️ Back to Jamestown and Plymouth", s6: "🔔 Back to the Thirteen Colonies", s7: "⚔️ Back to the French and Indian War", s8: "🫖 Back to Boston", s9: "🔔 Back to 1776" }, WALKNAME = { s1: "🚶 Walk Beringia", s2: "🚶 Walk Native Nations", s3: "🚶 Walk the Voyage of 1492", s4: "🚶 Walk the Three Empires", s5: "🚶 Walk Jamestown and Plymouth", s6: "🚶 Walk the Thirteen Colonies", s7: "🚶 Walk the French and Indian War", s8: "🚶 Walk the Road to Revolution", s9: "🚶 Walk Independence Declared" };
 function helpCard() { if (L.sid === "s2") return helpCardS2(); if (L.sid === "s3") return helpCardS3(); if (L.sid === "s4") return helpCardS4(); if (L.sid === "s5") return helpCardS5(); if (L.sid === "s6") return helpCardS6(); if (L.sid === "s7") return helpCardS7(); if (L.sid === "s8") return helpCardS8(); if (L.sid === "s9") return helpCardS9(); card({ title: "❔ How to explore Beringia", body: "<p>You are <b>" + esc(heroName()) + "</b>, living in Beringia during the last Ice Age. Follow the worn path north, marker by marker.</p><ul><li><b>Walk:</b> <b>W</b> forward, <b>Z</b> back, <b>A</b> left, <b>S</b> right (the way the camera faces), or the arrow keys, or the joystick (touch).</li><li><b>Look around:</b> drag on the world.</li><li><b>Use a glowing ring:</b> stand in it and press <b>E</b>, <b>Enter</b> or <b>Space</b>, or tap the ✋ button.</li><li>Gold rings are new, blue rings are done, and pale-gold rings have 3 ⭐. Gray rings are still locked.</li><li>The 🗂️ chip at the top switches back to the classic screens any time. Your progress is the same in both.</li></ul>" }); W.seen.help = true; saveW(); }
 function heroName() { const p = ST() && ST().players && ST().players[L.sid]; return (p && p.name) || "Abigail"; }
-// v2.6 phone HUD: the objective and era sit just below the topbar, whatever height it wraps to (one owner per strip)
+// v3.5.3 HUD: top strip under the topbar, a centre column that never runs under Auto/Help, era wraps inside that column
 function layoutHud() {
   if (L.phase !== "active") return; const tb = document.getElementById("topbar"), ob = document.getElementById("w-obj"), er = document.getElementById("w-era"); if (!ob || !er) return;
-  const tbB = tb && tb.offsetParent !== null ? tb.getBoundingClientRect().bottom : 0, top = Math.max(8, tbB + 6);
-  if (ob._top !== top) { ob.style.top = top + "px"; ob._top = top; }
-  const tl = document.getElementById("w-tools"); if (tl) { const t2 = window.matchMedia("(max-width:600px)").matches ? "" : top + "px"; if (tl.style.top !== t2) tl.style.top = t2; }
-  const oB = ob.getBoundingClientRect().bottom, et = Math.round(oB + 5); if (er._top !== et) { er.style.top = et + "px"; er._top = et; }
+  const visible = el => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const safeL = Math.max(8, (window.visualViewport && visualViewport.offsetLeft) || 0);
+  const safeR = 8;
+  const tbB = visible(tb) ? tb.getBoundingClientRect().bottom : 0, top = Math.max(8, tbB + 6);
+  ob.style.top = top + "px"; ob._top = top;
+  const tl = document.getElementById("w-tools");
+  let rightLimit = window.innerWidth - safeR, leftLimit = safeL;
+  if (visible(tl)) {
+    tl.style.top = top + "px"; tl.style.bottom = "auto";
+    const tr = tl.getBoundingClientRect();
+    if (tr.width && tr.left > window.innerWidth * 0.45) rightLimit = Math.min(rightLimit, tr.left - 10);
+  }
+  const maxW = Math.max(160, rightLimit - leftLimit);
+  const mid = (leftLimit + rightLimit) / 2;
+  ob.style.maxWidth = maxW + "px"; ob.style.left = mid + "px"; ob.style.transform = "translateX(-50%)";
+  const oB = ob.getBoundingClientRect().bottom, et = Math.round(oB + 5);
+  er.style.top = et + "px"; er._top = et;
+  er.style.maxWidth = maxW + "px"; er.style.left = mid + "px"; er.style.transform = "translateX(-50%)";
+  const fd = document.getElementById("w-ford");
+  if (fd && !fd.hidden) { const eB = er.getBoundingClientRect().bottom; fd.style.top = Math.round(eB + 6) + "px"; fd.style.maxWidth = maxW + "px"; }
 }
 window.addEventListener("resize", () => setTimeout(layoutHud, 50));
 function syncChips() {
@@ -1285,19 +1306,26 @@ function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
-function clearHeld() { keys.clear(); joy.x = 0; joy.y = 0; }   // hoisted; only called from events / phase changes after init
+let useArmed = 0, nearHold = 0, lastNear = null;   // v3.5.3: 120 ms Use buffer + 140 ms coyote after leaving a ring
+function clearHeld() { keys.clear(); joy.x = 0; joy.y = 0; useArmed = 0; }   // hoisted; only called from events / phase changes after init
 const drag = { id: null, x: 0 };
 function wireTouch() {
   const j = document.getElementById("w-joy"), knob = document.getElementById("w-knob");
-  j.addEventListener("pointerdown", e => { L.touch = true; joy.id = e.pointerId; const r = j.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; j.setPointerCapture(e.pointerId); moveJoy(e); e.preventDefault(); });
-  const moveJoy = e => { if (e.pointerId !== joy.id) return; let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const R = 48, d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.hypot(dx, dy) / R; const k = m < 0.12 ? 0 : (m - 0.12) / 0.88 / (m || 1); joy.x = dx / R * k; joy.y = -dy / R * k; };
+  const joyR = () => { const r = j.getBoundingClientRect(); return Math.max(36, Math.min(56, r.width * 0.38)); };
+  const joyHalf = () => (j.getBoundingClientRect().width || 128) / 2;
+  j.addEventListener("pointerdown", e => { L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; const r = j.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; j.classList.add("held"); j.setPointerCapture(e.pointerId); moveJoy(e); e.preventDefault(); });
+  // v3.5.3: analog stick with a gentle snap to W/Z/A/S cardinals so a thumb can walk straight
+  const moveJoy = e => { if (e.pointerId !== joy.id) return; let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const R = joyR(), d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+    let ang = Math.atan2(dx, -dy); const snap = Math.PI / 2, nearest = Math.round(ang / snap) * snap; let err = ang - nearest; while (err > Math.PI) err -= Math.PI * 2; while (err < -Math.PI) err += Math.PI * 2;
+    if (Math.abs(err) < 18 * Math.PI / 180) { const mag = Math.hypot(dx, dy); dx = Math.sin(nearest) * mag; dy = -Math.cos(nearest) * mag; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`; j.classList.add("held"); const m = Math.hypot(dx, dy) / R; const k = m < 0.12 ? 0 : (m - 0.12) / 0.88 / (m || 1); joy.x = dx / R * k; joy.y = -dy / R * k; };
   j.addEventListener("pointermove", moveJoy);
-  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = "";
+  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; j.classList.remove("held");
     if (j.classList.contains("float")) { j.classList.remove("float"); j.style.left = j.style.top = j.style.bottom = ""; } };
   // v2.6.2 floating joystick: a thumb that lands anywhere in the lower-left of the screen gets the stick right under it
   const floatJoy = e => { if (e.pointerType !== "touch" || joy.id != null || L.phase !== "active" || L.cardOpen) return false;
     if (e.clientX > window.innerWidth * 0.42 || e.clientY < window.innerHeight * 0.4) return false;
-    L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; j.classList.add("float"); j.style.left = (e.clientX - 64) + "px"; j.style.top = (e.clientY - 64) + "px"; j.style.bottom = "auto";
+    L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; j.classList.add("float", "held"); const half = joyHalf(); j.style.left = (e.clientX - half) + "px"; j.style.top = (e.clientY - half) + "px"; j.style.bottom = "auto";
     joy.cx = e.clientX; joy.cy = e.clientY; knob.style.transform = ""; try { canvas.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); return true; };
   j.addEventListener("pointerup", end); j.addEventListener("pointercancel", end);
   canvas.addEventListener("pointerdown", e => { if (L.phase !== "active") return; if (floatJoy(e)) return; if (e.pointerType === "touch") L.touch = true; drag.id = e.pointerId; drag.x = e.clientX; canvas.setPointerCapture(e.pointerId); });
@@ -1305,13 +1333,28 @@ function wireTouch() {
   const dend = e => { end(e); if (e.pointerId === drag.id) drag.id = null; }; canvas.addEventListener("pointerup", dend); canvas.addEventListener("pointercancel", dend);
   window.addEventListener("touchstart", () => { if (!L.touch) { L.touch = true; document.body.classList.add("touch"); } }, { passive: true, once: true });
   if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) { L.touch = true; document.body.classList.add("touch"); }
+  // v3.5.3: block iOS double-tap zoom on the play canvas / HUD (buttons keep a single tap via touch-action: manipulation)
+  let lastTap = 0;
+  document.addEventListener("touchend", e => {
+    const now = Date.now();
+    if (now - lastTap < 350 && L.phase === "active" && !e.target.closest("button, input, textarea, a, .chip, .choice, .btn, .node")) e.preventDefault();
+    lastTap = now;
+  }, { passive: false });
 }
 
 // ---- rings ----
 let near = null;
 function activeRings() { const zr = L.zone === "cave" ? L.cave.rings : L.lvl.rings; return zr; }
 function findNear() { let best = null, bd = 1.6; for (const r of activeRings()) { const d = Math.hypot(L.pos.x - r.def.x, L.pos.z - r.def.z); if (d < bd) { bd = d; best = r; } } return best; }
-function useRing() { if (MGM && MGM.active()) return MGM.action(); if (L.phase !== "active" || L.cardOpen || L.frozen) return; const r = findNear(); if (r) r.def.act(); }
+function requestUse() {
+  if (MGM && MGM.active()) return MGM.action();
+  if (L.phase !== "active" || L.cardOpen || L.frozen) return false;
+  const r = findNear() || (nearHold > 0 ? lastNear : null);
+  if (r && r.def) { r.def.act(); useArmed = 0; return true; }
+  useArmed = 0.12;   // 120 ms input buffer (arcade skill: 80–150 ms)
+  return false;
+}
+function useRing() { return requestUse(); }
 function refreshRings() { const { setRingState } = L.mods.B; for (const r of L.lvl.rings.concat(L.cave.rings)) setRingState(r, r.def.state()); L.lvl.setGateOpen(hasCloak()); }
 // v2.3: the objective names the next unfinished marker along the trail at or ahead of her (projected onto the PATH
 // polyline), not the first unfinished one from camp. Gate first while she has no cloak; the cave door when nothing is left ahead.
@@ -1547,13 +1590,15 @@ function step(dt, raw) {
   if (L.zone === "out") L.lvl.update(raw, L.pos); else L.cave.update(raw);
   // prompt + objective arrow
   near = findNear();
+  if (near) { lastNear = near; nearHold = 0.14; } else if (nearHold > 0) nearHold = Math.max(0, nearHold - dt);
+  if (useArmed > 0) { const r = near || (nearHold > 0 ? lastNear : null); if (r && r.def && !L.cardOpen && !L.frozen) { r.def.act(); useArmed = 0; } else { useArmed = Math.max(0, useArmed - dt); } }
   const pr = document.getElementById("w-prompt");
   if (near && !L.cardOpen) { const lab = near.def.icon + " " + near.def.label(); if (pr.dataset.k !== lab) { pr.dataset.k = lab; pr.innerHTML = esc(lab) + ' <span class="w-key">' + (L.touch ? "tap ✋" : "press E") + "</span>"; } pr.hidden = false; } else if (!pr.hidden) { pr.hidden = true; pr.dataset.k = ""; }
   const tg = nextTarget(); L.target = tg;
   compassStep(tg, dt); trailStep(tg, dt);
   if (tg) {
-    const st = L.mods.B.STATIONS[tg.def.station]; const txt = tg.def.text ? tg.def.text : (tg.def.id === "gate" && !hasCloak()) ? "Get your Fur Cloak, then cross the glacier pass" : (() => { const lb = tg.def.label(); return "Marker " + st.n + " · " + (lb.startsWith(st.label) ? lb : st.label + ": " + lb); })();   // v2.6: no "St. Augustine, 1565: St. Augustine, 1565…" doubling
-    const el = document.getElementById("w-obj-t"); if (el.textContent !== txt) { el.textContent = txt; const ob = el.parentNode, era = document.getElementById("w-era"); if (era) era.style.top = (ob.offsetTop + ob.offsetHeight + 4) + "px"; }
+    const st = L.mods.B.STATIONS[tg.def.station]; const txt = tg.def.text ? tg.def.text : (tg.def.id === "gate" && !hasCloak()) ? "Get your Fur Cloak, then cross the glacier pass" : (() => { const lb = tg.def.label(); const head = (st.label || "").split(",")[0]; return "Marker " + st.n + " · " + (lb.startsWith(st.label) || (head && lb.startsWith(head)) ? lb : st.label + ": " + lb); })();   // v2.6 / v3.5.3: no "King Street, 1770: King Street, March 5, 1770" doubling
+    const el = document.getElementById("w-obj-t"); if (el && el.textContent !== txt) { el.textContent = txt; layoutHud(); }
   }
   L.saveT -= dt; if (L.saveT <= 0) { L.saveT = 2; saveWorldPos(); }
 }
@@ -1608,6 +1653,8 @@ window.__world = {
   freezeFx: t => freezeFx(t), clearTransients: () => clearTransients(),
   qc: (t = 10) => { freezeFx(t); clearTransients(); return true; },   // v2.6.2: one call before every QC shot
   polish: () => (L.built && L.lvl.polish ? { parts: L.lvl.polish.parts, exposure: L.lvl.polish.exposure, frozen: FX.frozen, labels: L.lvl.polish.labels.map(s => +s.material.opacity.toFixed(2)) } : null),
-  get joy() { const j = document.getElementById("w-joy"); return { id: joy.id, x: joy.x, y: joy.y, float: j.classList.contains("float"), left: j.style.left, top: j.style.top }; },
+  get joy() { const j = document.getElementById("w-joy"); return { id: joy.id, x: joy.x, y: joy.y, float: j.classList.contains("float"), held: j.classList.contains("held"), left: j.style.left, top: j.style.top }; },
+  get useBuf() { return { armed: useArmed, coyote: nearHold, near: !!(near && near.def), last: lastNear && lastNear.def && lastNear.def.id }; },
+  layoutHud: () => layoutHud(),
   bgStats, quiet: false
 };

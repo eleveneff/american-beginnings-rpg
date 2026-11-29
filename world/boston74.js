@@ -231,7 +231,9 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     building(towerHallGeo(6, 4, 4.2, rnd, { lion: true, tower: 2.6, spire: 2.2 }), cx + 2, cz + 9, Math.PI, 6, 6.2, 11);   // the Old State House (tower behind, lion and unicorn facing the street)
     building(brickHouseGeo(5.5, 3.6, 3.8, rnd, '#8a5a42'), cx - 8, cz + 2, Math.PI / 2, 5.5, 3.6, 5.8);   // the Custom House
     add(M([P(BOX(0.9, 2.0, 0.9), '#6a4a3a', 0, 1.0, 0), P(new THREE.ConeGeometry(0.75, 0.6, 4), '#3a3e48', 0, 2.3, 0, 0, Math.PI / 4, 0)]), cx - 5.6, cz + 4.6); box(cx - 6.1, cx - 5.1, cz + 4.1, cz + 5.1);   // the sentry box
-    line(() => REDCOAT(), cx - 6, cz + 1.0, cx - 6.4, cz + 6.4, 6, [cx + 6, cz + 3]);
+    // v3.5.3: Private White stands in front of the box (not inside it); the other regulars form up along the street, clear of the collider
+    figure(REDCOAT(), cx - 5.6, cz + 3.4, [cx + 6, cz + 3]);
+    line(() => REDCOAT(), cx - 6.0, cz + 0.5, cx - 6.15, cz + 2.7, 5, [cx + 6, cz + 3]);
     for (const [hx, hz, ry] of [[cx + 11, cz - 2, -Math.PI / 2], [cx + 11, cz - 9, -Math.PI / 2], [cx - 9, cz - 8, Math.PI / 2]]) building(brickHouseGeo(4, 3.4, 3.4, rnd, rnd() > 0.5 ? '#9a4a32' : '#b8a888'), hx, hz, ry, 4, 3.4, 5.4);
     add(M([P(BOX(1.4, 0.06, 1.0), '#f2f2f0', 0, 0.03, 0)]), cx - 1.5, cz + 3.6, 0.4, 1, false);   // a snow drift
     labels.push([STATIONS.kingstreet, '3 · King Street, March 5, 1770', 'the Old State House · the Boston Massacre']);

@@ -160,6 +160,19 @@ function nativeGeo(shirt = '#e8e0d0', legs = '#6a4a2e', blanket) {   // a man of
   return tagNpc(M(g), 'hunter', 'l7-ohio');
 }
 function canoeGeo() { return M([P(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#8a6a42', 0, 0.38, 0, Math.PI, 0, 0, 0.55, 0.3, 2.8)]); }
+function bermBankGeo(len, toe, crest, h, rnd) {   // a low earth bank: wide toe, narrow shorter crest, sloped faces and ends (not stacked boxes)
+  const hl = len / 2, hlC = len * 0.46, v = [
+    -hl, 0, -toe / 2,  hl, 0, -toe / 2,  hl, 0, toe / 2,  -hl, 0, toe / 2,
+    -hlC, h, -crest / 2,  hlC, h, -crest / 2,  hlC, h, crest / 2,  -hlC, h, crest / 2
+  ];
+  for (let i = 4; i < 8; i++) v[i * 3 + 1] = h * (0.9 + rnd() * 0.14);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  geo.setIndex([0, 1, 5, 0, 5, 4,  3, 7, 6, 3, 6, 2,  0, 4, 7, 0, 7, 3,  1, 2, 6, 1, 6, 5,  4, 5, 6, 4, 6, 7,  0, 3, 2, 0, 2, 1]);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function bateauGeo() { return M([P(BOX(1.3, 0.45, 4.2), '#6a4a2c', 0, 0.2, 0), P(BOX(1.1, 0.06, 3.8), '#4a3420', 0, 0.42, 0), P(new THREE.ConeGeometry(0.65, 0.9, 4), '#6a4a2c', 0, 0.2, 2.5, Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.45)]); }
 function steepleGeo(w, d, h, rnd, wall = '#c8c0b0', tower = 4.5, spire = 3.2) {
   const g = [P(BOX(w, h, d), wall, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd)];
@@ -285,19 +298,12 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (let a = 0; a < Math.PI * 2; a += 0.12) { if (Math.abs(((a - Math.PI * 1.5) + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.4) continue; circ(fx + Math.cos(a) * R, fz + Math.sin(a) * R, 0.26); }
     circ(fx, fz + 0.6, 1.5);
     // NPS Fort Necessity: a diamond-shaped earthwork around the circular palisade, with the south side open at the gate.
-    // v3.9: each face is a sloped bank (wide toe, narrow crest, a little height and plan irregularity) so the mounds no longer read as boxes.
+    // v3.9: each face is a single sloped bank (wide toe, narrow shorter crest, sloped ends) so the mounds no longer read as stacked boxes.
     { const berm = [], dirt = '#7a6a44', dirt2 = '#6e6240', br = rng(17540703);
       for (let i = 0; i < 4; i++) {
         const a = i * Math.PI / 2 + Math.PI / 4, shorten = (i === 2 || i === 3) ? 0.82 : 1, len = 8.6 * shorten;
         const bx = Math.cos(a) * 5.7, bz = Math.sin(a) * 5.7;
-        // three stacked lifts, each narrower than the one below, plus two short end ramps so the crest does not end square
-        berm.push(P(BOX(len, 0.2, 2.4), dirt, bx, 0.08, bz, 0, -a, 0, 1, 1, 1, 0.08, br));
-        berm.push(P(BOX(len * 0.96, 0.2, 1.55), dirt2, bx, 0.24, bz, 0, -a, 0, 1, 1, 1, 0.07, br));
-        berm.push(P(BOX(len * 0.9, 0.18, 0.85), dirt, bx, 0.4, bz, 0, -a, 0, 1, 1, 1, 0.08, br));
-        for (const end of [-1, 1]) {
-          const ex = bx + Math.cos(-a) * (len / 2) * end, ez = bz + Math.sin(-a) * (len / 2) * end;
-          berm.push(P(new THREE.ConeGeometry(1.15, 0.42, 6), dirt, ex, 0.2, ez, 0, 0, 0, 1, 1, 0.85, 0.1, br));
-        }
+        berm.push(P(bermBankGeo(len, 2.6, 0.7, 0.55, br), i % 2 ? dirt2 : dirt, bx, 0, bz, 0, -a, 0));
       }
       add(M(berm), fx, fz, 0, 1, false);
     }

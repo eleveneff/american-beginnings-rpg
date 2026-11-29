@@ -242,7 +242,7 @@ export function labelSprite(text, w = 6, sub) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); s.scale.set(w, w * c.height / 512, 1); s.userData.noMerge = true; return s;
 }
 let BEAM_TEX = null;
-function beamTex() { if (BEAM_TEX) return BEAM_TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); BEAM_TEX = new THREE.CanvasTexture(c); return BEAM_TEX; }
+function beamTex() { if (BEAM_TEX) return BEAM_TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); BEAM_TEX = new THREE.CanvasTexture(c); BEAM_TEX.colorSpace = THREE.NoColorSpace; return BEAM_TEX; }
 export const RING_COL = { new: '#ffc83a', done: '#5ab0ff', star: '#ffe680', locked: '#9aa0a6' };
 function makeRing(scene, def, y) {
   const g = new THREE.Group(); g.position.set(def.x, y, def.z); g.userData.noMerge = true; g.name = 'ring:' + def.id;
@@ -269,7 +269,7 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.name = 'sky'; sky.userData.noMerge = true; sky.renderOrder = -10; scene.add(sky); scene.userData.sky = sky;
     const gc = document.createElement('canvas'); gc.width = gc.height = 64; const x = gc.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,246,220,1)'); gr.addColorStop(0.25, 'rgba(255,238,204,0.6)'); gr.addColorStop(1, 'rgba(255,232,194,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), fog: false, depthWrite: false, transparent: true })); glow.scale.set(90, 90, 1); glow.position.set(170, 160, 120); glow.userData.noMerge = true; scene.add(glow); scene.userData.glow = glow; }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: (t => { t.colorSpace = THREE.SRGBColorSpace; return t; })(new THREE.CanvasTexture(gc)), fog: false, depthWrite: false, transparent: true })); glow.scale.set(90, 90, 1); glow.position.set(170, 160, 120); glow.userData.noMerge = true; scene.add(glow); scene.userData.glow = glow; }
   const hemi = new THREE.HemisphereLight('#eef4ff', '#7f9a8a', 1.15); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff0d6', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
   const lam = new THREE.MeshLambertMaterial({ vertexColors: true });

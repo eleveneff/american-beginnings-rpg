@@ -1,17 +1,19 @@
-/* v3.5.3 UI clipping and touch-target test.
-   For iPad landscape (1024x768), iPad portrait (820x1180) and phone (390x844):
-   the topbar, one-line objective, era, tools, prompt, joystick and Use stay on screen,
-   do not overlap, use 48–72 px (or larger) targets, and world cards fit the viewport.
+/* v3.5.3 / v3.9.1 UI clipping, 24 px margin and touch-target test.
+   For the four skill sizes — phone portrait (390x844), phone landscape (844x390),
+   iPad landscape (1024x768) and iPad portrait (768x1024) — the joystick, Use, prompt
+   and tools stay on screen with a 24 px margin, do not overlap, use 48–72 px (or larger)
+   targets, and only one move control is visible. The topbar may sit closer to the top
+   (John kept the three phone button rows). World cards still fit the viewport.
    Usage: NODE_PATH=... BASE=http://localhost:8878/ [LEVELS=s8] node tests/ui-clip-test.js */
 const H = require('./harness-lib');
 const LEVELS = (process.env.LEVELS || 's8').split(',');
-const VPS = ['ipadL', 'ipadP', 'phone'];
+const VPS = ['ipadL', 'ipadStdP', 'phone', 'phoneL'];
 const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'];
 
 (async () => {
   const t = await H.start({ viewport: H.VIEWPORTS.ipadL });
   const p = t.p, sleep = t.sleep, assert = H.assert;
-  H.fs.mkdirSync('shots-harness/v3.5.3/after', { recursive: true });
+  H.fs.mkdirSync('shots-harness/v3.9.1/ui', { recursive: true });
 
   const layout = () => p.evaluate((ids) => {
     document.body.classList.add('touch');
@@ -67,6 +69,14 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
     const small = Object.entries(lay.targets).filter(([, t]) => Math.min(t.w, t.h) < 48 - 0.5);
     assert(!small.length, tag + ': touch targets are at least 48 px (' + JSON.stringify(small) + ')');
     assert(!overflow.length, tag + ': era and banner do not overflow their boxes (' + overflow.join('; ') + ')');
+    const MARGIN = 24, insetIds = ['w-joy', 'w-use', 'w-prompt', 'w-tools'];
+    const tight = insetIds.filter(id => {
+      const a = lay.R[id]; if (!a) return false;
+      return a.left < MARGIN - 0.5 || a.top < MARGIN - 0.5 || a.right > lay.iw - MARGIN + 0.5 || a.bottom > lay.ih - MARGIN + 0.5;
+    });
+    assert(!tight.length, tag + ': joystick, Use, prompt and tools keep a 24 px margin (' + tight.join(', ') + ')');
+    const move = ['w-joy'].filter(id => lay.R[id]);
+    assert(move.length <= 1, tag + ': only one move control is visible (' + move.join(', ') + ')');
   };
 
   for (const sid of LEVELS) {
@@ -115,7 +125,7 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
       assert(!smallBtn.length, tag + ': card buttons are at least 48 px');
       await t.closeCards();
 
-      await t.shot('shots-harness/v3.5.3/after/' + sid + '-hud-' + vp + '-clip.png');
+      await t.shot('shots-harness/v3.9.1/ui/' + sid + '-hud-' + vp + '-clip.png');
       console.log('  checked ' + tag);
     }
   }

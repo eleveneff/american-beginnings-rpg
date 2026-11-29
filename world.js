@@ -918,8 +918,8 @@ function heroName() { const p = ST() && ST().players && ST().players[L.sid]; ret
 function layoutHud() {
   if (L.phase !== "active") return; const tb = document.getElementById("topbar"), ob = document.getElementById("w-obj"), er = document.getElementById("w-era"); if (!ob || !er) return;
   const visible = el => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const safeL = Math.max(8, (window.visualViewport && visualViewport.offsetLeft) || 0);
-  const safeR = 8;
+  const safeL = Math.max(24, (window.visualViewport && visualViewport.offsetLeft) || 0);
+  const safeR = 24;
   const tbB = visible(tb) ? tb.getBoundingClientRect().bottom : 0, top = Math.max(8, tbB + 6);
   ob.style.top = top + "px"; ob._top = top;
   const tl = document.getElementById("w-tools");
@@ -1094,7 +1094,7 @@ async function ensureBuilt(sid = L.sid) {
     let [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
     if (!L.mods) L.mods = { B, H, G };
     const rings = sid === "s9" ? ringDefsS9(B) : sid === "s8" ? ringDefsS8(B) : sid === "s7" ? ringDefsS7(B) : sid === "s6" ? ringDefsS6(B) : sid === "s5" ? ringDefsS5(B) : sid === "s4" ? ringDefsS4(B) : sid === "s3" ? ringDefsS3(B) : sid === "s2" ? ringDefsS2(B) : ringDefs(B);
-    try { MGM = MGM || await import("./world/minigames/index.js"); MGM.attach({ THREE, L, keys, joy, toast, esc, supportY, clearHeld, snapCam: () => placeCamera(0, true), returnClassic: backToClassicScreens }); rings.push(...MGM.ringDefs(sid)); } catch (e) { console.warn("mini-games off", e); }   // v2.9 mini-games (world/minigames)
+    try { MGM = MGM || await import("./world/minigames/index.js"); MGM.attach({ THREE, L, keys, joy, toast, esc, supportY, clearHeld, snapCam: () => placeCamera(0, true), returnClassic: backToClassicScreens, renderer }); rings.push(...MGM.ringDefs(sid)); } catch (e) { console.warn("mini-games off", e); }   // v2.9 mini-games (world/minigames)
     const aoHolder = new THREE.Group(); aoHolder.name = "contact-ao"; aoHolder.userData.noMerge = true;   // the AO helper adds its mesh here
     const mergeAO = MA.createMergeAO(THREE, aoHolder, { groundH: B.groundH });
     // v3.5.1: leave boats and canoes unmerged so they can pitch and roll on the shared wave function
@@ -1615,6 +1615,7 @@ function step(dt, raw) {
   }
   L.saveT -= dt; if (L.saveT <= 0) { L.saveT = 2; saveWorldPos(); }
 }
+function zeroWorldDraws() { const i = renderer.info.render; i.calls = 0; i.triangles = 0; i.points = 0; i.lines = 0; }
 function renderLevel() {
   // v2.4 QC: the 500 m sky dome sat past the 420 m far plane, so looking up showed clipped black/grey wedges; keep it centred on the camera, inside the far plane
   const sky = L.zone !== "cave" && L.lvl && L.lvl.sky; if (sky) { sky.position.copy(L.cam.position); sky.scale.setScalar(0.76); sky.frustumCulled = false; }
@@ -1633,11 +1634,15 @@ window.addEventListener("resize", resize); resize();
     if (L.phase === "active") {
       if (!L._refT || (L._refT -= t.raw) <= 0) { L._refT = 0.5; refreshRings(); }
       step(t.walk, t.fx);
-      if (L.gfx) L.gfx.frame(t.raw);
-      renderLevel(); fpsN++; fpsT += t.raw; if (fpsT >= 1) { L.fps.last = fpsN / fpsT; fpsN = 0; fpsT = 0; }
+      // v3.9.1: skip the 3D world while a mini-game intro/pause/win/lose card covers it (play and attract still draw the isolated arena)
+      const draw3d = !(MGM && MGM.active() && typeof MGM.needs3d === "function" && !MGM.needs3d());
+      if (draw3d) {
+        if (L.gfx) L.gfx.frame(t.raw);
+        renderLevel(); fpsN++; fpsT += t.raw; if (fpsT >= 1) { L.fps.last = fpsN / fpsT; fpsN = 0; fpsT = 0; }
+      } else { zeroWorldDraws(); }
     } else if (L.phase === "panel") {
-      Audio.tickDuck();
-      if (L.dirty) { renderLevel(); L.dirty = false; }   // frozen frame behind the panel
+      // v3.9.1: 0 world draw calls while a lesson, video or activity covers the view (the last walk frame stays on the canvas)
+      Audio.tickDuck(); zeroWorldDraws(); L.dirty = false;
     } else { Audio.tickDuck(); bgFrame(t.fx); }
   } catch (e) { console.error("[world] frame error", e); if (L.phase !== "off") fail("frame", e); }
 })();
@@ -1655,7 +1660,7 @@ window.__world = {
   teleport(x, z, zone) { if (!L.built) return false; L.zone = zone || (x > 2000 ? "cave" : "out"); L.pos.set(x, 0, z); L.wade = 0; moveHeroTo(x, z, L.zone); return true; },
   faceCam(a) { L.camYaw = a; L.yaw = a; L.dz.snap(a); L.th.reset(); if (L.built && L.hero) placeCamera(0, true); return true; },   // v2.8.2: a scripted view jump snaps the camera (no rate-limited pull-in from the old view)
   ford: () => ({ armed: F.armed, row: F.row, done: F.done, solved: L.built ? fordSolved() : false, rows: F.lay ? F.lay.rows.map(r => ({ right: r.right, key: r.ev.key, when: r.ev.when, name: fordName(r.ev), wrong: r.wrong && r.wrong.key })) : null, stones: L.built ? L.mods.B.STONES.map(s => ({ x: s.x, z: s.z, row: s.row, side: s.side })) : [], labels: F.vis ? F.vis.items.filter(i => i.sp.visible).length : 0, miss: F.miss.slice(), good: F.good && { row: F.good.row, x: F.good.x, z: F.good.z }, marks: F.vis ? F.vis.items.map(i => ({ row: i.s.row, side: i.s.side, key: i.key, label: i.sp.visible, glow: i.gl.visible })) : [], strip: (() => { const e = document.getElementById("w-ford"); return e && !e.hidden ? e.textContent : ""; })(), respawn: L.mods && L.mods.B && L.mods.B.FORD_RESPAWN, riverZ: L.mods && L.mods.B && L.mods.B.riverZ ? L.mods.B.riverZ(-5) : null }),
-  use: () => useRing(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(), exitLevel: (toClassic) => exitLevel(!!toClassic),
+  use: () => useRing(), resume: () => resume(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(), exitLevel: (toClassic) => exitLevel(!!toClassic),
   get level() { return L.sid; }, readS2: () => W.read.s2.slice(), at: () => JSON.parse(JSON.stringify(W.at)), seen: () => ({ ...W.seen }),
   sort: () => ({ active: SP.active, cur: SP.cur && SP.cur.t, key: SP.cur && SP.cur.key, left: SP.h ? SP.h.left() : null, mistakes: SP.h ? SP.h.mistakes() : null, hint: SP.hintBin, mats: L.lvl && L.lvl.mats ? L.lvl.mats.map(m => ({ bin: m.bin, x: m.x, z: m.z, bundles: m.bundles, glow: !!m.glowOn })) : [] }),
   stations: () => (L.mods && L.mods.B.STATIONS) || null, solid: (x, z) => solidAt(x, z), walkable: (x, z) => walkable(x, z),

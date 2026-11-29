@@ -12,6 +12,8 @@ const VIEWPORTS = {
   ipadL: { width: 1024, height: 768, deviceScaleFactor: 2, isMobile: true, hasTouch: true },     // standard iPad, landscape
   ipadP: { width: 820, height: 1180, deviceScaleFactor: 2, isMobile: true, hasTouch: true },     // standard iPad, portrait
   phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  phoneL: { width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true },   // v3.9.1: phone landscape
+  ipadStdP: { width: 768, height: 1024, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, // v3.9.1: 9.7" iPad portrait
 };
 const G = { gender: 'girl', name: 'Abigail' };
 const DONE = () => ({ attempts: 1, history: [{ pct: 96 }], bestPct: 96, completed: true, correctCount: 24, gearEarned: 4, topics: {}, missed: {} });

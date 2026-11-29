@@ -1,8 +1,9 @@
 /* v3.4.3 renderer budget test (standard base A-series iPad is the target device). On every level, at the start spot and 7 other spots (rings spread across the map),
    at the iPad landscape size, it reads the renderer's own counters (renderer.info) for the frame that was just drawn and gates:
-     draw calls <= 260 and triangles <= 220 000 (the iPad budget from the graphics plan), and no more than 120% of tests/budget-baseline.json (refreshed from live v3.8.0 before this stage; re-measured again after each later stage goes live)
+     draw calls <= 260 and triangles <= 220 000 (the iPad budget from the graphics plan), and no more than 120% of tests/budget-baseline.json (re-measured from live v3.9.0 at the start of v3.9.1; re-measure again after each later stage goes live)
      (draw calls, triangles, geometries, textures). A new stage that adds sky, water or landmarks must stay inside both.
-   fps is logged for information only: the test Chrome draws in software (SwiftShader), so only the relative numbers mean anything.
+   fps is logged for information only: the test Chrome draws in software (SwiftShader) at about 15–20 fps, so a ~50 fps fail gate would false-fail every run.
+     On a real iPad, Auto already steps pixel ratio, shadows, ink and motes toward 40–56 fps. Re-measure budget-baseline.json from the live build after each stage that ships.
    Usage: NODE_PATH=<puppeteer-core dir> BASE=http://localhost:8878/ [LEVELS=s1,s7] [UPDATE=1 to rewrite the baseline] node tests/budget-test.js */
 const H = require('./harness-lib');
 const LEVELS = (process.env.LEVELS || H.SIDS.join(',')).split(','), CALLS_MAX = 260, TRIS_MAX = 220000, GROW = 1.2;

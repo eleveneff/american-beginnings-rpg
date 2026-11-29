@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { makeClock, subSteps, wrapA, followAngle, makeDeadzoneYaw, makeTravelHeading, camRelative, Z } from "./world/kit.js";
 import { REG as MG_REG, LIVE as MG_LIVE } from "./world/minigames/index.js";
+import * as Audio from "./world/audio.js";
 
 const canvas = document.getElementById("world");
 const DEFAULT = { sky: "#f6d28a", sky2: "#7ec8f0", ground: "#8fc46a", ground2: "#3f8a4a", accent: "#e0b23a", snow: false, water: true };
@@ -858,10 +859,12 @@ let cardActs = [];
 function card(c) {
   const el = document.getElementById("w-card"); cardActs = c.btns || [];
   if (c.title && c.title.startsWith("❔ How to") && L.sid && (COMPASS_HELP_SID[L.sid] || COMPASS_HELP[COMPASS[L.sid]]) && !c.body.includes("w-ch")) c = { ...c, body: c.body.replace("</ul>", (COMPASS_HELP_SID[L.sid] || COMPASS_HELP[COMPASS[L.sid]]).replace("<li>", '<li class="w-ch">') + "</ul>") };
+  if (c.title && c.title.startsWith("❔ How to") && !String(c.body).includes("snd-help")) c = { ...c, body: Audio.helpHtml() + c.body };
   el.innerHTML = '<div class="w-card-in" role="dialog" aria-label="' + esc(c.title) + '"><h3>' + c.title + "</h3>" + c.body + cardBtns(cardActs.concat([{ t: c.close || "Keep exploring ▶", cls: "alt", f: closeCard }])) + "</div>";
   cardActs = cardActs.concat([{ f: closeCard }]);
   el.hidden = false; L.cardOpen = true; clearHeld();
   el.querySelectorAll("[data-wb]").forEach(b => b.onclick = () => { const a = cardActs[+b.dataset.wb]; if (a && a.f) a.f(); });
+  Audio.bindHelp(el);
   const first = el.querySelector("button"); if (first) first.focus({ preventScroll: true });
 }
 function closeCard() { const el = document.getElementById("w-card"); el.hidden = true; el.innerHTML = ""; L.cardOpen = false; clearHeld(); }   // v2.6: no walking off on return
@@ -890,7 +893,7 @@ function ui() {
   h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span></div><div id="w-era"></div>' +
     '<button id="w-prompt" hidden></button>' +
     '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-use" aria-label="Use">✋ Use</button>' +
-    '<div id="w-tools"><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button></div>' +
+    '<div id="w-tools"><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button><button id="w-mute" class="chip" title="Sound on/off">🔊 Sound</button></div>' +
     '<div id="w-keys">W forward · Z back · A left · S right (or arrows) to walk · drag to look · <b>E</b> to use</div>';
   document.body.appendChild(h);
   const c = document.createElement("div"); c.id = "w-card"; c.hidden = true; document.body.appendChild(c);
@@ -906,6 +909,7 @@ function ui() {
   obj.addEventListener("click", toggleObj);
   obj.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleObj(); } });
   syncChips();
+  Audio.init();
 }
 const BACK = { s1: "🏕️ Back to Beringia", s2: "🔥 Back to the Council Fire", s3: "⛵ Back to the Voyage", s4: "🗺️ Back to the Three Empires", s5: "🏛️ Back to Jamestown and Plymouth", s6: "🔔 Back to the Thirteen Colonies", s7: "⚔️ Back to the French and Indian War", s8: "🫖 Back to Boston", s9: "🔔 Back to 1776" }, WALKNAME = { s1: "🚶 Walk Beringia", s2: "🚶 Walk Native Nations", s3: "🚶 Walk the Voyage of 1492", s4: "🚶 Walk the Three Empires", s5: "🚶 Walk Jamestown and Plymouth", s6: "🚶 Walk the Thirteen Colonies", s7: "🚶 Walk the French and Indian War", s8: "🚶 Walk the Road to Revolution", s9: "🚶 Walk Independence Declared" };
 function helpCard() { if (L.sid === "s2") return helpCardS2(); if (L.sid === "s3") return helpCardS3(); if (L.sid === "s4") return helpCardS4(); if (L.sid === "s5") return helpCardS5(); if (L.sid === "s6") return helpCardS6(); if (L.sid === "s7") return helpCardS7(); if (L.sid === "s8") return helpCardS8(); if (L.sid === "s9") return helpCardS9(); card({ title: "❔ How to explore Beringia", body: "<p>You are <b>" + esc(heroName()) + "</b>, living in Beringia during the last Ice Age. Follow the worn path north, marker by marker.</p><ul><li><b>Walk:</b> <b>W</b> forward, <b>Z</b> back, <b>A</b> left, <b>S</b> right (the way the camera faces), or the arrow keys, or the joystick (touch).</li><li><b>Look around:</b> drag on the world.</li><li><b>Use a glowing ring:</b> stand in it and press <b>E</b>, <b>Enter</b> or <b>Space</b>, or tap the ✋ button.</li><li>Gold rings are new, blue rings are done, and pale-gold rings have 3 ⭐. Gray rings are still locked.</li><li>The 🗂️ chip at the top switches back to the classic screens any time. Your progress is the same in both.</li></ul>" }); W.seen.help = true; saveW(); }
@@ -1230,6 +1234,7 @@ function setPhase(p) {
   if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); bgBuiltFor = null; bgDirty = true; }
   if (p === "panel") L.dirty = true;
   if (was !== p) syncChips();
+  if (p === "active" && L.sid) Audio.startAmbience(L.sid); else if (p !== "active") Audio.stopAmbience();
 }
 function offerClassic(fps) { if (L.phase !== "active" || window.__world.quiet) return; card({ title: "🐢 The 3D world is running slowly", body: "<p>This device is drawing about " + Math.round(fps) + " frames a second. Would you like the classic screens instead? Your progress is the same in both.</p>", btns: [{ t: "🗂️ Switch to Classic", f: () => { closeCard(); setMode("classic"); } }], close: "Keep walking" }); }
 function fail(why, e) {
@@ -1583,6 +1588,10 @@ function step(dt, raw) {
   if (p.blocked && p.blocked.tag === "gate" && L.hintT <= 0) { L.hintT = 8; card(gateCard()); }
   // caribou tracks (season walk)
   if (L.zone === "out") for (const t of L.lvl.tracks) if (!W.season.tracks.includes(t.id) && Math.hypot(L.pos.x - t.x, L.pos.z - t.z) < 1.4) { W.season.tracks.push(t.id); saveW(); toast("🦌 Caribou tracks! (" + W.season.tracks.length + " of 3)" + (W.season.tracks.length >= 3 ? " You read the trail like a real hunter." : "")); refreshRings(); }
+  // v3.6 footsteps (by surface) and video-duck of ambience. One shot per stride, never per frame.
+  { const B = L.mods && L.mods.B, wading = inWater(L.pos.x, L.pos.z), onWood = !!(B && B.onStone && B.onStone(L.pos.x, L.pos.z));
+    const surface = wading ? "water" : (L.sid === "s1" ? "snow" : (onWood ? "wood" : "dirt"));
+    Audio.foot(surface, dt, L.vel > 0.8 && !L.cardOpen && !L.frozen); Audio.tickDuck(); }
   L.hero.root.position.copy(L.pos); L.hero.root.rotation.y = L.yaw; L.hero.animate(dt, L.vel);
   placeCamera(dt);
   // a ring right next to the camera would fill the screen: hide its light beam and icon until the camera moves off
@@ -1623,11 +1632,12 @@ window.addEventListener("resize", resize); resize();
       if (L.gfx) L.gfx.frame(t.raw);
       renderLevel(); fpsN++; fpsT += t.raw; if (fpsT >= 1) { L.fps.last = fpsN / fpsT; fpsN = 0; fpsT = 0; }
     } else if (L.phase === "panel") {
+      Audio.tickDuck();
       if (L.dirty) { renderLevel(); L.dirty = false; }   // frozen frame behind the panel
-    } else bgFrame(t.fx);
+    } else { Audio.tickDuck(); bgFrame(t.fx); }
   } catch (e) { console.error("[world] frame error", e); if (L.phase !== "off") fail("frame", e); }
 })();
-ui(); wireTouch();
+ui(); Audio.init(); wireTouch();
 setInterval(syncChips, 1000);
 
 // ---- debug / test hook ----
@@ -1641,7 +1651,7 @@ window.__world = {
   teleport(x, z, zone) { if (!L.built) return false; L.zone = zone || (x > 2000 ? "cave" : "out"); L.pos.set(x, 0, z); L.wade = 0; moveHeroTo(x, z, L.zone); return true; },
   faceCam(a) { L.camYaw = a; L.yaw = a; L.dz.snap(a); L.th.reset(); if (L.built && L.hero) placeCamera(0, true); return true; },   // v2.8.2: a scripted view jump snaps the camera (no rate-limited pull-in from the old view)
   ford: () => ({ armed: F.armed, row: F.row, done: F.done, solved: L.built ? fordSolved() : false, rows: F.lay ? F.lay.rows.map(r => ({ right: r.right, key: r.ev.key, when: r.ev.when, name: fordName(r.ev), wrong: r.wrong && r.wrong.key })) : null, stones: L.built ? L.mods.B.STONES.map(s => ({ x: s.x, z: s.z, row: s.row, side: s.side })) : [], labels: F.vis ? F.vis.items.filter(i => i.sp.visible).length : 0, miss: F.miss.slice(), good: F.good && { row: F.good.row, x: F.good.x, z: F.good.z }, marks: F.vis ? F.vis.items.map(i => ({ row: i.s.row, side: i.s.side, key: i.key, label: i.sp.visible, glow: i.gl.visible })) : [], strip: (() => { const e = document.getElementById("w-ford"); return e && !e.hidden ? e.textContent : ""; })(), respawn: L.mods && L.mods.B && L.mods.B.FORD_RESPAWN, riverZ: L.mods && L.mods.B && L.mods.B.riverZ ? L.mods.B.riverZ(-5) : null }),
-  use: () => useRing(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(),
+  use: () => useRing(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(), exitLevel: (toClassic) => exitLevel(!!toClassic),
   get level() { return L.sid; }, readS2: () => W.read.s2.slice(), at: () => JSON.parse(JSON.stringify(W.at)), seen: () => ({ ...W.seen }),
   sort: () => ({ active: SP.active, cur: SP.cur && SP.cur.t, key: SP.cur && SP.cur.key, left: SP.h ? SP.h.left() : null, mistakes: SP.h ? SP.h.mistakes() : null, hint: SP.hintBin, mats: L.lvl && L.lvl.mats ? L.lvl.mats.map(m => ({ bin: m.bin, x: m.x, z: m.z, bundles: m.bundles, glow: !!m.glowOn })) : [] }),
   stations: () => (L.mods && L.mods.B.STATIONS) || null, solid: (x, z) => solidAt(x, z), walkable: (x, z) => walkable(x, z),

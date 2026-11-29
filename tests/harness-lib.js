@@ -25,7 +25,7 @@ async function start({ viewport = VIEWPORTS.desk, seed = saveAll() } = {}) {
   const url = () => BASE + (BASE.includes('?') ? '&' : '?') + 'cb=' + Date.now();
   const t = { b, p, errs, sleep, assert };
   t.load = async () => { await p.goto(url(), { waitUntil: 'domcontentloaded' }); await sleep(1200); await p.evaluate(() => { if (window.__world) __world.quiet = true; }); };
-  t.fresh = async () => { await t.load(); await p.evaluate((k, wk, s, w) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem(wk, JSON.stringify(w)); }, KEY, WKEY, seed, { ver: 1, mode: 'walk', seen: SEEN, read: {} }); await t.load(); };
+  t.fresh = async () => { await t.load(); await p.evaluate((k, wk, s, w) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem(wk, JSON.stringify(w)); localStorage.setItem('americanBeginningsRPG_sound', JSON.stringify({ asked: true, on: false, vol: 0.8 })); }, KEY, WKEY, seed, { ver: 1, mode: 'walk', seen: SEEN, read: {} }); await t.load(); };
   t.setViewport = async v => { await p.setViewport(v); await sleep(1000); };
   t.closeCards = () => p.evaluate(() => __world.closeCard());
   t.enter = async sid => { await t.fresh(); await p.evaluate(s => document.querySelector('.node[data-sid="' + s + '"]').click(), sid);

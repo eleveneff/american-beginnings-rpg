@@ -62,3 +62,10 @@ body:not(.walking) #mg-ui{display:none}
   #mg-msg{font-size:1.5rem}
   #mg-prompt{bottom:4.2rem;font-size:.8rem}
 }
+
+/* v3.6 silent attract / demo overlay */
+#mg-attract{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:.4rem;pointer-events:auto}
+#mg-attract[hidden]{display:none}
+#mg-attract span{background:rgba(16,24,42,.82);color:#fff;border:2px solid #3ee0b0;border-radius:999px;padding:.2rem .7rem;font-weight:bold;letter-spacing:.04em}
+#mg-attract-go{min-width:160px;min-height:56px;border-radius:28px;border:3px solid #000;background:radial-gradient(circle at 40% 30%,#fff6c8,#e0b23a);font:inherit;font-weight:bold;font-size:1.15rem;box-shadow:0 4px 0 #000;cursor:pointer;touch-action:manipulation}
+#mg-attract-go:active{transform:translateY(3px);box-shadow:0 1px 0 #000}

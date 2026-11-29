@@ -38,3 +38,22 @@ Mixed at about -16 LUFS; ambience sits about 17 dB lower. There is no music.
 **Other ambience:** the soft breeze under Jamestown, Founders of Virginia, New England, Clovis, Beringia, and early maize was
 synthesized with ffmpeg (filtered pink noise). The Mayflower (open sea and storm), Virginia, and Founders of Virginia (two shots) clips also keep
 their own natural background sound, slowed with the picture where it is slowed, and checked to contain no voices or music.
+
+
+---
+
+## v3.6.0 in-game sound (world/audio.js)
+
+Ambience, footsteps, UI clicks, correct/wrong stings and mini-game effects in the walkable
+world are **synthesized in the browser** with the Web Audio API. No third-party audio
+files are bundled for this stage, so the download stays small and iPad-friendly.
+
+There is no music. Lesson-video narration and video ambience are unchanged and are still
+credited in the tables above. A first-run prompt asks whether sound should be on; the
+choice and volume are stored in `localStorage` key `americanBeginningsRPG_sound`, not in
+the progress save. A mute toggle lives in the HUD, the top bar, and each mini-game.
+
+Sources for the sound *design* (not copied recordings): the Kenney Impact and Interface
+sound packs (CC0, https://kenney.nl/assets/category:Audio) and the arcade-sports-and-racing
+mini-game-builder skill's feel notes (a sound for every key action; do not retrigger a
+one-shot every frame).

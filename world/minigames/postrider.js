@@ -2,6 +2,7 @@
 // History: in 1753 Benjamin Franklin and William Hunter became joint deputy postmasters general for the colonies.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
+import { chaseCam } from './feel.js';
 
 export default {
   title: 'Ride the Post Road', icon: '✉️', era: 'The Thirteen Colonies · 1753', act: 'Jump the stump',
@@ -58,14 +59,18 @@ export default {
     R.add(mile, { x: 4.2, z: 22, y: 0, kind: 'deco' });
     const st = () => ctx.status('✉️ ' + got + '/' + NEED + ' · ❤️ ' + Math.max(0, LIVES - bumps) + ' · 🏁 ' + Math.min(100, Math.round(R.t / LEN * 100)) + '%');
     ctx.cam(0, 3.6, -6.6, 0, 1.2, 9, true);
-    let gal = 0;
+    let gal = 0, hoofed = false;
     return {
       start() { st(); ctx.actLabel('Jump the stump'); ctx.prompt('Steer with A/S toward the letters. Press E to jump a stump or rut.', 3.0); ctx.msg('Ride for Philadelphia!', 'info', 1.4); },
       bot: lose => R.bot(lose),
       action() { if (!ended && R.jump()) { kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
       update(dt, inp) {
         if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
+        const top = easy ? 9 : 10.5;
+        chaseCam(ctx, { x: R.px, y: 0, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12 });
+        if (R.speed / top > 0.7 && ctx.rnd() < dt * 6) kit.puff(new THREE.Vector3(R.px, 0.08, -0.8), '#c8b080', 2, { spread: 0.35, up: 0.4, life: 0.4, size: 0.25 });
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
+        { const hit = Math.sin(gal) > 0.92; if (hit && !hoofed) ctx.sfx('hoof'); hoofed = hit; }
         if (bumps >= LIVES + 0) { ended = true; return ctx.lose('Too many bumps! The mail bags need a gentler ride. You had ' + got + ' letters.'); }
         if (R.t >= LEN) { ended = true; return got >= NEED ? ctx.win('You delivered ' + got + ' letters to town!') : ctx.lose('You reached town with ' + got + ' letters. You need ' + NEED + '.'); }
       },

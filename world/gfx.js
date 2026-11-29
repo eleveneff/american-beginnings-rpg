@@ -48,14 +48,22 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);
     st.slowFor = 0; st.skip = 1;
     renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+    setEffects();
     inkT = 0;
     const b = document.getElementById('gfx-mode'); if (b) b.textContent = '✨ ' + ({ auto: 'Auto', high: 'High', low: 'Low' })[st.mode];
     if (onApply) onApply(st);
+  }
+  function setEffects() {
+    // v3.9.1: Auto also steps post effects (motes off at deg 1+) and can hide the cloud card at deg 3. Gameplay is unchanged.
+    const motes = st.mode !== 'low' && !(st.deg >= 1);
+    const clouds = !(st.deg >= 3);   // one merged card; only drop it at the last Auto step
+    scene.traverse(o => { if (o.name === 'gfx-motes') o.visible = motes; if (o.name === 'clouds') o.visible = clouds; });
   }
   function reDeg() {
     if (st.deg >= 1) { renderer.shadowMap.type = THREE.PCFShadowMap; setShadowSize(1024); }
     if (st.deg >= 2) setShadows(false);
     if (st.deg >= 3) inkPass();
+    setEffects();
   }
   let inkT = 0; const inkOn = () => st.mode !== 'low' && !(st.deg >= 3);
   function inkPass() { if (!toon || !chars) return; for (const c of chars()) { if (!c) continue; if (inkOn()) toon.decorate(c, { width: 0.012, rimMin: 0.18 }); toon.setVisible(c, inkOn()); } }

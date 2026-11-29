@@ -181,7 +181,7 @@ function iconTex(txt) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (ICONS[txt] = t);
 }
 let BEAM_TEX = null;
-function beamTex() { if (BEAM_TEX) return BEAM_TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); BEAM_TEX = new THREE.CanvasTexture(c); return BEAM_TEX; }
+function beamTex() { if (BEAM_TEX) return BEAM_TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); BEAM_TEX = new THREE.CanvasTexture(c); BEAM_TEX.colorSpace = THREE.NoColorSpace; return BEAM_TEX; }
 export const RING_COL = { new: '#ffc83a', done: '#5ab0ff', star: '#ffe680', locked: '#9aa0a6' };
 function makeRing(scene, def, y) {
   const g = new THREE.Group(); g.position.set(def.x, y, def.z); g.userData.noMerge = true; g.name = 'ring:' + def.id;
@@ -209,7 +209,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.name = 'sky'; sky.userData.noMerge = true; sky.renderOrder = -10; scene.add(sky); scene.userData.sky = sky;
     const gc = document.createElement('canvas'); gc.width = gc.height = 64; const x = gc.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,244,214,1)'); gr.addColorStop(0.25, 'rgba(255,236,200,0.6)'); gr.addColorStop(1, 'rgba(255,230,190,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), fog: false, depthWrite: false, transparent: true })); glow.scale.set(90, 90, 1); glow.position.set(170, 150, 120); glow.userData.noMerge = true; scene.add(glow); scene.userData.glow = glow; }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: (t => { t.colorSpace = THREE.SRGBColorSpace; return t; })(new THREE.CanvasTexture(gc)), fog: false, depthWrite: false, transparent: true })); glow.scale.set(90, 90, 1); glow.position.set(170, 150, 120); glow.userData.noMerge = true; scene.add(glow); scene.userData.glow = glow; }
   const hemi = new THREE.HemisphereLight('#e4eefc', '#9a8f74', 1.1); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe9d0', 2.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
   const lam = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -282,7 +282,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     circ(-11.2, 126, 0.3); circ(1.2, 126, 0.3); }
   // wind-snow curtain shown while the pass is closed (this is what the invisible barrier looks like)
   const windTexC = document.createElement('canvas'); windTexC.width = 128; windTexC.height = 64; { const x = windTexC.getContext('2d'); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`; x.fillRect(Math.random() * 128, Math.random() * 64, 6 + Math.random() * 18, 1 + Math.random() * 1.5); } }
-  const windTex = new THREE.CanvasTexture(windTexC); windTex.wrapS = windTex.wrapT = THREE.RepeatWrapping; windTex.repeat.set(2, 1);
+  const windTex = new THREE.CanvasTexture(windTexC); windTex.colorSpace = THREE.SRGBColorSpace; windTex.wrapS = windTex.wrapT = THREE.RepeatWrapping; windTex.repeat.set(2, 1);
   const wind = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.6), new THREE.MeshBasicMaterial({ map: windTex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, color: '#eef6ff' }));
   wind.position.set(-5, groundH(-5, 126) + 1.8, 126.15); wind.userData.noMerge = true; scene.add(wind);
   const gateWall = box(-12, 2, 125.7, 126.5, 'out', 'gate');
@@ -382,7 +382,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     const floor = new THREE.Mesh(geo, fm); floor.receiveShadow = true; floor.userData.noMerge = true; floor.name = 'corridor-floor'; floor.renderOrder = -1; scene.add(floor);
     // meltwater runnel (about 60 cm wide, a few cm deep) along the east side of the corridor
     const mc = document.createElement('canvas'); mc.width = 32; mc.height = 128; { const y = mc.getContext('2d'); y.fillStyle = '#ffffff'; y.fillRect(0, 0, 32, 128); for (let i = 0; i < 40; i++) { y.fillStyle = `rgba(150,190,220,${0.3 + gr() * 0.5})`; y.fillRect(gr() * 32, gr() * 128, 2 + gr() * 6, 6 + gr() * 18); } }
-    const mt = new THREE.CanvasTexture(mc); mt.wrapS = mt.wrapT = THREE.RepeatWrapping; mt.repeat.set(1, 18);
+    const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace; mt.wrapS = mt.wrapT = THREE.RepeatWrapping; mt.repeat.set(1, 18);
     const pts = []; for (let z = 188; z >= 121; z -= 0.8) pts.push(z);
     const pos = [], uv = [], idx = [];
     pts.forEach((z, i) => { const mx = 0.9 + 0.35 * Math.sin(z * 0.13), w = 0.32 * smooth(121, 126, z) + 0.08 * Math.sin(z * 0.5); for (const sd of [-1, 1]) { pos.push(mx + sd * w, groundH(mx + sd * w, z) + 0.05, z); uv.push(sd < 0 ? 0 : 1, i / (pts.length - 1)); } if (i) { const q = (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } });
@@ -436,7 +436,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
   // caribou tracks (season walk, exploratory): hoof-print decals
   const TRACKS = [{ id: 't1', x: 8, z: 64 }, { id: 't2', x: 21, z: 66 }, { id: 't3', x: 11, z: 50 }];
   { const tc = document.createElement('canvas'); tc.width = tc.height = 64; const x = tc.getContext('2d'); x.fillStyle = 'rgba(60,40,24,0.85)'; for (const [px, py] of [[20, 14], [30, 14], [36, 40], [46, 40], [16, 50], [26, 50]]) { x.beginPath(); x.ellipse(px, py, 4, 6, 0, 0, Math.PI * 2); x.fill(); }
-    const tmat = mergeAO.decal(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc), transparent: true, depthWrite: false }), -2, -4);
+    const tmat = mergeAO.decal(new THREE.MeshBasicMaterial({ map: (t => { t.colorSpace = THREE.SRGBColorSpace; return t; })(new THREE.CanvasTexture(tc)), transparent: true, depthWrite: false }), -2, -4);
     for (const t of TRACKS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), tmat); m.rotation.x = -Math.PI / 2; m.rotation.z = rnd() * 6; m.position.set(t.x, groundH(t.x, t.z) + 0.04, t.z); m.userData.noMerge = true; scene.add(m); t.mesh = m; } }
 
   // flames (additive, flicker) at both fires

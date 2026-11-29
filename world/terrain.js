@@ -161,7 +161,7 @@ function waterMaterial(kind, lvl) {
     uHemiI: { value: hemi ? Math.min(0.85, hemi.intensity * 0.7) : 0.7 }
   }]);
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: true, toneMapped: true });
-  const dummy = new THREE.Texture(); dummy.generateMipmaps = false; dummy.minFilter = THREE.NearestFilter; dummy.magFilter = THREE.NearestFilter;
+  const dummy = new THREE.Texture(); dummy.colorSpace = THREE.NoColorSpace; dummy.generateMipmaps = false; dummy.minFilter = THREE.NearestFilter; dummy.magFilter = THREE.NearestFilter;
   dummy.offset = new THREE.Vector2(); dummy.repeat = new THREE.Vector2(1, 1);
   mat.map = dummy;   // Beringia still writes melt.material.map.offset; the shader does not sample this
   mat.userData.kind = kind; mat.userData.waveAmp = W.amp;

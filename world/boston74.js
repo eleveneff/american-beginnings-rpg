@@ -250,9 +250,9 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   // ===== 1 · The Liberty Tree, 1765: the great elm at Hanover Square, broadsides nailed to the trunk, houses around
   { const { x: cx, z: cz } = STATIONS.libertytree, tx = cx - 4.5, tz = cz + 2;
-    add(elmGeo(rnd), tx, tz, 0, 1.15); circ(tx, tz, 1.15); occC(tx, tz, 3.6, gy(tx, tz) + 10, gy(tx, tz) + 4);
-    poster('LIBERTY,', ['PROPERTY,', 'and', 'NO STAMPS.'], tx + 1.05, tz, Math.PI / 2, 1.8);
-    poster('STAMP', ['ACT', 'REPEALED', '1766'], tx - 1.05, tz + 0.2, -Math.PI / 2, 1.6);
+    add(elmGeo(rnd), tx, tz); circ(tx, tz, 1.0); occC(tx, tz, 3.2, gy(tx, tz) + 9, gy(tx, tz) + 4);
+    poster('LIBERTY,', ['PROPERTY,', 'and', 'NO STAMPS.'], tx + 0.92, tz, Math.PI / 2, 1.8);
+    poster('STAMP', ['ACT', 'REPEALED', '1766'], tx - 0.92, tz, -Math.PI / 2, 2.2);
     add(M([P(CYL(0.08, 0.1, 6, 6), '#6b4f36', 0, 3, 0), P(BOX(0.5, 0.3, 0.06), '#e8d9a8', 0.3, 5.7, 0)]), tx + 2.6, tz - 2.6);   // a flagstaff on the tree (the Sons raised a flag here when they met)
     for (const [hx, hz, ry, wall] of [[cx + 9, cz + 1, -Math.PI / 2, '#9a4a32'], [cx + 9, cz - 6, -Math.PI / 2, '#b8a888'], [cx - 13, cz + 6, Math.PI / 2, '#8a8478'], [cx + 3, cz + 10, Math.PI, '#9a4a32']]) building(brickHouseGeo(4, 3.4, 3.4, rnd, wall), hx, hz, ry, 4, 3.4, 5.4);
     line(TOWN, cx - 1, cz + 4, cx + 2, cz + 5.5, 3, [tx, tz]);

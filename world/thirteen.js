@@ -108,10 +108,10 @@ function capitolGeo(rnd) {   // Williamsburg's first Capitol (finished about 170
 function rowHouseGeo(w, d, h, rnd, wall = '#a8553a', roof = '#5a4a44') {   // a Philadelphia Georgian row house: sash windows, a pent eave over the first floor, a stone stoop
   const g = [P(BOX(w, h, d), wall, 0, h / 2, 0, 0, 0, 0, 1, 1, 1, 0.05, rnd)];
   for (const p of roofGeo(w, d, 1.5, roof)) { p.translate(0, h, 0); g.push(p); }
-  g.push(P(BOX(w + 0.2, 0.1, 0.7), '#d8c8a8', 0, h * 0.52, d / 2 + 0.25, 0.35, 0, 0));
+  g.push(P(BOX(w + 0.15, 0.08, 0.28), '#d8c8a8', 0, h * 0.52, d / 2 + 0.12));   // a shallow pent; a deep tilted eave hid Abigail from the south-row rings
   for (const fl of [0.3, 0.72]) for (let i = -1; i <= 1; i++) if (!(fl === 0.3 && i === 0)) g.push(P(BOX(0.55, 0.8, 0.06), '#f0ece0', i * w * 0.3, h * fl, d / 2 + 0.03), P(BOX(0.42, 0.66, 0.07), '#2a3440', i * w * 0.3, h * fl, d / 2 + 0.04));
   g.push(P(BOX(0.8, 1.5, 0.08), '#3a5a4a', 0, 0.75, d / 2 + 0.05), P(BOX(1.1, 0.12, 0.3), '#e8e2d0', 0, 1.6, d / 2 + 0.12));
-  g.push(P(BOX(1.2, 0.16, 0.7), '#d0ccc4', 0, 0.18, d / 2 + 0.45), P(BOX(1.0, 0.14, 0.5), '#d0ccc4', 0, 0.32, d / 2 + 0.32));
+  g.push(P(BOX(1.0, 0.1, 0.35), '#d0ccc4', 0, 0.06, d / 2 + 0.16));
   for (const sx of [-1, 1]) g.push(P(BOX(0.6, 1.4, 0.8), '#8a4a34', sx * (w / 2 - 0.3), h + 0.9, 0));
   return M(g);
 }

@@ -41,7 +41,7 @@ export default {
     const bag = new THREE.Mesh(new THREE.ConeGeometry(NR * 0.72, 0.9, 12, 1, true), kit.mat({ color: '#d8cfa8', transparent: true, opacity: 0.75, side: THREE.DoubleSide })); bag.rotation.x = Math.PI; bag.position.y = -0.45; net.add(bag);
     const glow = new THREE.Mesh(new THREE.RingGeometry(NR - 0.12, NR, 24), kit.basic({ color: '#3ee0b0', transparent: true, opacity: 0.7, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05; net.add(glow);
     const fishGeo = () => kit.mesh([P(SPH(0.22, 8, 6), '#c0504a', 0, 0, 0, 0, 0, 0, 0.7, 0.8, 2.2), P(SPH(0.2, 8, 6), '#9aa0a8', 0, 0.06, 0, 0, 0, 0, 0.68, 0.6, 2.1), P(CONE(0.2, 0.32, 4), '#7a3a34', 0, 0, -0.6, -Math.PI / 2, 0, 0, 0.3, 1, 1), P(BOX(0.04, 0.04, 0.04), '#111', 0.11, 0.08, 0.36)]);
-    let nx = 0, caught = 0, missed = 0, t = 0, sT = 1.2, ended = false, scoop = 0, pend = null; const fish = [];
+    let nx = 0, caught = 0, missed = 0, t = 0, sT = 1.2, ended = false, scoop = 0, pend = null, pendingScoop = false; const fish = [];
     const NY = bed + 1.6;
     const st = () => ctx.status('🐟 ' + caught + '/' + NEED + ' · ⏱ ' + Math.max(0, Math.ceil(TIME - t)));
     ctx.placeHero(0.4, bed + 2.07, 1.0, 0);
@@ -50,11 +50,14 @@ export default {
       start() { st(); ctx.actLabel('Scoop the salmon'); ctx.prompt('Steer with A/S under the splash, then press E to scoop the leaping salmon.', 3.2); ctx.msg('Watch for leaping salmon!', 'info', 1.5); },
       bot(lose) { if (lose) return {}; const f = fish.filter(f => !f.done).sort((a, b) => a.t0 - b.t0)[0]; if (!f) return {}; const dx = f.x - nx; const up = f.k > 0 && f.k < 1;
         return { x: Math.abs(dx) < 0.15 ? 0 : (dx > 0 ? -1 : 1), press: up && Math.abs(dx) < NR * 0.6 && f.k > 0.25 && f.k < 0.75 && scoop <= 0 }; },
-      action() { if (ended || scoop > 0) return; scoop = 0.45;
-        let got = null; for (const f of fish) if (!f.done && f.k > 0.12 && f.k < 0.9 && Math.abs(f.x - nx) < NR) { got = f; break; }
-        if (got) { got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Salmon!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); st();
+      action() { if (ended || scoop > 0) return;
+        const inWin = (f, lo, hi, rad) => !f.done && f.k > lo && f.k < hi && Math.abs(f.x - nx) < rad;
+        let got = fish.find(f => inWin(f, 0.12, 0.9, NR));
+        if (!got) got = fish.find(f => inWin(f, 0.05, 1.0, NR * 1.15));
+        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Salmon!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); st();
           if (caught >= NEED) { ended = true; pend = { t: 0.8, f: () => ctx.win('You scooped ' + caught + ' salmon, and ' + missed + ' swam on upriver.') }; } }
-        else { ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
+        else if (ctx.feel && ctx.feel.pressedWithin(0.15) && fish.some(f => !f.done && f.k > -0.15 && f.k < 1.05)) { pendingScoop = true; }
+        else { pendingScoop = false; scoop = 0.45; ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
       },
       update(dt, inp) {
         t += dt; if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
@@ -77,6 +80,7 @@ export default {
         }
         for (let i = fish.length - 1; i >= 0; i--) if (fish[i].gone) { root.remove(fish[i].m); fish[i].m.geometry.dispose(); fish.splice(i, 1); }
         glow.material.opacity = 0.5 + 0.3 * Math.sin(t * 7); st();
+        if (pendingScoop && !ended) this.action();
         if (t >= TIME) { ended = true; return ctx.lose('Time is up! You caught ' + caught + ' of ' + NEED + ' salmon. Move the net under the splash before the fish jumps.'); }
       },
     };

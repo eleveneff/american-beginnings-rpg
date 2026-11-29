@@ -3,6 +3,7 @@
 // travelled inland by canoe with Native guides and allies.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
+import { chaseCam } from './feel.js';
 
 export default {
   title: 'Paddle the St. Lawrence', icon: '🛶', era: 'New France · 1608–1615', act: 'Portage the canoe',
@@ -33,7 +34,7 @@ export default {
     const geoBank = () => kit.mesh([P(new THREE.DodecahedronGeometry(1.6, 1), '#55663a', 0, -0.55, 0, 0, 0.4, 0, 1.3, 0.45, 1.1), P(new THREE.DodecahedronGeometry(0.5, 0), '#7a776f', (Math.random() - 0.5) * 2, 0.05, 0.6, 0.3, 1, 0, 1, 0.7, 1)], { cast: false });
     const geoSign = () => kit.mesh([P(BOX(0.12, 2.2, 0.12), '#5a3a1e', 0, 1.1, 0), P(BOX(1.2, 1.2, 0.08), '#e8c040', 0, 2.0, 0, 0, 0, Math.PI / 4), P(BOX(0.16, 0.6, 0.1), '#2a1a0a', 0, 2.1, -0.02), P(BOX(0.16, 0.16, 0.1), '#2a1a0a', 0, 1.62, -0.02)]);
     const geoRapids = () => { const g = new THREE.Group(); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.35 + Math.random() * 0.3, 0.5, 5), kit.basic({ color: '#ffffff', transparent: true, opacity: 0.8 })); m.position.set((i % 7 - 3) * 1.3 + Math.random() * 0.4, 0.15, (i / 7 | 0) * 1.6); g.add(m); } g.add(geoRock()); g.children[g.children.length - 1].position.set(-2.4, 0, 0.8); return g; };
-    let bumps = 0, sT = 1.5, dT = 0, ended = false, rapIdx = 0, signIt = null, portT = 0, portW = false, rapIt = null;
+    let bumps = 0, sT = 1.5, dT = 0, ended = false, rapIdx = 0, signIt = null, portT = 0, portW = false, rapIt = null, paddled = false;
     const R = makeRunner(ctx, { W: 3.0, speed: easy ? 6.5 : 7.5, lat: 4.2, player: canoe, py: () => 0, pr: 0.5, lean: 0.6,
       spawn(dt, sp, R) {
         sT -= dt; dT -= dt;
@@ -59,7 +60,12 @@ export default {
         if (portT > 0) { portT -= dt; const k = clamp(Math.min(portT, 3.2 - portT) * 2, 0, 1); hull.position.y = k * 1.25; hull.rotation.z = k * Math.PI; pads.forEach((p, i) => { p.position.y = -0.15 - k * 1.85; p.rotation.z = -k * Math.PI; p.userData.armL.rotation.x = p.userData.armR.rotation.x = -k * 2.6; p.userData.pd.visible = k < 0.5; });
           if (rapIt && !rapIt.dead) rapIt.obj.visible = true; if (portT <= 0) { hull.position.y = 0; hull.rotation.z = 0; pads.forEach(p => { p.position.y = -0.15; p.rotation.z = 0; p.userData.pd.visible = true; }); signIt = null; } }
         else pads.forEach((p, i) => { const a = pt * 4 + i * 1.3, sd = (Math.floor(pt * 4 / Math.PI / 2) % 2) ? 1 : -1; p.userData.pd.position.x = 0.35 * sd; p.userData.pd.rotation.x = Math.sin(a) * 0.7; p.userData.armR.rotation.x = p.userData.armL.rotation.x = -0.6 + Math.sin(a) * 0.5; });
-        wake.forEach(w => w.material.opacity = portT > 0 ? 0 : 0.25 + 0.1 * Math.sin(pt * 6));
+        const top = easy ? 6.5 : 7.5, kSp = R.speed / top;
+        const bob = portT > 0 ? hull.position.y : ctx.wave(R.px, 0, 'fresh');
+        if (portT <= 0) hull.position.y = bob;
+        wake.forEach(w => w.material.opacity = portT > 0 ? 0 : 0.2 + 0.2 * kSp + 0.08 * Math.sin(pt * 6));
+        chaseCam(ctx, { x: R.px, y: portT > 0 ? 0.6 : bob, speed: R.speed, top, behind: 7.0, height: 3.5, look: 11, lookY: 0.9, fov0: 58, fovKick: 10 });
+        { const hit = portT <= 0 && Math.sin(pt * 4) > 0.92; if (hit && !paddled) ctx.sfx('paddle'); paddled = hit; }
         if (portW && rapIt && rapIt.z < 1.2) { portW = false; rapIdx++; signIt = null; kit.puff(new THREE.Vector3(R.px, 0.3, 0.6), '#fff', 14, { spread: 1, up: 2 }); if (ctx.grace('Whoa! The rapids are too rough. Press E at the yellow sign — this first miss does not count.')) { st(); } else { bumps++; ctx.msg('Whoa! The rapids are too rough. Portage next time!', 'bad', 2); } }
         if (bumps >= LIVES) { ended = true; return ctx.lose('The canoe got too many scrapes. Birchbark is light, but it can tear on rocks!'); }
         if (R.t >= LEN) { ended = true; return ctx.win('You paddled upriver and carried your canoe around the rapids!'); }

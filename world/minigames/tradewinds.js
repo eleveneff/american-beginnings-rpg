@@ -2,6 +2,7 @@
 // calm patches. A date counter runs from 9 Sept (land lost from sight) to 2 a.m. 12 Oct (land sighted from the Pinta).
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
+import { chaseCam, rubber } from './feel.js';
 
 const START = Date.UTC(1492, 8, 9), END = Date.UTC(1492, 9, 12);
 const SIGNS = [   // [fraction of the trip, message]
@@ -85,9 +86,16 @@ export default {
         R.bumpT = 0; R.speed = (easy ? 7.5 : 8.5) * (0.45 + 0.55 * wind);
         R.update(dt, inp); sea.tick(R.dist);
         wind = Math.max(0, wind - DECAY * dt); st();
-        ship.rotation.x = Math.sin(pt * 1.3) * 0.03; ship.rotation.z += Math.sin(pt * 1.1) * 0.04; ship.position.y = Math.sin(pt * 1.4) * 0.08;
+        const bob = ctx.wave(R.px, 0, 'salt');
+        ship.rotation.x = Math.sin(pt * 1.3) * 0.02; ship.position.y = bob;
+        const top = (easy ? 7.5 : 8.5);
+        chaseCam(ctx, { x: R.px, y: bob, speed: R.speed, top, behind: 12, height: 6.3, look: 14, lookY: 2.4, fov0: 60, fovKick: 8 });
+        for (const [s, want] of [[pinta, 12], [nina, 8]]) {
+          const nudge = rubber(want - s.position.z, R.t, R.speed, { dead: 2.5, maxGap: 8, cap: 0.22, start: 2.5 });
+          s.position.z += nudge * R.speed * dt;
+          s.position.y = ctx.wave(s.position.x, s.position.z, 'salt');
+        }
         for (const s of sails) { const a = s.geometry.attributes.position, b = s.userData.base, puff = 0.25 + 0.55 * wind; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = s.geometry.parameters.width / 2, h = s.geometry.parameters.height / 2; a.setZ(i, puff * (1 - (x / w) ** 2) * (1 - 0.6 * (y / h) ** 2) + Math.sin(pt * 3 + y) * 0.03 * (1 - wind)); } a.needsUpdate = true; }
-        for (const s of [pinta, nina]) s.position.y = Math.sin(pt * 1.2 + s.position.x) * 0.1;
         ctx.placeHero(R.px, 1.3 + ship.position.y, -1.2, 0);
         if (wind < 0.2 && !grumbled) { grumbled = true; ctx.msg('😟 The crew grumbles... catch some wind!', 'bad', 1.8); } if (wind > 0.35) grumbled = false;
         if (wind <= 0) { ended = true; ctx.sfx('miss'); return ctx.lose('The wind died, and the tired crew wanted to turn back. On the real voyage, Columbus kept sailing west.'); }

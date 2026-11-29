@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { makeKit, rng } from './lib.js';
 import { makeSfx } from './sfx.js';
+import { makeFeel, BUFFER_S } from './feel.js';
+import { waveHeight } from '../terrain.js';
 
 // ---- registry: where each game's ring and arena are. arena = [x, z, yaw]: local +z (yaw 0 = world +z) points into the
 // play area, so the camera looks along it from the road side. water: arena sits on the water surface.
@@ -87,14 +89,21 @@ export function step(dt, raw) {
   if (!S) return false;
   if (L.phase !== 'active') return true;
   if (L.lvl.update) L.lvl.update(raw, L.pos);
-  const inp = readInput(); S.inp = inp;
-  if (S.game && S.phase === 'play') { S.t += dt; try { S.game.update(Math.min(dt, 0.05), inp); } catch (e) { console.error('[mg]', e); fail('Oops, something went wrong. Try again!'); } }
-  else if (S.game && S.game.idle) try { S.game.idle(Math.min(dt, 0.05)); } catch (e) { }
-  if (S.kit) S.kit.tickPuffs(dt);
+  // v3.6 attract: a silent demo after 25 s idle on the intro card (skipped in quiet tests)
+  if (S.phase === 'intro' && !quiet()) { S.idleT = (S.idleT || 0) + dt; if (S.idleT > 25 && S.game) startAttract(); }
+  else if (S.phase !== 'attract') S.idleT = 0;
+  const feel = S.feel, gdt = feel ? feel.tick(Math.min(dt, 0.05)) : Math.min(dt, 0.05);
+  let inp = readInput();
+  if (S.phase === 'attract' && S.game && S.game.bot) { try { inp = Object.assign({ x: 0, y: 0, act: false }, S.game.bot(false) || {}); } catch (e) { inp = readInput(); } }
+  S.inp = inp;
+  if (S.game && (S.phase === 'play' || S.phase === 'attract') && gdt > 0) { S.t += gdt; try { S.game.update(gdt, inp); } catch (e) { console.error('[mg]', e); if (S.phase === 'attract') stopAttract(); else fail('Oops, something went wrong. Try again!'); } }
+  else if (S.game && S.game.idle && S.phase !== 'play' && S.phase !== 'attract') try { S.game.idle(Math.min(dt, 0.05)); } catch (e) { }
+  if (S.kit && gdt > 0) S.kit.tickPuffs(gdt);
   if (L.hero && S.heroOn) L.hero.animate(dt, S.heroSpeed || 0);
-  // camera: ease toward the game's target
-  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * 5); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); L.cam.lookAt(S.camL); if (L.camPos) L.camPos.copy(S.camP); }
-  inp.act = false; return true;
+  // camera: ease toward the game's target (damp ~0.12 s), then a short shake that never moves the HUD
+  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); if (L.camPos) L.camPos.copy(L.cam.position); }
+  if (S.fov != null && L.cam) { const cur = L.cam.fov, tgt = S.fov; if (Math.abs(cur - tgt) > 0.05) { L.cam.fov = cur + (tgt - cur) * Math.min(1, dt * 4); L.cam.updateProjectionMatrix(); } }
+  if (inp) inp.act = false; return true;
 }
 export function action() { if (!S) return; if (S.phase === 'play') press(); else if (S.cardPrimary) S.cardPrimary(); }
 
@@ -103,7 +112,7 @@ function readInput() {
   if (k.has('f')) y += 1; if (k.has('b')) y -= 1; if (k.has('r')) x += 1; if (k.has('l')) x -= 1; x += j.x || 0; y += j.y || 0;
   return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), act: S && S.inp ? S.inp.act : false };
 }
-function press() { if (!S || S.phase !== 'play') return; S.inp = S.inp || {}; S.inp.act = true; S.presses = (S.presses || 0) + 1; if (S.game && S.game.action) try { S.game.action(); } catch (e) { console.error(e); } const b = $('mg-act'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); }
+function press() { if (!S) return; if (S.phase === 'attract') { stopAttract(true); return; } if (S.phase !== 'play') return; S.inp = S.inp || {}; S.inp.act = true; S.presses = (S.presses || 0) + 1; if (S.feel) S.feel.press(); if (S.game && S.game.action) try { S.game.action(); } catch (e) { console.error(e); } const b = $('mg-act'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 120); }
 
 // ---- signposts beside each mini-game ring ----
 function signs(L) {
@@ -136,7 +145,7 @@ function ensureUi() {
   if ($('mg-ui')) return;
   const d = document.createElement('div'); d.id = 'mg-ui'; d.hidden = true;
   d.innerHTML = '<div id="mg-top"><span class="mg-t" id="mg-title"></span><span class="mg-s" id="mg-status"></span><button id="mg-hint" type="button" title="Hint (H)">💡 Hint</button><button id="mg-mute" class="mut" type="button" title="Sound on/off">🔊</button><button id="mg-quit" class="q" type="button" title="Quit">✖ Quit</button></div>' +
-    '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-card" hidden></div>';
+    '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
   document.body.appendChild(d);
   $('mg-act').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
   $('mg-act').addEventListener('click', e => { if (e.detail === 0) press(); });   // keyboard-activated click only (pointer already handled)
@@ -167,12 +176,12 @@ function prompt(t, secs) {
   el.hidden = false; el.innerHTML = t; clearTimeout(el._t);
   if (secs) el._t = setTimeout(() => { el.hidden = true; }, secs * 1000);
 }
-function flash(cls) { const el = $('mg-flash'); el.hidden = false; el.className = cls || ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.className = ''; }, 400); }
-function syncMute() { const b = $('mg-mute'); if (!b || !sfx) return; b.textContent = sfx.mute ? '🔇' : '🔊'; b.title = sfx.mute ? 'Sound is off — tap to turn on' : 'Sound is on — tap to mute'; }
-function toggleMute() { if (!sfx) return; sfx.setMute(!sfx.mute); syncMute(); }
+function flash(cls) { const el = $('mg-flash'); el.hidden = false; el.className = cls || ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; el.className = ''; }, 400); if (S && S.feel && (cls === 'good' || cls === 'bad')) { S.feel.startShake(cls === 'bad' ? 0.11 : 0.07, cls === 'bad' ? 0.1 : 0.055); if (cls === 'good') S.feel.startHitStop(3 / 60); } }
+function syncMute() { if (window.ABAudio) { window.ABAudio.syncButtons(); const b = $('mg-mute'); if (b) { b.textContent = window.ABAudio.muted ? '🔇' : '🔊'; b.title = window.ABAudio.muted ? 'Sound is off — tap to turn on' : 'Sound is on — tap to mute'; } return; } const b = $('mg-mute'); if (!b || !sfx) return; b.textContent = sfx.mute ? '🔇' : '🔊'; b.title = sfx.mute ? 'Sound is off — tap to turn on' : 'Sound is on — tap to mute'; }
+function toggleMute() { if (window.ABAudio) { window.ABAudio.toggle(); syncMute(); return; } if (!sfx) return; sfx.setMute(!sfx.mute); syncMute(); }
 function quiet() { return !!(window.__world && window.__world.quiet); }
 function firstPlay() { try { const r = window.ABRPG && window.ABRPG.miniGameRec && window.ABRPG.miniGameRec(S.sid, S.g.id); return !(r && r.plays); } catch (e) { return true; } }
-function playSfx(n) { if (sfx) sfx.play(n); }
+function playSfx(n) { if (S && S.attract) return; if (window.ABAudio && window.ABAudio.ready) window.ABAudio.play(n); else if (sfx) sfx.play(n); }
 
 // Block Map / Classic / Market / Character / Parent while a session is open (stuck-session bug).
 function chromeEvent(e) {
@@ -210,11 +219,24 @@ function onKey(e) {
   if (go) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) press(); }
 }
 
+function startAttract() {
+  if (!S || S.phase !== 'intro' || quiet()) return;
+  hideCard(); S.attract = true; S.phase = 'again'; build(); S.phase = 'attract'; S.t = 0; S.graced = true;
+  $('mg-top').hidden = false; $('mg-act').hidden = true; const a = $('mg-attract'); if (a) a.hidden = false;
+  status('Demo'); if (S.game && S.game.start) try { S.game.start(); } catch (e) { }
+}
+function loopAttract() { if (!S || !S.attract) return; S.phase = 'again'; build(); S.phase = 'attract'; S.t = 0; S.graced = true; if (S.game && S.game.start) try { S.game.start(); } catch (e) { } }
+function stopAttract(thenPlay) {
+  const a = $('mg-attract'); if (a) a.hidden = true;
+  if (!S) return; S.attract = false; S.idleT = 0;
+  if (thenPlay) { S.phase = 'again'; play(); } else { if (S.game) { try { S.game.dispose && S.game.dispose(); } catch (e) { } } intro(); }
+}
+
 // ---- session ----
 async function open(sid, g, opts) {
   const L = A.L; if (S || L.phase !== 'active') return;
   if (opts && opts.fromClassic) returnClassic = sid;
-  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, graced: false, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null };
+  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, graced: false, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
   try { S.mod = games[g.file] || (games[g.file] = (await import('./' + g.file + '.js')).default); }
@@ -236,6 +258,9 @@ function build() {
     placeHero(lx, ly, lz, lyaw = 0, speed = 0) { const h = L.hero; if (!h) return; const w = root.localToWorld(new THREE.Vector3(lx, ly, lz)); h.root.position.copy(w); h.root.rotation.y = yaw + lyaw; S.heroSpeed = speed; },
     heroVisible(on) { if (L.hero) L.hero.root.visible = on; S.heroOn = on; },
     cam(px, py, pz, lx, ly, lz, snap) { const p = root.localToWorld(new THREE.Vector3(px, py, pz)), l = root.localToWorld(new THREE.Vector3(lx, ly, lz)); S.camT = { p, l }; if (snap) S.camSnap = true; },
+    setFov(f) { S.fov = f; },
+    wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
+    feel: S.feel,
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes
     isolate(keep = [], drop = []) { if (S.hidden) return; S.hidden = []; for (const o of L.lvl.scene.children) { if (o === root || o.isLight || o.isCamera || (/^(sky|sea|sea-floor)$/.test(o.name) && !drop.includes(o.name)) || keep.includes(o.name) || o.type === 'Object3D' || (L.hero && o === L.hero.root)) continue; o._mgIso = o.visible; o._mgLay = o.layers.mask; o.visible = false; o.layers.mask = 0; S.hidden.push(o); } },
     status, meter, msg, actLabel, prompt, flash,
@@ -284,7 +309,8 @@ function unpause() {
   hideCard(); S.phase = 'play'; $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); A.clearHeld();
 }
 function win(summary) {
-  if (!S || S.phase !== 'play') return; S.phase = 'won'; meter(null); $('mg-act').hidden = true;
+  if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
+  if (S.attract) { loopAttract(); return; } S.phase = 'won'; meter(null); $('mg-act').hidden = true;
   let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title); } catch (e) { console.error(e); }
   const pay = !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
@@ -293,7 +319,8 @@ function win(summary) {
       [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }]); }, 1100);
 }
 function fail(why) {
-  if (!S || S.phase !== 'play') return; S.phase = 'lost'; S.fails++; meter(null); $('mg-act').hidden = true;
+  if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
+  if (S.attract) { loopAttract(); return; } S.phase = 'lost'; S.fails++; meter(null); $('mg-act').hidden = true;
   msg('😅 So close!', 'bad', 1.2); flash('bad'); playSfx('lose'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'lost') return;
     const btns = [{ t: '🔁 Try again <kbd>E</kbd>', f: again }];
@@ -302,10 +329,11 @@ function fail(why) {
     card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
-function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause') exit(); }
+function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract') exit(); }
 function exit(silent) {
   if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null;
-  teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true;
+  teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
+  if (L.cam && S.fov0 != null) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }
   document.body.classList.remove('mg-on');
   if (L.hero) { L.hero.root.visible = true; L.hero.root.position.copy(L.pos); L.hero.root.rotation.y = L.yaw; }
   S = null; A.clearHeld();
@@ -315,7 +343,7 @@ function exit(silent) {
 
 // ---- test hook (tests/minigames-test.js) ----
 const hook = {
-  get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; },
+  get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; }, get attract() { return !!(S && S.attract); }, get feel() { return S && S.feel; },
   get easy() { return S ? S.easy : null; }, get fails() { return S ? S.fails : null; },
   reg: REG, L: () => A && A.L, ctx: () => S && S.ctx, game: () => S && S.game, live: LIVE,
   open: (sid, id, opts) => { const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id); return g && open(sid, g, opts); },

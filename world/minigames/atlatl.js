@@ -58,13 +58,24 @@ export default {
     arm.add(atl);
     const dartGeo = () => kit.mesh([P(CYL(0.018, 0.018, 1.8, 5), '#9a7040', 0, 0, 0, Math.PI / 2), P(CONE(0.05, 0.18, 4), '#e8e2d0', 0, 0, 0.98, Math.PI / 2), P(BOX(0.005, 0.1, 0.22), '#d04a2a', 0, 0.04, -0.8), P(BOX(0.1, 0.005, 0.22), '#3a3a3a', 0, 0.0, -0.8)]);
     const held = dartGeo(); held.position.set(0, 0.06, 0.55); arm.add(held);
-    let phase = 'aim', t = 0, ang = 0, pwr = 0, darts = DARTS, cur = 0, fly = null; const flown = []; let pend = null;
+    let phase = 'aim', t = 0, ang = 0, pwr = 0, darts = DARTS, cur = 0, fly = null; const flown = []; let pend = null, pendingThrow = false;
     const tg = () => tgts[cur];
     const zoneFor = T => { const lo = (T.d - TOL - 5) / 13, hi = (T.d + TOL - 5) / 13; return [clamp(lo, 0, 1), clamp(hi, 0, 1)]; };
     const st = () => ctx.status('🎯 Target ' + Math.min(3, cur + 1) + '/3 · 🪶 Darts ' + darts);
     ctx.placeHero(HX + 0.15, ctx.gy(HX, HZ), HZ - 0.1, 0);
     ctx.cam(HX + 1.5, ctx.gy(HX, HZ) + 2.7, HZ - 5.2, HX - 0.4, 0.9, HZ + 9, true);
     tgts.forEach((T, i) => T.glow.visible = i === 0);
+    function doThrow() {
+      if (phase !== 'power') return; pendingThrow = false;
+      phase = 'throw'; t = 0; darts--; st(); ctx.meter(null); ctx.sfx('whoosh');
+      const d = 5 + pwr * 13, a = ang, from = arm.localToWorld(new THREE.Vector3(0, 0.06, 0.6)); root.worldToLocal(from);
+      const T = tg(); const along = (T.x - HX) * Math.sin(a) + (T.z - HZ) * Math.cos(a), lat = Math.abs(-(T.x - HX) * Math.cos(a) + (T.z - HZ) * Math.sin(a));
+      const hit = lat < RAD && Math.abs(d - T.d) < TOL + 0.1;
+      const end = hit ? new THREE.Vector3(HX + Math.sin(a) * (along - 0.2), T.g.position.y + 1.05, HZ + Math.cos(a) * (along - 0.2)) : new THREE.Vector3(HX + Math.sin(a) * d, 0, HZ + Math.cos(a) * d);
+      if (!hit) end.y = ctx.gy(end.x, end.z) + 0.25;
+      held.visible = false; const m = dartGeo(); root.add(m); m.position.copy(from);
+      fly = { m, from, end, dur: 0.45 + from.distanceTo(end) * 0.028, k: 0, hit, T, arc: 1.2 + from.distanceTo(end) * 0.1 }; flown.push(m);
+    }
     return {
       start() { st(); ctx.actLabel('Stop the aim'); ctx.prompt('Press E to stop the aim line on the glowing target.', 3.0); ctx.msg('Aim at target 1', 'info', 1.4); },
       bot(lose) {   // test autoplayer: when would a careful kid press? (lose: throws way off target)
@@ -77,23 +88,18 @@ export default {
       },
       idle(dt) { t += dt; aimG.rotation.y = Math.sin(t * 1.3) * 0.3; },
       action() {
-        if (phase === 'aim') { phase = 'power'; t = 0; ctx.actLabel('Throw the dart'); ctx.prompt('Press E to throw when the needle is in the green.', 3.0); return; }
+        if (phase === 'aim') { phase = 'power'; t = 0; pendingThrow = false; ctx.actLabel('Throw the dart'); ctx.prompt('Press E to throw when the needle is in the green.', 3.0); return; }
         if (phase === 'power') {
-          phase = 'throw'; t = 0; darts--; st(); ctx.meter(null); ctx.sfx('whoosh');
-          const d = 5 + pwr * 13, a = ang, from = arm.localToWorld(new THREE.Vector3(0, 0.06, 0.6)); root.worldToLocal(from);
-          const T = tg(); const along = (T.x - HX) * Math.sin(a) + (T.z - HZ) * Math.cos(a), lat = Math.abs(-(T.x - HX) * Math.cos(a) + (T.z - HZ) * Math.sin(a));
-          const hit = lat < RAD && Math.abs(d - T.d) < TOL + 0.1;
-          const end = hit ? new THREE.Vector3(HX + Math.sin(a) * (along - 0.2), T.g.position.y + 1.05, HZ + Math.cos(a) * (along - 0.2)) : new THREE.Vector3(HX + Math.sin(a) * d, 0, HZ + Math.cos(a) * d);
-          if (!hit) end.y = ctx.gy(end.x, end.z) + 0.25;
-          held.visible = false; const m = dartGeo(); root.add(m); m.position.copy(from);
-          fly = { m, from, end, dur: 0.45 + from.distanceTo(end) * 0.028, k: 0, hit, T, arc: 1.2 + from.distanceTo(end) * 0.1 }; flown.push(m);
+          const z = zoneFor(tg());
+          if (!(pwr >= z[0] && pwr <= z[1]) && ctx.feel && ctx.feel.pressedWithin(0.15)) { pendingThrow = true; return; }
+          doThrow();
         }
       },
       update(dt) {
         t += dt;
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } }
         if (phase === 'aim') { const sw = SWEEP + (cur === 0 ? 0.6 : 0); ang = Math.sin(t * Math.PI * 2 / sw) * 0.42; aimG.rotation.y = ang; const len = clamp(tg().d, 6, 15); aim.scale.y = len; tip.position.set(0, 0, len); }
-        if (phase === 'power') { const pw = PWR + (cur === 0 ? 0.4 : 0); pwr = 0.5 - 0.5 * Math.cos(t * Math.PI * 2 / pw); const z = zoneFor(tg()); ctx.meter(pwr, { zone: z, label: 'Power' }); arm.rotation.x = -0.4 * pwr; }
+        if (phase === 'power') { const pw = PWR + (cur === 0 ? 0.4 : 0); pwr = 0.5 - 0.5 * Math.cos(t * Math.PI * 2 / pw); const z = zoneFor(tg()); ctx.meter(pwr, { zone: z, label: 'Power' }); arm.rotation.x = -0.4 * pwr; if (pendingThrow) { if (pwr >= z[0] && pwr <= z[1]) doThrow(); else if (!(ctx.feel && ctx.feel.pressedWithin(0.15))) doThrow(); } }
         if (phase === 'throw' && fly) {
           fly.k = Math.min(1, fly.k + dt / fly.dur); const k = fly.k;
           const p = new THREE.Vector3().lerpVectors(fly.from, fly.end, k); p.y += Math.sin(k * Math.PI) * fly.arc;

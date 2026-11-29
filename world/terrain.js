@@ -259,7 +259,7 @@ function buildSkirt(tiles, B, origH, bump, fog) {
   for (const t of tiles) { const bb = t.geometry.boundingBox || (t.geometry.computeBoundingBox(), t.geometry.boundingBox); if (!bb) continue;
     t.updateMatrixWorld(true); const b = bb.clone().applyMatrix4(t.matrixWorld); x0 = Math.min(x0, b.min.x); x1 = Math.max(x1, b.max.x); z0 = Math.min(z0, b.min.z); z1 = Math.max(z1, b.max.z); }
   if (!(x1 > x0 && z1 > z0)) return null;
-  const step = 2.0, drop = 16, apron = 12, rings = 4, pos = [], col = [], idx = [];
+  const step = 2.6, drop = 16, apron = 12, rings = 2, pos = [], col = [], idx = [];
   const topC = C('#6a7a58'), botC = (fog ? fog.clone() : C('#c1d2df')).lerp(C('#2a3228'), 0.35);
   // four sides: outward unit (ox, oz). Sample along the map edge, push a sloped strip out, and wrinkle the outline.
   const sides = [

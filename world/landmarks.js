@@ -20,7 +20,7 @@ export const CATALOG = {
   s2: [
     { id: 'plank-houses', x: 41, z: 52, r: 12, y: 3.4, label: 'Northwest cedar plank houses', hero: true, view: [38, 66], look: [41, 52] },
     { id: 'pueblo', x: 44, z: -54, r: 15, y: 5.0, label: 'Pueblo cliff and plaza', hero: true, view: [32, -28], look: [44, -55] },
-    { id: 'cahokia-mound', x: -44, z: -54, r: 16, y: 8.0, label: 'Cahokia platform mound', hero: true, view: [-28, -38], look: [-44, -54] },
+    { id: 'cahokia-mound', x: -44, z: -54, r: 16, y: 8.0, label: 'Cahokia platform mound', hero: true, view: [-33, -43], look: [-44, -54] },
     { id: 'longhouses', x: -42, z: 48, r: 17, y: 4.0, label: 'Eastern Woodlands longhouses', hero: true, view: [-20, 30], look: [-42, 48] },
     { id: 'plains-camp', x: 56, z: -2, r: 10, y: 2.4, label: 'Plains hide tepees (dog days)', view: [40, -1], look: [56, -2] }
   ],

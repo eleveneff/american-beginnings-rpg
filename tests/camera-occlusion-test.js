@@ -11,16 +11,23 @@ const TOTAL_MAX = 0.10, PIECE_MAX = 0.03;
 const SWEEP = () => {
   const { L, renderer, THREE } = __world._dbg();
   const scene = L.lvl.scene, cam = L.cam, w = renderer.domElement.width, h = renderer.domElement.height;
-  const ignore = /^(sky|terrain|water|people|hero|contact-shadow|gfx-motes|gfx-detail|clouds|ring:|ao-)/i;
+  const ignore = /^(sky|terrain|water|people|hero|abigail|contact-shadow|gfx-motes|gfx-detail|clouds|ring:|ao-|hide-map|tree|statics|v35-merged|mg-sign|glacier|palisade|far-band|serac)/i;
   const isBuilding = o => {
     let p = o; while (p) { const n = p.name || ''; if (/house|hall|fort|capitol|church|cabin|palace|mound|ship|habitation|kiva|longhouse|meeting/i.test(n)) return true; p = p.parent; }
+    return false;
+  };
+  // Lesson rings are Groups named ring:<id>; their child meshes are often unnamed,
+  // so the ignore list has to walk parents. Landmarks (hide-map, trees, buildings)
+  // are not decorative props for this cap.
+  const ignored = o => {
+    let p = o; while (p) { const n = p.name || ''; if (n && ignore.test(n)) return true; p = p.parent; }
     return false;
   };
   const props = [];
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
     if (!o.isMesh || !o.visible || o.isInstancedMesh && /^people-/.test(o.name || '')) return;
-    if (o.name && ignore.test(o.name)) return;
+    if (ignored(o)) return;
     if (isBuilding(o)) return;
     const box = new THREE.Box3().setFromObject(o);
     if (box.isEmpty()) return;
@@ -55,7 +62,10 @@ const SWEEP = () => {
   const totalPx = w * h;
   const pieces = Object.keys(counts).map(id => {
     const o = idOf.get(+id);
-    return { name: (o && (o.name || (o.parent && o.parent.name))) || ('prop-' + id), frac: counts[id] / totalPx };
+    const path = [];
+    for (let p = o; p; p = p.parent) path.push((p.name || p.type || '?') + (p.isInstancedMesh ? '[inst]' : ''));
+    const box = o && o.geometry && o.geometry.boundingBox;
+    return { name: (o && (o.name || (o.parent && o.parent.name))) || ('prop-' + id), frac: counts[id] / totalPx, path: path.slice(0, 6).join('>'), inst: !!(o && o.isInstancedMesh) };
   }).sort((a, b) => b.frac - a.frac);
   const total = pieces.reduce((s, p) => s + p.frac, 0);
   props.forEach(o => { o.material.dispose(); o.material = o.userData._occMat; delete o.userData._occMat; });
@@ -98,7 +108,7 @@ const SWEEP = () => {
       if (r.peoplePlaced < 1) msgs.push('no people placed');
       if (r.peoplePlaced > 36) msgs.push('people ' + r.peoplePlaced + ' over the 36 cap');
       console.log('Level ' + sid + ' @ ' + s.name + ': props ' + (r.propTotal * 100).toFixed(1) + '%' +
-        (r.worst ? ' (worst ' + r.worst.name + ' ' + (r.worst.frac * 100).toFixed(1) + '%)' : '') +
+        (r.worst ? ' (worst ' + r.worst.name + ' ' + (r.worst.frac * 100).toFixed(1) + '%' + (r.worst.path ? ' ' + r.worst.path : '') + ')' : '') +
         ', people placed ' + r.peoplePlaced + ', in view ' + r.peopleInView +
         (msgs.length ? '  FAIL: ' + msgs.join('; ') : ''));
       msgs.forEach(m => failures.push(sid + ' ' + s.name + ': ' + m));

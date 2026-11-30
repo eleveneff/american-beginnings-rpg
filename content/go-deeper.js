@@ -1,6 +1,7 @@
 /* v3.10 optional "Go deeper" YouTube links on lesson scrolls.
    Never shown on First Americans (s1, s2). Optional, no stars, does not gate progress.
-   URLs are https://www.youtube.com/watch?v=<id> and open in a new tab (rel=noopener). */
+   Videos play in an in-game modal (youtube-nocookie.com IFrame API) at 1.25x.
+   A small "Open on YouTube" link (https://www.youtube.com/watch?v=<id>, rel=noopener) is the fallback. */
 (function (C) {
   "use strict";
   function v(id, title, source, note) { return { yt: id, title: title, source: source, note: note || "" }; }

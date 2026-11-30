@@ -241,6 +241,12 @@ pre.report{white-space:pre-wrap;background:#fffdf5;border:2px solid #b08a50;bord
 .go-deeper-btn{display:inline-block;margin:.15rem .4rem .2rem 0}
 .go-deeper-src{font-weight:600;opacity:.85}
 .go-deeper-note{display:block;margin:.1rem 0 .4rem 0;font-size:.92em;color:#6b3a1a}
+.go-deeper-modal .go-deeper-frame{position:relative;width:100%;aspect-ratio:16/9;background:#111;border:3px solid #000;border-radius:12px;overflow:hidden;margin:.5rem 0}
+.go-deeper-frame iframe,.go-deeper-frame #go-deeper-player{position:absolute;inset:0;width:100%;height:100%;border:0}
+.go-deeper-fallback{margin:.45rem 0 .6rem}
+.go-deeper-fallback a{font-weight:700}
+.go-deeper-modal h2 small{font-weight:600;opacity:.85}
+
 
 /* v2.1 map & timeline challenges */
 .geo-tray,.tl-tray{position:sticky;top:3.9rem;z-index:4;background:#f3e2b3;border:3px solid #5b3a1a;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}

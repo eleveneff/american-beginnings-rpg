@@ -218,7 +218,68 @@
 
   /* ---------------- modal / toast ---------------- */
   function modal(html) { document.getElementById("modal-box").innerHTML = html; document.getElementById("modal").classList.remove("hidden"); }
-  function closeModal() { document.getElementById("modal").classList.add("hidden"); document.getElementById("modal-box").innerHTML = ""; }
+  var ytPlayer = null, ytWanted = null, ytFirstPlaying = false, ytApiLoading = false;
+  function stopGoDeeper() {
+    if (ytPlayer) {
+      try { if (ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (e) { }
+      try { if (ytPlayer.destroy) ytPlayer.destroy(); } catch (e) { }
+      ytPlayer = null;
+    }
+    ytWanted = null;
+    ytFirstPlaying = false;
+  }
+  function closeModal() {
+    stopGoDeeper();
+    document.getElementById("modal").classList.add("hidden");
+    document.getElementById("modal-box").innerHTML = "";
+  }
+  function loadYtApi(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () { if (typeof prev === "function") prev(); cb(); };
+    if (!ytApiLoading && !document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      ytApiLoading = true;
+      var tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+  }
+  function openGoDeeper(v) {
+    var id = String((v && (v.yt || v.id)) || "");
+    if (!id) return;
+    var href = "https://www.youtube.com/watch?v=" + id;
+    var title = (v && v.title) || "Watch";
+    var h = '<div class="panel go-deeper-modal"><div class="qmeta"><span>🎥 Go deeper</span><span>optional · no stars</span></div>';
+    h += "<h2>" + esc(title) + (v && v.source ? ' <small class="go-deeper-src">(' + esc(v.source) + ")</small>" : "") + "</h2>";
+    if (v && v.note) h += '<p class="go-deeper-note">' + esc(v.note) + "</p>";
+    h += '<div class="go-deeper-frame"><div id="go-deeper-player"></div></div>';
+    h += '<p class="go-deeper-fallback"><a href="' + esc(href) + '" target="_blank" rel="noopener">Open on YouTube</a></p>';
+    h += '<button type="button" class="btn alt" id="b-yt-close">Close</button></div>';
+    stopGoDeeper();
+    modal(h);
+    on("b-yt-close", closeModal);
+    ytWanted = id;
+    ytFirstPlaying = false;
+    loadYtApi(function () {
+      if (ytWanted !== id || !window.YT || !window.YT.Player) return;
+      ytPlayer = new YT.Player("go-deeper-player", {
+        host: "https://www.youtube-nocookie.com",
+        videoId: id,
+        width: "100%",
+        height: "100%",
+        playerVars: { enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: function (e) { try { e.target.setPlaybackRate(1.25); } catch (err) { } },
+          onStateChange: function (e) {
+            if (!ytFirstPlaying && window.YT && e.data === YT.PlayerState.PLAYING) {
+              ytFirstPlaying = true;
+              try { e.target.setPlaybackRate(1.25); } catch (err) { }
+            }
+          }
+        }
+      });
+    });
+  }
   var toastT; function toast(msg) { var t = document.getElementById("toast"); t.innerHTML = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 3200); }
   var vidTimers = [];
   function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -485,16 +546,16 @@
     if (l && l.goDeeper && l.goDeeper.length) list = list.concat(l.goDeeper);
     return list;
   }
-  /* v3.10: optional YouTube "Go deeper" links. They never pay stars or gate a scroll. */
+  /* v3.10: optional YouTube "Go deeper" videos. They play in a modal at 1.25x
+     (the viewer can change the speed), never pay stars, and never gate a scroll. */
   function goDeeperBlock(sid, l) {
     var list = goDeeperList(sid, l); if (!list.length) return "";
-    var h = '<div class="go-deeper"><div class="go-deeper-h">🎥 Go deeper <small>(optional · opens YouTube · no stars)</small></div>';
+    var h = '<div class="go-deeper"><div class="go-deeper-h">🎥 Go deeper <small>(optional · watch here · no stars)</small></div>';
     list.forEach(function (v) {
       var id = String(v.yt || v.id || "");
-      var href = "https://www.youtube.com/watch?v=" + id;
-      h += '<a class="btn alt small go-deeper-btn" href="' + esc(href) + '" target="_blank" rel="noopener" data-yt="' + esc(id) + '">▶ ' + esc(v.title || "Watch");
+      h += '<button type="button" class="btn alt small go-deeper-btn" data-yt="' + esc(id) + '" data-title="' + esc(v.title || "Watch") + '" data-source="' + esc(v.source || "") + '" data-note="' + esc(v.note || "") + '">▶ ' + esc(v.title || "Watch");
       if (v.source) h += ' <span class="go-deeper-src">(' + esc(v.source) + ")</span>";
-      h += "</a>";
+      h += "</button>";
       if (v.note) h += '<span class="go-deeper-note">' + esc(v.note) + "</span>";
     });
     return h + "</div>";
@@ -556,6 +617,11 @@
     on("b-trial", function () { if (resumeAfter) { S.run.phase === "review" ? nextReview() : nextQuestion(); } else startTrial(sid); });
     $all(".try-act button[data-act]", $screen).forEach(function (b) { b.onclick = function () { runActivity(sid, b.getAttribute("data-act"), function () { lesson(sid, i, false); }); }; });
     $all(".try-act button[data-mg]", $screen).forEach(function (b) { b.onclick = function () { window.ABWorld.playMiniGame(sid, b.getAttribute("data-mg")); }; });
+    $all(".go-deeper-btn", $screen).forEach(function (b) {
+      b.onclick = function () {
+        openGoDeeper({ yt: b.getAttribute("data-yt"), title: b.getAttribute("data-title"), source: b.getAttribute("data-source"), note: b.getAttribute("data-note") });
+      };
+    });
     renderHero();
   }
 
@@ -1526,7 +1592,7 @@
   document.getElementById("game-version").textContent = GAME_VERSION;
   window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
     /* v2.2 bridge for the walkable world (world.js). None of these add fields to the progress save. */
-    enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, renderHero: renderHero, save: save,
+    enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, openGoDeeper: openGoDeeper, renderHero: renderHero, save: save,
     touchSection: function (sid) { var st = sec(sid), ch = false; if (!st.startedAt) { st.startedAt = now(); ch = true; } if (!(S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) && !(S.run && S.run.sid === sid && S.run.phase === "lessons")) { S.run = { sid: sid, phase: "lessons" }; ch = true; } if (ch) save(); },
     /* v2.3: the ford's stepping stones play the same timeline activity in 3D. Same item keys, the same first-try
        star credit, the same first-miss logging and mastery review, and the same results screen: no new save fields. */

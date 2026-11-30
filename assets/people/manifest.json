@@ -1,0 +1,41 @@
+{
+  "license": "CC0-1.0",
+  "attribution": "Ultimate Animated Character Pack (November 2019) by Quaternius, CC0 1.0 Universal. https://quaternius.com/packs/ultimatedanimatedcharacter.html",
+  "templates": {
+    "woman": {
+      "tris": 1099,
+      "height": 1.58,
+      "source": "OldClassy_Female.obj"
+    },
+    "womanBare": {
+      "tris": 1100,
+      "height": 1.58,
+      "source": "OldClassy_Female.obj"
+    },
+    "man": {
+      "tris": 1099,
+      "height": 1.66,
+      "source": "Worker_Male.obj"
+    },
+    "manBare": {
+      "tris": 1100,
+      "height": 1.66,
+      "source": "Worker_Male.obj"
+    },
+    "soldier": {
+      "tris": 1100,
+      "height": 1.7,
+      "source": "OldClassy_Male.obj"
+    },
+    "sailor": {
+      "tris": 1098,
+      "height": 1.66,
+      "source": "Pirate_Male.obj"
+    },
+    "child": {
+      "tris": 1099,
+      "height": 1.18,
+      "source": "Worker_Female.obj"
+    }
+  }
+}

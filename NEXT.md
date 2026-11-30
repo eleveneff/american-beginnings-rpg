@@ -1,3 +1,28 @@
+# NEXT — American Beginnings RPG
+
+## v3.10 realism (in progress, 2026-11-30, America/New_York)
+
+Branch `v3.10-realism`, worktree `/workspace/abrpg-v310`, from main `5d6b005` (v3.9.1). John picked four items. Publish once tests pass (normal merge, no force-push).
+
+### Status
+1. Lighting and exposure pass — in progress (ACES already on; modest per-era exposure, less muddy brown, luma test).
+2. Soft instanced contact shadows under Abigail and every NPC — in progress.
+3. iPad-first review + camera-occlusion test (props ≤10% of a test frame, one piece ≤3%; path-side props capped at knee height; people counts checked) — in progress.
+4. Real 3D people from vendored CC0 Quaternius Ultimate Animated Character Pack (Nov 2019, CC0), recolored with period palettes; 36-person cap; Abigail stays the portrait-matched 3D hero (auburn hair, centre part — the portrait is not blonde). — in progress.
+
+### How to resume
+- Worktree: `/workspace/abrpg-v310` on `v3.10-realism`.
+- Tests: take `/workspace/shared/qc.lock` (write, wait 2s, re-read your line). Serve with `python3 tests/serve.py 8891`. `NODE_PATH=/tmp/abrpg-puppeteer/node_modules`.
+- Long tests: `nohup ... > /tmp/v310-*.log 2>&1 &` and poll.
+- Before/after: `shots-harness/v3.10/{before,after}/`, iPad landscape first.
+- Do not modify captain-adventure, princess-explorer, /workspace/shared-v3/, /workspace/shared-minigames/, /workspace/shared/graphics-kit/.
+- Saves, W/Z/A/S, coin caps unchanged. Never force-push.
+
+### Release
+PR, `bash tests/run-harness.sh`, `tests/minigames-test.js`, `tests/walkthrough-test.js`, merge, version `v3.10.0`, `tests/live-md5.sh` + cache-busted curl, re-measure `budget-baseline.json` from live, append lessons to `/workspace/shared/abrpg-lessons/abrpg-to-pp-lessons.md`. Hold back any item that cannot pass.
+
+---
+
 - **v3.9.1 performance and code-health (Nov 29, PR open, NOT merged until John approves):** Applied Princess Prep's Performance and code-health upgrades where they fit. Full-screen lessons, videos and mini-game cards now record 0 world draw calls (the last walk frame stays on the canvas); play and attract still draw the isolated arena (Atlatl play was 38 calls vs 151 walking). isolate() hides leftover Object3D groups and turns off the host shadow cascade until teardown. Auto quality also hides motes at the first step-down. Every leftover canvas or dummy texture sets colorSpace explicitly (NoColorSpace is the empty string). Touch HUD: 24 px margins on four device sizes (phone 390x844, phone landscape 844x390, iPad 1024x768, iPad portrait 768x1024), and only one move control is visible (the world stick hides under mini-game cards). Budget baseline re-measured from live v3.9.0 (draw-call and triangle counts unchanged; fps stays info-only because the test Chrome uses SwiftShader). New tests: `perf-health-test.js` and `walkthrough-test.js`. Harness (clearance, budget, treefade, water/shore, people, ui-clip, audio, landmark-visibility, perf-health) passed; input-test and shot-sweep each had one long-run flake and passed on retry; walkthrough passed (82 pictures). All 18 mini-game bot plays passed (1267 s). Saves, W/Z/A/S, the touch stick and coin caps are unchanged. Version marker `v3.9.1`. Not merged: John reviews.
 
 - **v3.9.0 polish (Nov 29):** Softened the boxy map-edge apron into a sloped, irregular skirt that fades into the fog (walkable ground unchanged). Faded pale open-sea foam in aerial views around San Salvador without changing the sea colour. Flattened Abigail's hair top and added a centre part so it matches her portrait. Reworked Level 1 hide windbreaks as draped skins over a bent-pole frame. Better cameras: Cahokia as a three-quarter view in its clearing, the ice margin from farther south, James Fort from the west (fields) gate on land, and Old South pulled back so the HUD no longer clips the steeple. Retried held-back landmarks: Williamsburg Capitol apses as lower half-hip ends with windows (not silos); a Quebec Habitation palisade open to the south (nearby rings stepped south); a second James Fort house on the east side, off the fort5 and centre rings; a Wills Creek channel with a dugout canoe; sloped Fort Necessity berms. Budget baseline re-measured from live v3.8.0. Harness QUICK (clearance and overlap green, including landmark-visibility on Levels 1–9; an earlier input-test flake on s7 was a clean pass on rerun) and all 18 mini-game bot plays passed (1320 s). Budget: L7 150,918 / baseline 148,316 tris, L9 156,872 / 154,466. Saves, W/Z/A/S, the touch stick and coin caps are unchanged. Before/after shots: shots-harness/v3.9/{before,after}/. Version marker `v3.9.0`. Proper harbor docks were left for a later pass, per review.

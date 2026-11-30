@@ -1144,9 +1144,12 @@ async function ensureBuilt(sid = L.sid) {
     // v3.5.2 graphics stage 4 (world/npcs.js): rounded instanced people with period clothes, faces, and a cheap walk/idle.
     // Replaces the old peg figures on Levels 7–9 (those builds register placements instead of merging peg meshes) and adds
     // people to Levels 1–6. A failure only skips the people.
-    try { const PN = await import("./world/npcs.js"), pn = PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
+    try { const PN = await import("./world/npcs.js"), pn = await PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
       lvl.update = (dt, pos) => { upP.call(lvl, dt, pos); pn.update(FX.frozen != null ? 0 : dt); }; lvl.people = pn;
       if (FX.frozen != null) pn.freeze(FX.frozen); } catch (e) { console.warn("[world] people skipped", e); }
+    // v3.10: one instanced contact-shadow disc under Abigail and every NPC (cheap; stays on when cascaded shadows step down).
+    try { const CS = await import("./world/contact-shadow.js"), cs = CS.enhanceContactShadows({ lvl, getFocus: () => L.pos, getHero: () => L.hero, groundH: B.groundH }), upC = lvl.update;
+      lvl.update = (dt, pos) => { upC.call(lvl, dt, pos); cs.update(); }; lvl.contactShadows = cs; } catch (e) { console.warn("[world] contact shadows skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
     useLevel(sid);
     buildHero();
@@ -1234,7 +1237,7 @@ function setPhase(p) {
   document.body.classList.toggle("world-linked", p === "panel");
   if (stage) stage.hidden = p === "active";
   if (hud) hud.hidden = p !== "active";
-  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 1.05; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
+  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 0.98; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
   if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); bgBuiltFor = null; bgDirty = true; }
   if (p === "panel") L.dirty = true;
   if (was !== p) syncChips();

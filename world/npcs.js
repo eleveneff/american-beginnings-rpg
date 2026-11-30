@@ -538,10 +538,10 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
       const pal = PALS[p.pal] || PALS['l6-coat'];
       skin.set(hexCol(pal.skin), i * 3); hair.set(hexCol(pal.hair), i * 3); cloth.set(hexCol(pal.cloth), i * 3);
       trim.set(hexCol(pal.trim), i * 3); dark.set(hexCol(pal.dark), i * 3); white.set(hexCol(pal.white || '#f2eee2'), i * 3);
-      phase[i] = Math.random() * Math.PI * 2;
-      walk[i * 2] = 0; walk[i * 2 + 1] = meshH * s;
       const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z);
       const y = gh(p.x, p.z), s = p.s || 1;
+      phase[i] = Math.random() * Math.PI * 2;
+      walk[i * 2] = 0; walk[i * 2 + 1] = meshH * s;
       dummy.position.set(p.x, y, p.z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       baseY[i] = y; const rec1 = { x: p.x, z: p.z, y, ry, s, h: meshH, pal: p.pal, role: p.role, kit: role };

@@ -99,7 +99,7 @@ def decimate(verts, norms, faces, target=TARGET):
         return cluster(verts, norms, faces, hi)
     return best[0], best[1], best[2]
 
-def bake(name, obj_name, *, drop=(), target_h=1.62):
+def bake(name, obj_name, *, drop=(), target_h=1.62, legs=None):
     verts, norms, faces = parse_obj(os.path.join(SRC, obj_name))
     if drop:
         drop=set(drop)
@@ -109,6 +109,10 @@ def bake(name, obj_name, *, drop=(), target_h=1.62):
     ys=[verts[i][1] for i in used]
     ymin,ymax=min(ys),max(ys)
     scale=target_h/(ymax-ymin)
+    # Coat hem on the pirate / classy bodies sits near 0.35 of total (hat-included) height.
+    # Shoes take the lowest 0.13 of height so white soldier breeches do not end in bare pointed feet.
+    legs_y = 0.35 * target_h if legs else None
+    shoes_y = 0.13 * target_h if legs else None
     key_to_i={}; pos=[]; nrm=[]; slot=[]; idx=[]
     unknown=set()
     for mat, pts in faces:
@@ -120,12 +124,15 @@ def bake(name, obj_name, *, drop=(), target_h=1.62):
         for vi, ni in pts:
             x,y,z=verts[vi]
             x*=scale; y=(y-ymin)*scale; z*=scale
+            use_sl=sl_i
+            if legs and mat=='Skin' and y < legs_y:
+                use_sl=SLOT_I['dark' if y < shoes_y else legs]
             if 0<=ni<len(norms): nx,ny,nz=norms[ni]
             else: nx,ny,nz=0,1,0
-            k=(round(x,4),round(y,4),round(z,4),round(nx,3),round(ny,3),round(nz,3),sl_i)
+            k=(round(x,4),round(y,4),round(z,4),round(nx,3),round(ny,3),round(nz,3),use_sl)
             if k not in key_to_i:
                 key_to_i[k]=len(pos)//3
-                pos.extend((x,y,z)); nrm.extend((nx,ny,nz)); slot.append(sl_i)
+                pos.extend((x,y,z)); nrm.extend((nx,ny,nz)); slot.append(use_sl)
             tri.append(key_to_i[k])
         idx.extend(tri)
     tris=len(idx)//3
@@ -150,12 +157,16 @@ def main():
          'attribution':'Ultimate Animated Character Pack (November 2019) by Quaternius, CC0 1.0 Universal. https://quaternius.com/packs/ultimatedanimatedcharacter.html',
          'slots':['skin','eye','iris','hair','cloth','trim','dark','white'],
          'templates':{}}
+    # Period silhouettes: colonial men and soldiers use the pirate coat + tricorn
+    # (bandana and scabbard dropped) so 1775 regulars are not in Victorian top hats
+    # and 17th/18th-c townsmen are not in baseball caps. Colonial women drop the
+    # top hat. Native figures stay on the bare Worker / OldClassy bodies.
     specs=[
-        ('woman','OldClassy_Female.obj', dict(target_h=1.58)),
+        ('woman','OldClassy_Female.obj', dict(drop=('Hat',), target_h=1.58)),
         ('womanBare','OldClassy_Female.obj', dict(drop=('Hat',), target_h=1.58)),
-        ('man','Worker_Male.obj', dict(target_h=1.66)),
+        ('man','Pirate_Male.obj', dict(drop=('Red', 'Brown'), target_h=1.66, legs='dark')),
         ('manBare','Worker_Male.obj', dict(drop=('Hat',), target_h=1.66)),
-        ('soldier','OldClassy_Male.obj', dict(target_h=1.70)),
+        ('soldier','Pirate_Male.obj', dict(drop=('Red', 'Brown'), target_h=1.70, legs='white')),
         ('sailor','Pirate_Male.obj', dict(target_h=1.66)),
         ('child','Worker_Female.obj', dict(drop=('Hat',), target_h=1.18)),
     ]

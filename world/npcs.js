@@ -491,9 +491,14 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
   const ringList = rings || lvl.rings || [];
   const pending = (scene.userData.people || []).map((p, i) => ({ ...p, from: 'level', pal: p.pal || guessPal(p.role || 'man', sid, i) }));
   const extra = (PLACEMENTS[sid] || []).map((p, i) => ({ ...p, from: 'extra', pal: p.pal || guessPal(p.role, sid, i) }));
-  const used = pending.map(p => ({ x: p.x, z: p.z }));
   const capN = Math.min(MAX_PEOPLE, LEVEL_CAP[sid] || MAX_PEOPLE);
-  const placed = pending.slice();
+  // Level-registered figures used to skip the start-pad check. Keep them (and extras)
+  // off the spawn lane so a later kit or placement cannot crowd W/Z/A/S tests.
+  const placed = pending.filter(p => {
+    const st = STARTS[sid];
+    return !(st && Math.hypot(p.x - st[0], p.z - st[1]) < 8);
+  });
+  const used = placed.map(p => ({ x: p.x, z: p.z }));
   for (const p of extra) {
     if (!clearSpot(p.x, p.z, cols, ringList, used, sid)) continue;
     const y = gh(p.x, p.z); if (B && B.WATER_Y != null && y < B.WATER_Y + 0.05) continue;

@@ -9,7 +9,10 @@
 export function makeClock() {
   let last = performance.now();
   return { tick() { const n = performance.now(); const raw = Math.max(0, (n - last) / 1000); last = n;
-    return { raw, sim: Math.min(0.05, raw), walk: Math.min(0.15, raw), fx: Math.min(1, raw) }; } };
+    // walk cap 0.4 s: subSteps still slices collision at 0.05 s, so a visible-tab hitch
+    // (SwiftShader ReadPixels, shader compile) does not shrink a 650 ms key-hold to < 1 m.
+    // Frames at 15–60 fps are well under the cap, so everyday feel is unchanged.
+    return { raw, sim: Math.min(0.05, raw), walk: Math.min(0.4, raw), fx: Math.min(1, raw) }; } };
 }
 // Move with real elapsed time but collide in <= 0.05 s slices (no tunnelling, no slow-motion on slow phones).
 export function subSteps(walkDt, maxStep = 0.05) { const n = Math.max(1, Math.ceil(walkDt / maxStep - 1e-6)); return { n, h: walkDt / n }; }

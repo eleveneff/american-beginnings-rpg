@@ -331,21 +331,26 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 184, h = groundH(x, z);
       if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
+  // Keep scatter houses and trees off the start-pad lane (south of the Liberty Tree
+  // at -6,-64). A house at ~6 m used to leave less than 4 m of walkable clearance,
+  // so the input test's open-spot search had to step east toward the brick house.
+  const START_PAD = [-6, -64], START_CLEAR = 10;
+  const offStart = (x, z) => Math.hypot(x - START_PAD[0], z - START_PAD[1]) >= START_CLEAR;
   // town houses fill the blocks between stations (Boston was a crowded port of about 16,000 people)
-  const houses = spots(46, (x, z) => z < RIVER_S - 3 && x > SHORE_X(z) + 4, 4.5, 2.6);
+  const houses = spots(46, (x, z) => z < RIVER_S - 3 && x > SHORE_X(z) + 4 && offStart(x, z), 4.5, 2.6);
   const hA = brickHouseGeo(3.6, 3.2, 3.2, rnd, '#9a4a32'), hB = houseGeo(3.4, 3.0, 2.8, '#b8a888', '#4a4a50', rnd);
   inst(hA, houses.filter((_, i) => i % 2).map(([x, z]) => [x, z, 1]), true, 'houses-brick'); inst(hB, houses.filter((_, i) => !(i % 2)).map(([x, z]) => [x, z, 1]), true, 'houses-wood');
   for (const [x, z] of houses) { circ(x, z, 2.3); occC(x, z, 2.4, groundH(x, z) + 5.2); }
   const sc = () => 0.8 + rnd() * 0.45;
-  const elms = spots(40, () => true).map(([x, z]) => [x, z, sc()]);
-  const maples = spots(30, (x, z) => z > RIVER_N || x > 20).map(([x, z]) => [x, z, sc()]);
+  const elms = spots(40, (x, z) => offStart(x, z)).map(([x, z]) => [x, z, sc()]);
+  const maples = spots(30, (x, z) => offStart(x, z) && (z > RIVER_N || x > 20)).map(([x, z]) => [x, z, sc()]);
   const elmS = M([P(CYL(0.2, 0.28, 2.4, 6), '#5a4634', 0, 1.2, 0), P(new THREE.IcosahedronGeometry(1.8, 1), '#6a8a3a', 0, 3.4, 0, 0, 0, 0, 1.2, 0.8, 1.2, 0.25, rnd)]);
   const mapleGeo = M([P(CYL(0.18, 0.26, 2.0, 6), '#5a4634', 0, 1.0, 0), P(new THREE.IcosahedronGeometry(1.6, 1), '#8a9a3a', 0, 3.0, 0, 0, 0, 0, 1.1, 0.9, 1.1, 0.3, rnd)]);
   inst(elmS, elms, true, 'elms'); inst(mapleGeo, maples, true, 'maples');
   for (const L of [elms, maples]) for (const [x, z, s] of L) { circ(x, z, 0.28 * s + 0.12); occC(x, z, 1.6 * s, groundH(x, z) + 4.5 * s, groundH(x, z) + 1.8 * s); }
   const tuftGeo = vc(new THREE.ConeGeometry(0.12, 0.5, 4), '#8a9a50', 0.2, rnd), rockGeo = vc(new THREE.DodecahedronGeometry(0.6, 0), '#8a8076', 0.2, rnd);
   inst(tuftGeo, spots(260, (x, z, h) => h < 8, 1.8, 0.3).map(([x, z]) => [x, z, 0.8 + rnd() * 0.6]), false, 'tufts');
-  inst(rockGeo, spots(24, () => true, 2.2, 0.6).map(([x, z]) => [x, z, 0.4 + rnd() * 0.6]), true, 'rocks');
+  inst(rockGeo, spots(24, (x, z) => offStart(x, z), 2.2, 0.6).map(([x, z]) => [x, z, 0.4 + rnd() * 0.6]), true, 'rocks');
   { const g = []; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, R = 190 + rnd() * 40, x = Math.cos(a) * R, z = Math.sin(a) * R; const h = 8 + rnd() * 10;   // far hills
       const cone = vc(new THREE.ConeGeometry(h * 3, h, 7, 2), '#7a8a7a', 0.1, rnd); cone.translate(x, h / 2 - 3, z); g.push(cone); }
     const far = new THREE.Mesh(M(g), new THREE.MeshLambertMaterial({ vertexColors: true, fog: true })); far.userData.noMerge = true; far.name = 'far'; scene.add(far); }

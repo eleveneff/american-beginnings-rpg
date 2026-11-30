@@ -14,3 +14,12 @@ vendored under its MIT license (`vendor/`). Landmark silhouettes and costumes ar
 checked against public-domain or no-known-restriction sources (Library of Congress,
 National Park Service, Colonial Williamsburg, Massachusetts Historical Society)
 as listed in the graphics plan and `accuracy-log.md`.
+
+## Characters (v3.10)
+
+Bind-pose NPC meshes are from the Ultimate Animated Character Pack
+(November 2019) by Quaternius, licensed [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+Official page: https://quaternius.com/packs/ultimatedanimatedcharacter.html
+(also listed at OpenGameArt). See [assets/people/LICENSE.md](assets/people/LICENSE.md).
+The meshes were simplified and recolored here with historically chosen
+period palettes; Abigail remains an original, portrait-matched figure.

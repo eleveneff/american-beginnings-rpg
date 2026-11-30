@@ -20,7 +20,10 @@ run "6/8 instanced people (count, draw-call cap, every level) (v3.5.2)" node tes
 run "7/12 HUD clipping, 24 px margin and 48 px targets (4 device sizes)" node tests/ui-clip-test.js
 run "8/12 sound bus (prompt, mute key, quiet, ambience start/stop)" node tests/audio-test.js
 run "9/12 landmark open-spot visibility, Levels 1-9 (v3.7-v3.8)" node tests/landmark-visibility-test.js
-run "10/12 pause the 3D world during lessons and mini-game cards; one touch set (v3.9.1)" node tests/perf-health-test.js
-if [ -z "${QUICK:-}" ]; then run "11/12 screenshot sweep (iPad L/P and phone, eye height + aerial)" node tests/shot-sweep.js; else echo; echo "=== 11/12 screenshot sweep skipped (QUICK=1) ==="; fi
-if [ -z "${QUICK:-}" ]; then run "12/12 headless walkthrough (blank/sky-only, 404s, WebGL, console)" node tests/walkthrough-test.js; else echo; echo "=== 12/12 walkthrough skipped (QUICK=1) ==="; fi
+run "10/14 pause the 3D world during lessons and mini-game cards; one touch set (v3.9.1)" node tests/perf-health-test.js
+run "11/14 modest ACES exposure, no washed-out or too-dark brown frames (v3.10)" node tests/exposure-test.js
+run "12/15 iPad camera occlusion (props ≤10% / 3%) and people counts (v3.10)" node tests/camera-occlusion-test.js
+run "13/15 optional Go deeper YouTube links (no First Americans; well-formed hrefs)" node tests/go-deeper-test.js
+if [ -z "${QUICK:-}" ]; then run "14/15 screenshot sweep (iPad L/P and phone, eye height + aerial)" node tests/shot-sweep.js; else echo; echo "=== 14/15 screenshot sweep skipped (QUICK=1) ==="; fi
+if [ -z "${QUICK:-}" ]; then run "15/15 headless walkthrough (blank/sky-only, 404s, WebGL, console)" node tests/walkthrough-test.js; else echo; echo "=== 15/15 walkthrough skipped (QUICK=1) ==="; fi
 echo; if [ $fail = 0 ]; then echo "HARNESS PASSED ($VER)"; else echo "HARNESS FAILED ($VER)"; exit 1; fi

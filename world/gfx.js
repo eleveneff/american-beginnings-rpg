@@ -2,7 +2,7 @@
 // AB changes (see /workspace/abrpg-design/graphics-kit-review.md §2):
 //  • own key 'americanBeginningsRPG_gfx' (never inside the progress save); button '#gfx-mode' lives in the walk HUD;
 //  • Auto caps the pixel ratio at 1.5 (2 only in High); Low = one 1024 hard (PCF) sun shadow, no ink outlines, pixel ratio 1 (v2.6: shadows kept so props don't float);
-//  • ACES tone mapping at exposure ~1.05 with a cooler Ice Age sun (#ffe9d0), cool fill + hemisphere;
+//  • ACES tone mapping at a modest exposure ~0.98 with a cooler Ice Age sun (#ffe9d0), cool fill + hemisphere;
 //  • follow-shadow box ±25 m, snapped to shadow texels (unchanged from the kit);
 //  • adaptive DPR reports slow streaks to onSlow() so the world can offer Classic mode (never forced).
 // v3.5.0: one sun vector for the shadow light, the sky disc and the sky bloom (elevation about 42°, was 56°: longer shadows read better; the 47 m offset is unchanged)
@@ -15,7 +15,7 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   const st = { mode: readGfxMode(), dpr: renderer.getPixelRatio(), cap: 1.5, floor: 0.75, acc: 0, n: 0, slowFor: 0, changes: 0, shadowSize: 2048, phone, shadows: true };
 
   // ---- 1: tone mapping + light rebalance (cooler than the kit's pastel castle)
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
   if (hemi) { hemi.color.set('#e4eefc'); hemi.groundColor.set('#9a8f74'); hemi.intensity = 1.1; }
   sun.color.set('#ffe9d0'); sun.intensity = 2.0;
   const fill = new THREE.DirectionalLight('#c9dcff', 0.4); fill.position.set(-30, 18, -25); scene.add(fill);

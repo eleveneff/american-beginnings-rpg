@@ -220,19 +220,31 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
       const g = g0.clone(); g.applyMatrix4(obj.matrix); if (colorOf) { const k = colorOf(x, z, i), cc = g.attributes.color; for (let j = 0; j < cc.count; j++) cc.setXYZ(j, cc.getX(j) * k.r, cc.getY(j) * k.g, cc.getZ(j) * k.b); } bake.push(g); });
     out.parts[name] = list.length; };
   const D = look.density * 1.1, pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  // v3.10: decorative props beside a walking path, start, or ring stay at knee height (0.45 m) so they cannot fill the iPad camera.
+  const KNEE = 0.45;
+  const nearPath = (x, z) => {
+    if (B.pathDist && B.pathDist(x, z) < 6) return true;
+    for (const r of ringPts) if (Math.hypot(x - r.x, z - r.z) < 4) return true;
+    return false;
+  };
+  const capNear = (list, baseH) => list.map(it => {
+    const [x, z, s, sy, ry] = it; if (!nearPath(x, z)) return it;
+    const yk = s * (sy || 1); if (baseH * yk <= KNEE) return it;
+    return [x, z, s, (KNEE / baseH) / Math.max(0.05, s), ry];
+  });
   const rockC = (x, z) => C(typeof look.rock === 'function' ? look.rock(x, z) : look.rock).multiplyScalar(0.85 + rnd() * 0.3);
   inst(pebbleGeo(), spots(Math.round(240 * D), 1.2).map(([x, z]) => [x, z, 0.1 + rnd() * rnd() * 0.32, 1, rnd() * 6.28]), rockC, 'gfx-pebbles', 0.1);
-  // v2.6.1b: low boulder clusters (bedded about a third into the ground, knee height at most, so walking through one never looks odd)
+  // v2.6.1b + v3.10: low boulder clusters, knee height at most near paths (bedded about a third into the ground)
   { const bl = []; for (const [x0, z0] of spots(Math.round(34 * D), 2.2)) { const n = 1 + Math.floor(rnd() * 3), s0 = 0.35 + rnd() * 0.4;
       for (let i = 0; i < n; i++) { const x = x0 + (rnd() - 0.5) * 2.2 * (i ? 1 : 0), z = z0 + (rnd() - 0.5) * 2.2 * (i ? 1 : 0); if (i && !free(x, z, 2.2)) continue; bl.push([x, z, s0 * (i ? 0.45 + rnd() * 0.4 : 1), 1, rnd() * 6.28]); } }
-    inst(boulderGeo(), bl, rockC, 'gfx-boulders', -0.12); }
+    inst(boulderGeo(), capNear(bl, 1.12), rockC, 'gfx-boulders', -0.12); }
   const grassC = (x, z) => { const gc = gcol.get(gk(x, z)), k = C(look.grass); if (gc) k.lerp(new THREE.Color(gc[0] * 0.78, gc[1] * 0.82, gc[2] * 0.7), 0.6); return k.multiplyScalar(0.85 + rnd() * 0.25); };   // tufts take the colour of the ground they grow on
-  inst(grassGeo(), spots(Math.round(320 * D), 1.0).concat(spotsNear(Math.round(520 * D), 1.0)).map(([x, z]) => [x, z, 1.0 + rnd() * 0.9, 0.8 + rnd() * 0.6, rnd() * 6.28]), grassC, 'gfx-grass', -0.02);
+  inst(grassGeo(), capNear(spots(Math.round(320 * D), 1.0).concat(spotsNear(Math.round(520 * D), 1.0)).map(([x, z]) => [x, z, 1.0 + rnd() * 0.9, 0.8 + rnd() * 0.6, rnd() * 6.28]), 0.60), grassC, 'gfx-grass', -0.02);
   const plantAt = (x, z) => look.plantCol ? look.plantCol(x, z) : look.plant;
-  const pl = spots(Math.round(260 * D), 1.4).filter(([x, z]) => plantAt(x, z)).map(([x, z]) => [x, z, 0.7 + rnd() * 0.7, 0.8 + rnd() * 0.4, rnd() * 6.28]);
+  const pl = capNear(spots(Math.round(260 * D), 1.4).filter(([x, z]) => plantAt(x, z)).map(([x, z]) => [x, z, 0.7 + rnd() * 0.7, 0.8 + rnd() * 0.4, rnd() * 6.28]), 0.50);
   inst(plantGeo(), pl, (x, z) => C(plantAt(x, z)).multiplyScalar(0.85 + rnd() * 0.3), 'gfx-plants', -0.02);
   const greenAt = (x, z) => { const gc = gcol.get(gk(x, z)); return !gc || gc[1] >= gc[0] * 0.9; };
-  const fl = spots(Math.round(300 * D), 1.4).concat(spotsNear(Math.round(240 * D), 1.4)).filter(([x, z]) => sid !== 's2' || greenAt(x, z)).map(([x, z]) => [x, z, 0.8 + rnd() * 0.6, 1, rnd() * 6.28]);
+  const fl = capNear(spots(Math.round(300 * D), 1.4).concat(spotsNear(Math.round(240 * D), 1.4)).filter(([x, z]) => sid !== 's2' || greenAt(x, z)).map(([x, z]) => [x, z, 0.8 + rnd() * 0.6, 1, rnd() * 6.28]), 0.28);
   const flowerCol = fl.map(([x, z]) => C(pick(typeof look.flowers === 'function' ? look.flowers(x, z) : look.flowers)));
   inst(flowerStem(), fl, null, 'gfx-flower-stems', 0);
   inst(flowerHeads(), fl, (x, z, i) => flowerCol[i], 'gfx-flowers', 0);

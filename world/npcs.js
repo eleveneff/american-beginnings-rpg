@@ -1,15 +1,16 @@
-// world/npcs.js — v3.5.2 instanced, rounded people for every level.
-// Six body templates (woman, man, child, hunter, militia, soldier) with faces, period costume palettes, and
-// instanced drawing (at most 4 InstancedMeshes / draw calls per level, at most 60 people). Built in-house so
-// clothing can be era-accurate; pack characters wear modern or fantasy clothes, so they are not used.
+// world/npcs.js — v3.10 instanced people for every level.
+// Vendored CC0 Quaternius bind-pose meshes (assets/people/), recolored with period palettes.
+// At most 4 InstancedMeshes / draw calls per level, at most 36 people. Procedural capsule
+// templates remain as a fallback if the kit fails to load.
 // Animate only within 25 m (a cheap limb swing in the shader, plus a bob on the instance matrix). A person
 // within 0.6 m of the lens shrinks out of the way, same idea as the tree fade.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import { loadPeopleKit, kitKey, geometryFromTemplate } from './people-kit.js';
 
-export const MAX_PEOPLE = 60, MAX_DRAWS = 4, ANIM_R = 25, NEAR_FADE = 0.6;
+export const MAX_PEOPLE = 36, MAX_DRAWS = 4, ANIM_R = 25, NEAR_FADE = 0.6;
 // Dense later levels stay under the 120% triangle gate (sky/terrain already used most of the old v3.4.2 headroom).
-const LEVEL_CAP = { s7: 36, s9: 36 };
+const LEVEL_CAP = { s1: 36, s2: 36, s3: 36, s4: 36, s5: 36, s6: 36, s7: 36, s8: 36, s9: 36 };
 
 const SLOT = { skin: 0.02, eye: 0.12, iris: 0.18, hair: 0.28, cloth: 0.50, trim: 0.68, dark: 0.86, white: 0.96 };
 function colored(geo, slot) {
@@ -401,13 +402,13 @@ function guessPal(role, sid, i) {
 
 function makeMat() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.customProgramCacheKey = () => 'abrpg-npc-v352';
+  mat.customProgramCacheKey = () => 'abrpg-npc-v310b';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uTime = { value: 0 };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec3 instSkin; attribute vec3 instHair; attribute vec3 instCloth; attribute vec3 instTrim; attribute vec3 instDark; attribute vec3 instWhite;
-attribute float instPhase; attribute float instWalk;
+attribute float instPhase; attribute vec2 instWalk;
 uniform float uTime;
 `)
       .replace('#include <color_vertex>', `
@@ -425,19 +426,20 @@ uniform float uTime;
 `)
       .replace('#include <begin_vertex>', `
 vec3 transformed = vec3(position);
-float ph = instPhase + uTime * (1.8 + 3.4 * instWalk);
-if (transformed.y < 0.70) {
+float walk = instWalk.x, hK = instWalk.y > 0.4 ? instWalk.y / 1.55 : 1.0;
+float ph = instPhase + uTime * (1.8 + 3.4 * walk);
+if (transformed.y < 0.70 * hK) {
   float side = sign(transformed.x + 0.0001);
-  float swing = sin(ph) * side * (0.28 * instWalk + 0.03);
+  float swing = sin(ph) * side * (0.28 * walk + 0.03);
   float c = cos(swing), s = sin(swing);
-  vec3 p = transformed; p.y -= 0.70;
-  transformed = vec3(p.x, p.z * s + p.y * c + 0.70, p.z * c - p.y * s);
-} else if (transformed.y > 0.85 && transformed.y < 1.22 && abs(transformed.x) > 0.14) {
+  vec3 p = transformed; p.y -= 0.70 * hK;
+  transformed = vec3(p.x, p.z * s + p.y * c + 0.70 * hK, p.z * c - p.y * s);
+} else if (transformed.y > 0.85 * hK && transformed.y < 1.28 * hK && abs(transformed.x) > 0.14 * hK) {
   float side = sign(transformed.x);
-  float swing = sin(ph) * -side * (0.18 * instWalk);
+  float swing = sin(ph) * -side * (0.18 * walk);
   float c = cos(swing), s = sin(swing);
-  vec3 p = transformed; p.y -= 1.08;
-  transformed = vec3(p.x, p.z * s + p.y * c + 1.08, p.z * c - p.y * s);
+  vec3 p = transformed; p.y -= 1.08 * hK;
+  transformed = vec3(p.x, p.z * s + p.y * c + 1.08 * hK, p.z * c - p.y * s);
 }
 `);
     mat.userData.shader = shader;
@@ -480,17 +482,23 @@ function trimToCap(placed, capN) {
   return list;
 }
 
-export function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, groundH }) {
+export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, groundH }) {
   const scene = lvl && lvl.scene; if (!scene) return { update() {}, freeze() {}, dispose() {}, count: 0, draws: 0 };
   if (typeof location !== 'undefined' && /(?:^|[?&])nopeople=1(?:&|$)/.test(location.search)) return { update() {}, freeze() {}, dispose() {}, count: 0, draws: 0 };
+  const kit = await loadPeopleKit();
   const gh = groundH || (B && B.groundH) || ((x, z) => 0);
   const cols = (lvl.colliders && lvl.colliders.out) || [];
   const ringList = rings || lvl.rings || [];
   const pending = (scene.userData.people || []).map((p, i) => ({ ...p, from: 'level', pal: p.pal || guessPal(p.role || 'man', sid, i) }));
   const extra = (PLACEMENTS[sid] || []).map((p, i) => ({ ...p, from: 'extra', pal: p.pal || guessPal(p.role, sid, i) }));
-  const used = pending.map(p => ({ x: p.x, z: p.z }));
   const capN = Math.min(MAX_PEOPLE, LEVEL_CAP[sid] || MAX_PEOPLE);
-  const placed = pending.slice();
+  // Level-registered figures used to skip the start-pad check. Keep them (and extras)
+  // off the spawn lane so a later kit or placement cannot crowd W/Z/A/S tests.
+  const placed = pending.filter(p => {
+    const st = STARTS[sid];
+    return !(st && Math.hypot(p.x - st[0], p.z - st[1]) < 8);
+  });
+  const used = placed.map(p => ({ x: p.x, z: p.z }));
   for (const p of extra) {
     if (!clearSpot(p.x, p.z, cols, ringList, used, sid)) continue;
     const y = gh(p.x, p.z); if (B && B.WATER_Y != null && y < B.WATER_Y + 0.05) continue;
@@ -505,38 +513,44 @@ export function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, groundH })
     if (p.from === 'extra') cols.push({ type: 'c', x: p.x, z: p.z, r: 0.3 });
   }
 
-  // at most 4 templates this level, keeping the most-used
-  const counts = {}; for (const p of placed) { const r = p.role || 'man'; counts[r] = (counts[r] || 0) + 1; }
-  const keep = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).filter(r => TEMPLATES[r]).slice(0, MAX_DRAWS);
-  const fallback = keep[0] || 'man';
-  for (const p of placed) if (!keep.includes(p.role)) p.role = (p.role === 'child' && keep.includes('woman')) ? 'woman' : (p.role === 'hunter' && keep.includes('man')) ? 'man' : fallback;
+  // at most 4 body meshes this level, keeping the most-used kit (or procedural) keys
+  for (const p of placed) p.kit = kit ? kitKey(p) : (p.role || 'man');
+  const counts = {}; for (const p of placed) { const r = p.kit; counts[r] = (counts[r] || 0) + 1; }
+  const allowed = kit ? Object.keys(kit.templates || {}) : Object.keys(TEMPLATES);
+  const keep = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).filter(r => allowed.includes(r)).slice(0, MAX_DRAWS);
+  const fallback = keep[0] || (kit ? 'man' : 'man');
+  for (const p of placed) if (!keep.includes(p.kit)) p.kit = fallback;
 
   const byRole = {};
-  for (const p of placed) (byRole[p.role] || (byRole[p.role] = [])).push(p);
+  for (const p of placed) (byRole[p.kit] || (byRole[p.kit] = [])).push(p);
 
   const mat = makeMat();
   const group = new THREE.Group(); group.name = 'people'; group.userData.noMerge = true; scene.add(group);
   const meshes = [];
   const dummy = new THREE.Object3D();
+  const placedOut = [];
   for (const role of Object.keys(byRole)) {
-    const list = byRole[role], n = list.length, geo = TEMPLATES[role]();
+    const list = byRole[role], n = list.length;
+    const geo = kit ? (geometryFromTemplate(kit, role) || TEMPLATES[list[0].role === 'child' ? 'child' : (list[0].role === 'woman' ? 'woman' : 'man')]()) : TEMPLATES[role]();
+    const meshH = (geo.userData && geo.userData.height) || 1.6;
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     mesh.name = 'people-' + role; mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.noMerge = true; mesh.frustumCulled = false;
     const skin = new Float32Array(n * 3), hair = new Float32Array(n * 3), cloth = new Float32Array(n * 3), trim = new Float32Array(n * 3), dark = new Float32Array(n * 3), white = new Float32Array(n * 3);
-    const phase = new Float32Array(n), walk = new Float32Array(n), baseY = new Float32Array(n), scaleK = new Float32Array(n).fill(1);
+    const phase = new Float32Array(n), walk = new Float32Array(n * 2), baseY = new Float32Array(n), scaleK = new Float32Array(n).fill(1);
     const rec = [];
     list.forEach((p, i) => {
       const pal = PALS[p.pal] || PALS['l6-coat'];
       skin.set(hexCol(pal.skin), i * 3); hair.set(hexCol(pal.hair), i * 3); cloth.set(hexCol(pal.cloth), i * 3);
       trim.set(hexCol(pal.trim), i * 3); dark.set(hexCol(pal.dark), i * 3); white.set(hexCol(pal.white || '#f2eee2'), i * 3);
-      phase[i] = Math.random() * Math.PI * 2;
-      walk[i] = 0;
       const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z);
-      const y = gh(p.x, p.z), s = (p.s || 1) * (p.role === 'child' && role === 'woman' ? 0.78 : 1);
+      const y = gh(p.x, p.z), s = p.s || 1;
+      phase[i] = Math.random() * Math.PI * 2;
+      walk[i * 2] = 0; walk[i * 2 + 1] = meshH * s;
       dummy.position.set(p.x, y, p.z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      baseY[i] = y; rec.push({ x: p.x, z: p.z, y, ry, s, pal: p.pal, role });
+      baseY[i] = y; const rec1 = { x: p.x, z: p.z, y, ry, s, h: meshH, pal: p.pal, role: p.role, kit: role };
+      rec.push(rec1); placedOut.push(rec1);
     });
     geo.setAttribute('instSkin', new THREE.InstancedBufferAttribute(skin, 3));
     geo.setAttribute('instHair', new THREE.InstancedBufferAttribute(hair, 3));
@@ -545,13 +559,13 @@ export function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, groundH })
     geo.setAttribute('instDark', new THREE.InstancedBufferAttribute(dark, 3));
     geo.setAttribute('instWhite', new THREE.InstancedBufferAttribute(white, 3));
     geo.setAttribute('instPhase', new THREE.InstancedBufferAttribute(phase, 1));
-    geo.setAttribute('instWalk', new THREE.InstancedBufferAttribute(walk, 1));
+    geo.setAttribute('instWalk', new THREE.InstancedBufferAttribute(walk, 2));
     mesh.instanceMatrix.needsUpdate = true;
     group.add(mesh);
     meshes.push({ mesh, n, rec, phase, walk, baseY, scaleK, role });
   }
 
-  const out = { count: placed.length, draws: meshes.length, roles: Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), parts: { people: placed.length }, group, meshes };
+  const out = { count: placed.length, draws: meshes.length, roles: Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), parts: { people: placed.length, kit: !!kit }, group, meshes, placed: placedOut, kit: !!kit };
   let t = 0, frozen = null;
   out.freeze = v => { frozen = (v === false || v == null) ? null : (typeof v === 'number' ? v : 10); };
   out.time = () => (frozen != null ? frozen : t);
@@ -570,10 +584,10 @@ export function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, groundH })
         const dHero = (fx != null) ? Math.hypot(r.x - fx, r.z - fz) : 99;
         const dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
         const wantWalk = dHero < ANIM_R ? 0.55 : 0; // a gentle in-place walk when she is nearby; idle bob otherwise
-        if (Math.abs(m.walk[i] - wantWalk) > 0.05) { m.walk[i] += (wantWalk - m.walk[i]) * Math.min(1, (dt || 0.016) * 3); walkDirty = true; }
+        if (Math.abs(m.walk[i * 2] - wantWalk) > 0.05) { m.walk[i * 2] += (wantWalk - m.walk[i * 2]) * Math.min(1, (dt || 0.016) * 3); walkDirty = true; }
         let k = 1;
         if (dCam < NEAR_FADE + 0.4) k = Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE));
-        const bob = (dHero < ANIM_R ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i], 0.25) : 0);
+        const bob = (dHero < ANIM_R ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i * 2], 0.25) : 0);
         if (Math.abs(k - m.scaleK[i]) > 0.01 || bob > 0.001 || dHero < ANIM_R) {
           m.scaleK[i] = k;
           dummy2.position.set(r.x, r.y + bob, r.z);

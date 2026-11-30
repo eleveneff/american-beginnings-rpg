@@ -1144,9 +1144,12 @@ async function ensureBuilt(sid = L.sid) {
     // v3.5.2 graphics stage 4 (world/npcs.js): rounded instanced people with period clothes, faces, and a cheap walk/idle.
     // Replaces the old peg figures on Levels 7–9 (those builds register placements instead of merging peg meshes) and adds
     // people to Levels 1–6. A failure only skips the people.
-    try { const PN = await import("./world/npcs.js"), pn = PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
+    try { const PN = await import("./world/npcs.js"), pn = await PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
       lvl.update = (dt, pos) => { upP.call(lvl, dt, pos); pn.update(FX.frozen != null ? 0 : dt); }; lvl.people = pn;
       if (FX.frozen != null) pn.freeze(FX.frozen); } catch (e) { console.warn("[world] people skipped", e); }
+    // v3.10: one instanced contact-shadow disc under Abigail and every NPC (cheap; stays on when cascaded shadows step down).
+    try { const CS = await import("./world/contact-shadow.js"), cs = CS.enhanceContactShadows({ lvl, getFocus: () => L.pos, getHero: () => L.hero, groundH: B.groundH }), upC = lvl.update;
+      lvl.update = (dt, pos) => { upC.call(lvl, dt, pos); cs.update(); }; lvl.contactShadows = cs; } catch (e) { console.warn("[world] contact shadows skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
     useLevel(sid);
     buildHero();
@@ -1234,7 +1237,7 @@ function setPhase(p) {
   document.body.classList.toggle("world-linked", p === "panel");
   if (stage) stage.hidden = p === "active";
   if (hud) hud.hidden = p !== "active";
-  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 1.05; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
+  if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 0.98; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
   if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); bgBuiltFor = null; bgDirty = true; }
   if (p === "panel") L.dirty = true;
   if (was !== p) syncChips();
@@ -1660,7 +1663,7 @@ window.__world = {
   teleport(x, z, zone) { if (!L.built) return false; L.zone = zone || (x > 2000 ? "cave" : "out"); L.pos.set(x, 0, z); L.wade = 0; moveHeroTo(x, z, L.zone); return true; },
   faceCam(a) { L.camYaw = a; L.yaw = a; L.dz.snap(a); L.th.reset(); if (L.built && L.hero) placeCamera(0, true); return true; },   // v2.8.2: a scripted view jump snaps the camera (no rate-limited pull-in from the old view)
   ford: () => ({ armed: F.armed, row: F.row, done: F.done, solved: L.built ? fordSolved() : false, rows: F.lay ? F.lay.rows.map(r => ({ right: r.right, key: r.ev.key, when: r.ev.when, name: fordName(r.ev), wrong: r.wrong && r.wrong.key })) : null, stones: L.built ? L.mods.B.STONES.map(s => ({ x: s.x, z: s.z, row: s.row, side: s.side })) : [], labels: F.vis ? F.vis.items.filter(i => i.sp.visible).length : 0, miss: F.miss.slice(), good: F.good && { row: F.good.row, x: F.good.x, z: F.good.z }, marks: F.vis ? F.vis.items.map(i => ({ row: i.s.row, side: i.s.side, key: i.key, label: i.sp.visible, glow: i.gl.visible })) : [], strip: (() => { const e = document.getElementById("w-ford"); return e && !e.hidden ? e.textContent : ""; })(), respawn: L.mods && L.mods.B && L.mods.B.FORD_RESPAWN, riverZ: L.mods && L.mods.B && L.mods.B.riverZ ? L.mods.B.riverZ(-5) : null }),
-  use: () => useRing(), resume: () => resume(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(), exitLevel: (toClassic) => exitLevel(!!toClassic),
+  use: () => useRing(), openLesson: (sid, i) => openPanel(() => window.ABRPG.lesson(sid, i, false)), resume: () => resume(), card: () => (L.cardOpen ? document.getElementById("w-card").textContent : null), closeCard: () => closeCard(), exitLevel: (toClassic) => exitLevel(!!toClassic),
   get level() { return L.sid; }, readS2: () => W.read.s2.slice(), at: () => JSON.parse(JSON.stringify(W.at)), seen: () => ({ ...W.seen }),
   sort: () => ({ active: SP.active, cur: SP.cur && SP.cur.t, key: SP.cur && SP.cur.key, left: SP.h ? SP.h.left() : null, mistakes: SP.h ? SP.h.mistakes() : null, hint: SP.hintBin, mats: L.lvl && L.lvl.mats ? L.lvl.mats.map(m => ({ bin: m.bin, x: m.x, z: m.z, bundles: m.bundles, glow: !!m.glowOn })) : [] }),
   stations: () => (L.mods && L.mods.B.STATIONS) || null, solid: (x, z) => solidAt(x, z), walkable: (x, z) => walkable(x, z),

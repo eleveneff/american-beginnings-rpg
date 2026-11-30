@@ -5,9 +5,11 @@
 Branch `v3.10-realism`, worktree `/workspace/abrpg-v310`, from main `5d6b005` (v3.9.1). John picked four items. Publish once tests pass (normal merge, no force-push).
 
 ### Status
+- Shader: pack body height into instWalk (vec2) so SwiftShader does not hit "Too many attributes (instH)".
 1. Lighting and exposure pass — in progress (ACES already on; modest per-era exposure, less muddy brown, luma test).
 2. Soft instanced contact shadows under Abigail and every NPC — in progress.
 3. iPad-first review + camera-occlusion test (props ≤10% of a test frame, one piece ≤3%; path-side props capped at knee height; people counts checked) — in progress.
+5. Optional "Go deeper" YouTube buttons on Exploration, English Colonies, French and Indian War, and Road to Revolution lessons (never First Americans); new tab, rel=noopener, no stars, no progress gate. — in progress.
 4. Real 3D people from vendored CC0 Quaternius Ultimate Animated Character Pack (Nov 2019, CC0), recolored with period palettes; 36-person cap; Abigail stays the portrait-matched 3D hero (auburn hair, centre part — the portrait is not blonde). — in progress.
 
 ### How to resume

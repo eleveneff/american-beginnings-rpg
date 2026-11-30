@@ -402,13 +402,13 @@ function guessPal(role, sid, i) {
 
 function makeMat() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.customProgramCacheKey = () => 'abrpg-npc-v310';
+  mat.customProgramCacheKey = () => 'abrpg-npc-v310b';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uTime = { value: 0 };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec3 instSkin; attribute vec3 instHair; attribute vec3 instCloth; attribute vec3 instTrim; attribute vec3 instDark; attribute vec3 instWhite;
-attribute float instPhase; attribute float instWalk; attribute float instH;
+attribute float instPhase; attribute vec2 instWalk;
 uniform float uTime;
 `)
       .replace('#include <color_vertex>', `
@@ -426,17 +426,17 @@ uniform float uTime;
 `)
       .replace('#include <begin_vertex>', `
 vec3 transformed = vec3(position);
-float ph = instPhase + uTime * (1.8 + 3.4 * instWalk);
-float hK = instH > 0.4 ? instH / 1.55 : 1.0;
+float walk = instWalk.x, hK = instWalk.y > 0.4 ? instWalk.y / 1.55 : 1.0;
+float ph = instPhase + uTime * (1.8 + 3.4 * walk);
 if (transformed.y < 0.70 * hK) {
   float side = sign(transformed.x + 0.0001);
-  float swing = sin(ph) * side * (0.28 * instWalk + 0.03);
+  float swing = sin(ph) * side * (0.28 * walk + 0.03);
   float c = cos(swing), s = sin(swing);
   vec3 p = transformed; p.y -= 0.70 * hK;
   transformed = vec3(p.x, p.z * s + p.y * c + 0.70 * hK, p.z * c - p.y * s);
 } else if (transformed.y > 0.85 * hK && transformed.y < 1.28 * hK && abs(transformed.x) > 0.14 * hK) {
   float side = sign(transformed.x);
-  float swing = sin(ph) * -side * (0.18 * instWalk);
+  float swing = sin(ph) * -side * (0.18 * walk);
   float c = cos(swing), s = sin(swing);
   vec3 p = transformed; p.y -= 1.08 * hK;
   transformed = vec3(p.x, p.z * s + p.y * c + 1.08 * hK, p.z * c - p.y * s);
@@ -532,17 +532,16 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     mesh.name = 'people-' + role; mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.noMerge = true; mesh.frustumCulled = false;
     const skin = new Float32Array(n * 3), hair = new Float32Array(n * 3), cloth = new Float32Array(n * 3), trim = new Float32Array(n * 3), dark = new Float32Array(n * 3), white = new Float32Array(n * 3);
-    const phase = new Float32Array(n), walk = new Float32Array(n), baseY = new Float32Array(n), scaleK = new Float32Array(n).fill(1), instH = new Float32Array(n);
+    const phase = new Float32Array(n), walk = new Float32Array(n * 2), baseY = new Float32Array(n), scaleK = new Float32Array(n).fill(1);
     const rec = [];
     list.forEach((p, i) => {
       const pal = PALS[p.pal] || PALS['l6-coat'];
       skin.set(hexCol(pal.skin), i * 3); hair.set(hexCol(pal.hair), i * 3); cloth.set(hexCol(pal.cloth), i * 3);
       trim.set(hexCol(pal.trim), i * 3); dark.set(hexCol(pal.dark), i * 3); white.set(hexCol(pal.white || '#f2eee2'), i * 3);
       phase[i] = Math.random() * Math.PI * 2;
-      walk[i] = 0;
+      walk[i * 2] = 0; walk[i * 2 + 1] = meshH * s;
       const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z);
       const y = gh(p.x, p.z), s = p.s || 1;
-      instH[i] = meshH * s;
       dummy.position.set(p.x, y, p.z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       baseY[i] = y; const rec1 = { x: p.x, z: p.z, y, ry, s, h: meshH, pal: p.pal, role: p.role, kit: role };
@@ -555,8 +554,7 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     geo.setAttribute('instDark', new THREE.InstancedBufferAttribute(dark, 3));
     geo.setAttribute('instWhite', new THREE.InstancedBufferAttribute(white, 3));
     geo.setAttribute('instPhase', new THREE.InstancedBufferAttribute(phase, 1));
-    geo.setAttribute('instWalk', new THREE.InstancedBufferAttribute(walk, 1));
-    geo.setAttribute('instH', new THREE.InstancedBufferAttribute(instH, 1));
+    geo.setAttribute('instWalk', new THREE.InstancedBufferAttribute(walk, 2));
     mesh.instanceMatrix.needsUpdate = true;
     group.add(mesh);
     meshes.push({ mesh, n, rec, phase, walk, baseY, scaleK, role });
@@ -581,10 +579,10 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
         const dHero = (fx != null) ? Math.hypot(r.x - fx, r.z - fz) : 99;
         const dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
         const wantWalk = dHero < ANIM_R ? 0.55 : 0; // a gentle in-place walk when she is nearby; idle bob otherwise
-        if (Math.abs(m.walk[i] - wantWalk) > 0.05) { m.walk[i] += (wantWalk - m.walk[i]) * Math.min(1, (dt || 0.016) * 3); walkDirty = true; }
+        if (Math.abs(m.walk[i * 2] - wantWalk) > 0.05) { m.walk[i * 2] += (wantWalk - m.walk[i * 2]) * Math.min(1, (dt || 0.016) * 3); walkDirty = true; }
         let k = 1;
         if (dCam < NEAR_FADE + 0.4) k = Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE));
-        const bob = (dHero < ANIM_R ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i], 0.25) : 0);
+        const bob = (dHero < ANIM_R ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i * 2], 0.25) : 0);
         if (Math.abs(k - m.scaleK[i]) > 0.01 || bob > 0.001 || dHero < ANIM_R) {
           m.scaleK[i] = k;
           dummy2.position.set(r.x, r.y + bob, r.z);

@@ -480,6 +480,25 @@
     if (x.url) h += '<p class="src-url">Source: <a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(host) + "</a></p>";
     return h + "</div>";
   }
+  function goDeeperList(sid, l) {
+    var map = C.goDeeper && C.goDeeper[sid], list = (map && l && l.topic && map[l.topic]) ? map[l.topic].slice() : [];
+    if (l && l.goDeeper && l.goDeeper.length) list = list.concat(l.goDeeper);
+    return list;
+  }
+  /* v3.10: optional YouTube "Go deeper" links. They never pay stars or gate a scroll. */
+  function goDeeperBlock(sid, l) {
+    var list = goDeeperList(sid, l); if (!list.length) return "";
+    var h = '<div class="go-deeper"><div class="go-deeper-h">🎥 Go deeper <small>(optional · opens YouTube · no stars)</small></div>';
+    list.forEach(function (v) {
+      var id = String(v.yt || v.id || "");
+      var href = "https://www.youtube.com/watch?v=" + id;
+      h += '<a class="btn alt small go-deeper-btn" href="' + esc(href) + '" target="_blank" rel="noopener" data-yt="' + esc(id) + '">▶ ' + esc(v.title || "Watch");
+      if (v.source) h += ' <span class="go-deeper-src">(' + esc(v.source) + ")</span>";
+      h += "</a>";
+      if (v.note) h += '<span class="go-deeper-note">' + esc(v.note) + "</span>";
+    });
+    return h + "</div>";
+  }
   function scrollBody(l) {
     var h = l.source ? sourceBlock(l) : videoBlock(l);
     l.text.forEach(function (t) { h += "<p>" + md(t) + "</p>"; });
@@ -521,7 +540,7 @@
     var s = sectionById(sid), l = s.lessons[i];
     try { window.dispatchEvent(new CustomEvent("ab:lesson", { detail: { sid: sid, i: i } })); } catch (e) { } /* v2.2: the world marks scrolls read (its own storage key) */
     var acts = (s.activities || []).filter(function (a) { return a.topic === l.topic; });
-    var h = '<div class="panel"><div class="qmeta"><span>' + s.icon + " " + esc(s.title) + "</span><span>Scroll " + (i + 1) + " of " + s.lessons.length + "</span></div><h2>📜 " + esc(l.title) + "</h2>" + scrollBody(l);
+    var h = '<div class="panel"><div class="qmeta"><span>' + s.icon + " " + esc(s.title) + "</span><span>Scroll " + (i + 1) + " of " + s.lessons.length + "</span></div><h2>📜 " + esc(l.title) + "</h2>" + scrollBody(l) + goDeeperBlock(sid, l);
     if (l.source && !resumeAfter) { var sq = srcQs(s, l.topic), sr = S.srcQ[l.topic]; if (sq.length) h += '<div class="try-act src-q">📜 <button class="btn small gold" id="b-srcq">Answer the source questions (' + sq.length + ")</button> <small>" + (sr && sr.plays ? "Best: " + sr.best + "/" + sq.length : "Counts toward stars and gear unlocks!") + "</small></div>"; }
     if (acts.length && !resumeAfter) h += '<div class="try-act">🎮 Try it: ' + acts.map(function (a) { return '<button class="btn alt small" data-act="' + a.id + '">' + a.icon + " " + esc(a.title) + "</button>"; }).join("") + "</div>";
     if (window.ABWorld && window.ABWorld.miniGames && !resumeAfter) {
@@ -1505,7 +1524,7 @@
   on("btn-report", report);
   document.getElementById("modal").addEventListener("click", function (e) { if (e.target.id === "modal") closeModal(); });
   document.getElementById("game-version").textContent = GAME_VERSION;
-  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
+  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
     /* v2.2 bridge for the walkable world (world.js). None of these add fields to the progress save. */
     enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, renderHero: renderHero, save: save,
     touchSection: function (sid) { var st = sec(sid), ch = false; if (!st.startedAt) { st.startedAt = now(); ch = true; } if (!(S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) && !(S.run && S.run.sid === sid && S.run.phase === "lessons")) { S.run = { sid: sid, phase: "lessons" }; ch = true; } if (ch) save(); },

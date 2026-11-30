@@ -234,6 +234,14 @@ pre.report{white-space:pre-wrap;background:#fffdf5;border:2px solid #b08a50;bord
 .src-url{font-size:.85rem;margin:.2rem 0 .3rem}.src-url a{color:#2b5fae}
 .src-peek{margin-bottom:.8rem}.src-peek summary{cursor:pointer;font-weight:bold;color:#5b3a1a}
 .try-act.src-q{background:#fff3d0;border-color:#7a5428}
+/* v3.10 optional Go deeper YouTube links (lesson panels; no stars, new tab) */
+.go-deeper{margin:.7rem 0;padding:.65rem .85rem;background:#f4f0e6;border:3px solid #6b4a2b;border-radius:12px}
+.go-deeper-h{font-weight:700;margin-bottom:.4rem;color:#3a2a1c}
+.go-deeper-h small{font-weight:600;color:#6b5340;margin-left:.25rem}
+.go-deeper-btn{display:inline-block;margin:.15rem .4rem .2rem 0}
+.go-deeper-src{font-weight:600;opacity:.85}
+.go-deeper-note{display:block;margin:.1rem 0 .4rem 0;font-size:.92em;color:#6b3a1a}
+
 /* v2.1 map & timeline challenges */
 .geo-tray,.tl-tray{position:sticky;top:3.9rem;z-index:4;background:#f3e2b3;border:3px solid #5b3a1a;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .geo-tray small,.tl-tray small{display:block;width:100%;color:#5b3a1a;font-weight:bold}

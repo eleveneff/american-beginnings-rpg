@@ -30,5 +30,9 @@ if (q.get('cx')) { cam.position.set(+q.get('cx'), +q.get('cy'), +q.get('cz')); c
 r.render(sc, cam);
 // proportion check: head (skin ellipsoid) height vs body height measured from the geometry
 const g = buildWashington({ detail, variant }), bb = g.boundingBox;
-window.__gw = { ready: true, tris: g.userData.gw.tris, bodyH: GW_HEIGHT, headH: GW_HEAD_H, headRatio: GW_HEAD_H / GW_HEIGHT, top: bb.max.y, bottom: bb.min.y, width: bb.max.x - bb.min.x, depth: bb.max.z - bb.min.z, calls: r.info.render.calls, partTris: g.userData.gw.partTris };
+const cc = g.attributes.color, tgt = { navy: '#2b4272', buff: '#d9bd86', gold: '#d6a62a', silver: '#d9dde3', cockade: '#b92424', redCoat: '#a82b2a', black: '#232021', skin: '#fad0b2', hair: '#faf9f5' };
+const near = (i, hex) => { const c = new THREE.Color(hex); return Math.hypot(cc.getX(i) - c.r, cc.getY(i) - c.g, cc.getZ(i) - c.b) < 0.03; };
+const colors = {}; for (const k in tgt) colors[k] = 0;
+for (let i = 0; i < cc.count; i++) for (const k in tgt) if (near(i, tgt[k])) colors[k]++;
+window.__gw = { colors, ready: true, tris: g.userData.gw.tris, bodyH: GW_HEIGHT, headH: GW_HEAD_H, headRatio: GW_HEAD_H / GW_HEIGHT, top: bb.max.y, bottom: bb.min.y, width: bb.max.x - bb.min.x, depth: bb.max.z - bb.min.z, calls: r.info.render.calls, partTris: g.userData.gw.partTris };
 </script></body></html>

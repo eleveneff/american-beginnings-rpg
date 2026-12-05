@@ -124,3 +124,17 @@ Shots for this pass are in `shots-harness/v3.9/`. Camera-clearance, overlap and 
 ## Held back
 
 None from this retry, unless a later test forces one of the two rebuilt pieces (the Quebec palisade or the second James Fort house) to be dropped to keep clearance green.
+
+
+## v3.10.1 George Washington (2026-12-05)
+
+One shared builder (`world/washington.js`) now draws every in-world Washington, matching John's shared design sheet (`gw-hero.jpg`, `gw-template-sheet.jpg`, the same look as Captain Adventure). It is an original stylized 3D figure, not a portrait likeness.
+
+| Claim | Source | Checked |
+| --- | --- | --- |
+| Level 9, Cambridge Common, July 3, 1775: the blue coat turned up with buff, buff waistcoat and breeches, and yellow metal buttons match the Fairfax Independent Company uniform that Washington had made in November 1774 and wore at the Second Continental Congress from May 1775. | Fairfax County Militia Association, Sept. 21, 1774 (consource.org); Founders Online, Fairfax Independent Company to Washington, Oct. 19, 1774 (02-10-02-0113); Mount Vernon, "Appointment as Commander in Chief"; Arlington Historical Society, "Blue and Buff" | 2026-12-05 |
+| Level 7, Great Meadows, 1754: the Virginia Regiment's first uniform was a coat and breeches of red cloth; red facings and waistcoat; blue coats came in 1755 (and many 1754 recruits still had no uniform). The blue-and-buff look would be wrong here, so Level 7 uses the `virginia1754` variant: same face, hair, hat, build and boots, red coat and breeches, silver buttons and lace, no cockade. Washington's own 1754 dress is not documented, so this is the regiment's documented scheme. | Washington to Dinwiddie, March 7, 1754 (Founders Online 02-01-02-0036; Mount Vernon primary sources); NPS Fort Necessity living-history guidelines ("Virginians (1754): red wool"); Virginia Regiment uniform study (web.hardynet.com/~gruber/varegt.htm) and table (red 1754-55, blue from 1755) | 2026-12-05 |
+| The red-and-gold cockade is the shared sheet's stylized detail. It is not documented for Washington's July 1775 hat, so it is design, not a sourced fact. The 1754 variant has none. | Design sheet | 2026-12-05 |
+| Washington stood about 6 ft 2 in. The figure is 1.84 m (6 ft 0 in) in the body, plus the hat. | Mount Vernon physical description | 2026-12-05 (general reference, not quoted in lessons) |
+
+Open question for John: Level 7 calls him "young George Washington" (age 22). The shared face is a mature man, as drawn. A younger face is a possible later change.

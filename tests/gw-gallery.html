@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>George Washington gallery (v3.10.1)</title>
+<style>html,body{margin:0;height:100%;background:#cfe6f5;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/"}}</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Renders the shared Washington builder alone: ?view=front|side|back|three|hero&detail=world|hero. Window.__gw = { tris, height, headRatio, ready }.
+import * as THREE from 'three';
+import { createWashington, buildWashington, GW_HEIGHT, GW_HEAD_H } from '../world/washington.js';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'front', detail = q.get('detail') || 'world', variant = q.get('variant') || 'shared';
+const cv = document.getElementById('c'), W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
+const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(dpr); r.setSize(W, H, false);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#dbe9f2');
+sc.add(new THREE.HemisphereLight('#fff6e8', '#8a8f78', 1.25));
+const sun = new THREE.DirectionalLight('#fff0d8', 2.1); sun.position.set(3, 6, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 1, far: 15 }); sc.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#7fa05a' })); ground.receiveShadow = true; sc.add(ground);
+const gw = createWashington({ detail, variant }); sc.add(gw);
+// contact shadow disc, same recipe as world/contact-shadow.js
+{ const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), rg = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  rg.addColorStop(0, 'rgba(0,0,0,0.55)'); rg.addColorStop(0.45, 'rgba(0,0,0,0.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); const s = GW_HEIGHT * 0.40; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.9 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.025; m.scale.set(s, s * 0.72, 1); sc.add(m); }
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 80);
+const V = { front: [0, 0, 1, 1.0, 5.6, 0.95], side: [1, 0, 0, 1.0, 5.6, 0.95], back: [0, 0, -1, 1.0, 5.6, 0.95], three: [0.7, 0, 0.7, 1.0, 5.2, 0.95], hero: [0.25, 0, 1, 1.66, 1.5, 1.66], heroTQ: [0.8, 0, 0.6, 1.66, 1.5, 1.66], portrait: [0.12, 0, 1, 1.66, 1.75, 1.6] }[view];
+cam.position.set(V[0] * V[4], V[3] + (view.startsWith('hero') ? 0.02 : 0.5), V[2] * V[4]); cam.lookAt(0, V[5], 0);
+if (view === 'portrait') { cam.fov = 24; cam.updateProjectionMatrix(); sc.background = new THREE.Color('#e7dcc3'); ground.visible = false; sc.fog = null; }
+if (view.startsWith('hero')) { cam.fov = 26; cam.updateProjectionMatrix(); }
+if (q.get('cx')) { cam.position.set(+q.get('cx'), +q.get('cy'), +q.get('cz')); cam.lookAt(+q.get('lx'), +q.get('ly'), +q.get('lz')); }
+r.render(sc, cam);
+// proportion check: head (skin ellipsoid) height vs body height measured from the geometry
+const g = buildWashington({ detail, variant }), bb = g.boundingBox;
+window.__gw = { ready: true, tris: g.userData.gw.tris, bodyH: GW_HEIGHT, headH: GW_HEAD_H, headRatio: GW_HEAD_H / GW_HEIGHT, top: bb.max.y, bottom: bb.min.y, width: bb.max.x - bb.min.x, depth: bb.max.z - bb.min.z, calls: r.info.render.calls, partTris: g.userData.gw.partTris };
+</script></body></html>

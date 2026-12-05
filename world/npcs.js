@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { loadPeopleKit, kitKey, geometryFromTemplate } from './people-kit.js';
+import { createWashington, GW_VARIANTS, GW_HEIGHT } from './washington.js';   // v3.10.1: one shared George Washington (own mesh, not instanced)
 
 export const MAX_PEOPLE = 36, MAX_DRAWS = 4, ANIM_R = 25, NEAR_FADE = 0.6;
 // Dense later levels stay under the 120% triangle gate (sky/terrain already used most of the old v3.4.2 headroom).
@@ -513,16 +514,20 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     if (p.from === 'extra') cols.push({ type: 'c', x: p.x, z: p.z, r: 0.3 });
   }
 
-  // at most 4 body meshes this level, keeping the most-used kit (or procedural) keys
-  for (const p of placed) p.kit = kit ? kitKey(p) : (p.role || 'man');
-  const counts = {}; for (const p of placed) { const r = p.kit; counts[r] = (counts[r] || 0) + 1; }
+  // v3.10.1: George Washington is one shared hand-built mesh (world/washington.js); he counts toward the 36-person cap
+  // and takes one of the 4 people draw calls. Everyone else stays instanced.
+  const gws = placed.filter(p => p.role === 'washington');
+  const crowd = placed.filter(p => p.role !== 'washington');
+  // at most 4 body meshes this level (3 instanced kits when Washington is present), keeping the most-used kit (or procedural) keys
+  for (const p of crowd) p.kit = kit ? kitKey(p) : (p.role || 'man');
+  const counts = {}; for (const p of crowd) { const r = p.kit; counts[r] = (counts[r] || 0) + 1; }
   const allowed = kit ? Object.keys(kit.templates || {}) : Object.keys(TEMPLATES);
-  const keep = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).filter(r => allowed.includes(r)).slice(0, MAX_DRAWS);
+  const keep = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).filter(r => allowed.includes(r)).slice(0, MAX_DRAWS - (gws.length ? 1 : 0));
   const fallback = keep[0] || (kit ? 'man' : 'man');
-  for (const p of placed) if (!keep.includes(p.kit)) p.kit = fallback;
+  for (const p of crowd) if (!keep.includes(p.kit)) p.kit = fallback;
 
   const byRole = {};
-  for (const p of placed) (byRole[p.kit] || (byRole[p.kit] = [])).push(p);
+  for (const p of crowd) (byRole[p.kit] || (byRole[p.kit] = [])).push(p);
 
   const mat = makeMat();
   const group = new THREE.Group(); group.name = 'people'; group.userData.noMerge = true; scene.add(group);
@@ -565,7 +570,15 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     meshes.push({ mesh, n, rec, phase, walk, baseY, scaleK, role });
   }
 
-  const out = { count: placed.length, draws: meshes.length, roles: Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), parts: { people: placed.length, kit: !!kit }, group, meshes, placed: placedOut, kit: !!kit };
+  const gwMeshes = [];
+  for (const p of gws) {
+    const mesh = createWashington({ detail: 'world', variant: GW_VARIANTS[p.pal] ? p.pal : 'shared' });
+    const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z), y = gh(p.x, p.z), s = p.s || 1;
+    mesh.position.set(p.x, y, p.z); mesh.rotation.y = ry; mesh.scale.setScalar(s); group.add(mesh);
+    const rec1 = { x: p.x, z: p.z, y, ry, s, h: GW_HEIGHT, pal: p.pal, role: 'washington', kit: 'washington' };
+    placedOut.push(rec1); gwMeshes.push({ mesh, rec: rec1, k: 1 });
+  }
+  const out = { count: placed.length, draws: meshes.length + gwMeshes.length, roles: { ...Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), ...(gwMeshes.length ? { washington: gwMeshes.length } : {}) }, parts: { people: placed.length, kit: !!kit }, group, meshes, placed: placedOut, kit: !!kit };
   let t = 0, frozen = null;
   out.freeze = v => { frozen = (v === false || v == null) ? null : (typeof v === 'number' ? v : 10); };
   out.time = () => (frozen != null ? frozen : t);
@@ -576,6 +589,12 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     const cam = getCam && getCam(), f = getFocus && getFocus();
     const cx = cam && cam.position.x, cy = cam && cam.position.y, cz = cam && cam.position.z;
     const fx = f && f.x, fz = f && f.z;
+    for (const g of gwMeshes) {   // idle breath, a gentle sway, and the same near-lens shrink as the crowd
+      const r = g.rec, dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
+      let k = 1; if (dCam < NEAR_FADE + 0.4) k = Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE));
+      g.mesh.scale.set(r.s * k, r.s * k * (1 + 0.004 * Math.sin(T * 1.7)), r.s * k);
+      g.mesh.rotation.y = r.ry + 0.015 * Math.sin(T * 0.6); g.mesh.rotation.z = 0.006 * Math.sin(T * 0.9);
+    }
     const dummy2 = dummy;
     for (const m of meshes) {
       let dirty = false, walkDirty = false;
@@ -605,6 +624,7 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
   out.dispose = () => {
     group.removeFromParent();
     for (const m of meshes) { m.mesh.geometry.dispose(); }
+    for (const g of gwMeshes) g.mesh.geometry.dispose();
     mat.dispose();
   };
   return out;

@@ -278,7 +278,7 @@ GAME_CONTENT.extend("s7", {
         { t: "Take a steamboat up the Ohio", why: "Steamboats came to the Ohio in 1811." }
       ] },
     { id: "s7-washington", type: "dialogue", icon: "🎖️", title: "Talk with Young George Washington", topic: "washington",
-      who: { name: "George Washington", role: "Virginia militia officer, 1754", portrait: "🧑🏻", look: { gender: "boy", tunic: "#2a3f6a", hair: "#b07a4a", equip: { body: { art: "waistcoat", color: "#b8402a" }, head: { art: "tricorn", color: "#1d1d2b" }, feet: { art: "buckle-shoes", color: "#2b2b2b" } } } },
+      who: { name: "George Washington", role: "Virginia militia officer, 1754", portrait: "🧑🏻", img: "assets/people/gw-portrait-1754.webp", look: { gender: "boy", tunic: "#2a3f6a", hair: "#b07a4a", equip: { body: { art: "waistcoat", color: "#b8402a" }, head: { art: "tricorn", color: "#1d1d2b" }, feet: { art: "buckle-shoes", color: "#2b2b2b" } } } },
       lines: [
         { say: "Good day, miss. I began as a surveyor. What does a surveyor do?",
           choices: [ { t: "Measures land and makes maps of it", ok: true, r: "Just so. At seventeen I was surveying the Virginia backcountry with chain and compass." },

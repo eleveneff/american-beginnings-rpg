@@ -1,83 +1,83 @@
 {
  "s1": {
-  "calls": 151,
-  "tris": 165711,
-  "geometries": 166,
-  "textures": 21,
+  "calls": 152,
+  "tris": 172409,
+  "geometries": 167,
+  "textures": 22,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 15.6
+  "fpsMedian": 16.2
  },
  "s2": {
-  "calls": 148,
-  "tris": 205139,
+  "calls": 147,
+  "tris": 216962,
   "geometries": 198,
-  "textures": 32,
+  "textures": 33,
   "dpr": 1,
   "worst": "kiva",
-  "fpsMedian": 11.5
+  "fpsMedian": 14.3
  },
  "s3": {
   "calls": 110,
-  "tris": 141516,
-  "geometries": 146,
-  "textures": 24,
+  "tris": 148240,
+  "geometries": 147,
+  "textures": 25,
   "dpr": 1,
   "worst": "s3-l4",
-  "fpsMedian": 15.4
+  "fpsMedian": 15.8
  },
  "s4": {
-  "calls": 162,
-  "tris": 127061,
-  "geometries": 190,
-  "textures": 31,
+  "calls": 163,
+  "tris": 136155,
+  "geometries": 191,
+  "textures": 32,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 14.4
+  "fpsMedian": 13.4
  },
  "s5": {
   "calls": 193,
-  "tris": 139677,
-  "geometries": 156,
-  "textures": 36,
+  "tris": 147330,
+  "geometries": 157,
+  "textures": 37,
   "dpr": 1,
   "worst": "ship-south",
-  "fpsMedian": 15.4
+  "fpsMedian": 18.1
  },
  "s6": {
-  "calls": 182,
-  "tris": 130057,
-  "geometries": 181,
-  "textures": 31,
+  "calls": 183,
+  "tris": 141573,
+  "geometries": 182,
+  "textures": 32,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 15.5
+  "fpsMedian": 16.4
  },
  "s7": {
   "calls": 195,
-  "tris": 148316,
-  "geometries": 189,
-  "textures": 36,
+  "tris": 167088,
+  "geometries": 190,
+  "textures": 37,
   "dpr": 1,
   "worst": "cabin",
-  "fpsMedian": 16.3
+  "fpsMedian": 16.2
  },
  "s8": {
-  "calls": 212,
-  "tris": 145409,
-  "geometries": 193,
-  "textures": 38,
+  "calls": 213,
+  "tris": 163261,
+  "geometries": 194,
+  "textures": 39,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 20.7
+  "fpsMedian": 13.8
  },
  "s9": {
-  "calls": 184,
-  "tris": 154466,
-  "geometries": 175,
-  "textures": 23,
+  "calls": 185,
+  "tris": 172769,
+  "geometries": 176,
+  "textures": 24,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 13.9
+  "fpsMedian": 16.2
  }
 }

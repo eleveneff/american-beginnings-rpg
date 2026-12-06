@@ -120,6 +120,7 @@ pre.report{white-space:pre-wrap;background:#fffdf5;border:2px solid #b08a50;bord
 .dlg{display:flex;gap:.8rem;align-items:flex-start;margin:.4rem 0 .8rem}
 .dlg-portrait{flex:0 0 120px;text-align:center}
 .dlg-portrait svg{width:100%;height:auto}
+.dlg-portrait .dlg-img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .dlg-portrait small{display:block;opacity:.8}
 .dlg-portrait .ic{font-size:4rem}
 .bubble{position:relative;flex:1;background:#fff;border:3px solid #000;border-radius:16px;padding:.8rem 1rem;font-size:1.08rem;line-height:1.5}

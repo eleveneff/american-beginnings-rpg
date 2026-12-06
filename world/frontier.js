@@ -310,6 +310,8 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(unionFlagGeo(6), fx + 1.2, fz - 1.2);
     line(VIRGINIAN, fx - 3, fz + 7, fx + 3, fz + 7.6, 4, [fx, fz]);
     add(M([P(CYL(0.12, 0.16, 1.3, 6), '#3a3a3a', 0, 0.35, 0, Math.PI / 2 - 0.1, 0, 0), P(CYL(0.3, 0.3, 0.12, 8), '#5a3d24', 0.25, 0.3, 0.2, 0, 0, Math.PI / 2), P(CYL(0.3, 0.3, 0.12, 8), '#5a3d24', -0.25, 0.3, 0.2, 0, 0, Math.PI / 2)]), fx - 3.2, fz - 3.6, Math.PI + 0.6);   // a swivel gun
+    // v3.10.1: George Washington (age 22, Virginia Regiment) stands beside his talk ring: the shared GW build in the 1754 red Virginia Regiment coat.
+    figure({ userData: { npcRole: 'washington', npcPal: 'virginia1754' } }, 8.4, -18.6, [6, -17]);
     labels.push([STATIONS.meadows, '3 · Fort Necessity, 1754', 'the Great Meadows · George Washington']);
   }
   // ===== 4 · The Forks of the Ohio: Fort Duquesne on the point (French, 1754–1758)

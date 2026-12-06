@@ -5,7 +5,7 @@
   var C = window.GAME_CONTENT;
   var SAVE_KEY = "americanBeginningsRPG_v1";
   var DEFAULT_TUNIC = "#a68a64"; /* undyed homespun until the first badge */
-  var GAME_VERSION = "v3.10.0";
+  var GAME_VERSION = "v3.10.1";
   var $screen = document.getElementById("screen");
 
   /* ---------------- utilities ---------------- */
@@ -1018,7 +1018,7 @@
       var nd = nodes[k], h = "";
       if (a.type === "dialogue") {
         var who = a.who || {};
-        h += '<div class="dlg"><div class="dlg-portrait">' + (who.look ? window.HeroArt.render(who.look) : '<div class="ic">' + (who.portrait || "🧑") + "</div>") + '<b>' + esc(who.name || "") + "</b><small>" + esc(who.role || "") + '</small></div><div class="bubble">' + md(nd.say) + '<div class="dlg-step">' + (k + 1) + " / " + n + "</div></div></div>";
+        h += '<div class="dlg"><div class="dlg-portrait">' + (who.img ? '<img class="dlg-img" alt="Portrait of ' + esc(who.name || 'the speaker') + '" src="' + esc(who.img) + '" width="120" height="120">' : who.look ? window.HeroArt.render(who.look) : '<div class="ic">' + (who.portrait || "🧑") + "</div>") + '<b>' + esc(who.name || "") + "</b><small>" + esc(who.role || "") + '</small></div><div class="bubble">' + md(nd.say) + '<div class="dlg-step">' + (k + 1) + " / " + n + "</div></div></div>";
       } else {
         h += '<div class="stage">' + (a.stage === "compact" ? '<div class="parchment"><div class="parch-h">📜 The Agreement</div>' + (parch.length ? parch.map(function (l) { return "<p>" + md(l) + "</p>"; }).join("") : "<p class=\"dim\">(blank parchment: choose the words!)</p>") + "</div>" : stageSVG(a.stage, k + (solved ? 1 : 0), n)) + "</div>";
         h += '<div class="scene sc-say"><div class="who">Step ' + (k + 1) + " of " + n + "</div>" + md(nd.say) + "</div>";

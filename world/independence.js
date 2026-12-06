@@ -402,7 +402,7 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
     circ(cx + 4, cz + 3, 1.4); occC(cx + 4, cz + 3, 2.2, gy(cx + 4, cz + 3) + 9);
     building(houseGeo(4.4, 3.4, 3.2, '#d0c4a8', '#4a3e38', rnd), cx - 10, cz + 6, 0.3, 4.4, 3.4, 5.2);
     building(houseGeo(3.8, 3.2, 3.0, '#c4b898', '#3a3a40', rnd), cx + 11, cz + 2, -0.5, 3.8, 3.2, 5.0);
-    figure(militiaGeo('#2a4a7a'), cx, cz + 1, [cx, cz + 8]);   // Washington in a deep-blue coat, standing under the elm
+    figure({ userData: { npcRole: 'washington', npcPal: 'shared' } }, cx, cz + 1, [cx, cz + 8]);   // v3.10.1: the shared Washington (blue and buff, correct for July 1775), under the elm
     line(i => militiaGeo(['#c8b888', '#4a3a2a', '#2a4a7a'][i % 3]), cx - 4, cz - 3, cx + 4, cz - 3, 6, [cx, cz + 3]);
     labels.push([STATIONS.cambridge, '4 · Cambridge Common, July 3, 1775', 'Washington takes command']);
   }

@@ -1,5 +1,14 @@
 # NEXT — American Beginnings RPG
 
+## v3.10.1 Washington (2026-12-05, PR open, NOT merged until John approves)
+
+Branch `v3.10.1-washington`, worktree `/workspace/abrpg-v3101`, from main `de3a3d5` (v3.10.0). One shared builder `world/washington.js`
+(`buildWashington({detail:'world'|'hero', variant:'shared'|'virginia1754'})`, one merged vertex-colour mesh, about 6.7k tris, 1 draw).
+`world/npcs.js` takes any person with role `washington` out of the instanced crowd (he counts toward the 36 cap and one of the 4 people draws,
+gets a contact shadow, breath and sway). Placed in Level 9 (Cambridge Common, shared blue-and-buff) and Level 7 (beside the Washington talk ring): `virginia1754` with `young: true` — a 22-year-old face, unpowdered reddish-brown hair in a queue, red 1754 coat (John, 2026-12-06).
+Level 7 dialogue shows `assets/people/gw-portrait-1754.webp` (`who.img`). Tools: `tests/gw-gallery.html`, `gw-shots.js`, `gw-world-shots.js`,
+`gw-portrait.js`, `gw-compare.py` (ours beside the template), `washington-test.js`.
+
 ## v3.10 realism (in progress, 2026-11-30, America/New_York)
 
 Branch `v3.10-realism`, worktree `/workspace/abrpg-v310`, from main `5d6b005` (v3.9.1). John picked four items. Publish once tests pass (normal merge, no force-push).

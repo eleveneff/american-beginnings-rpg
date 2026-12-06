@@ -1,6 +1,6 @@
-/* v3.4.2 Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–4 (Lexington, Concord,
-   the Second Congress, and Bunker Hill) have files in assets/video/<key>.mp4, with sidecar
-   .srt/.vtt captions. Scrolls 5–7 stay timed fact tours until a verified file is there. */
+/* Level 9 lesson videos. Same format as s8-videos.js. All seven scrolls now have files in assets/video/<key>.mp4 with sidecar
+   .srt/.vtt captions: 1-4 (Lexington, Concord, the Second Congress, Bunker Hill) since v3.4.x, 5-7 (Common Sense, Lee's Resolution and the
+   Committee of Five, the Declaration of Independence) since v3.11. cueTimes come from the build plans; narration starts 0.5 s after each cue. */
 (function () {
   var V = GAME_CONTENT.videos;
   V["s9-lexington"] = {
@@ -109,20 +109,20 @@
   };
   V["s9-common-sense"] = {
     title: "Common Sense",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 10.08, 19.7, 29.95, 39.73, 47.96], // narration starts 0.5 s after each cue
     cues: [
-      "In **January 1776**, a short pamphlet called **Common Sense** appears in Philadelphia.",
-      "Its author is **Thomas Paine**, an English immigrant who arrived only in 1774.",
-      "Paine writes in plain words: a hereditary king is absurd, and an island should not rule a continent.",
-      "He says the time has come to break with Britain and build an independent **republic**. He calls George III \"the royal brute.\"",
-      "**Common Sense** sells on the order of **100,000** copies in a few months and is read aloud in taverns, camps, and homes.",
-      "**Loyalists** call Paine a dangerous radical. But he has changed the question: not how to get English rights, but whether to be English at all."
+      "On **January 10, 1776**, a Philadelphia printer, **Robert Bell**, publishes a short pamphlet. Its title is **Common Sense**, and it carries no author's name.",
+      "Its author is **Thomas Paine**, an English immigrant who reached Philadelphia only in 1774, with a letter of introduction from **Benjamin Franklin**.",
+      "Paine writes in plain words that ordinary people can follow. A king who rules by birth, he says, is absurd. And a small island should not rule a whole continent.",
+      "He argues that it is time to break with Britain and form an independent **republic**, a government with no king. He calls the British king the **royal brute of Britain**.",
+      "**Common Sense** sells about **100,000** copies in its first three months, and is read aloud in taverns, camps, and homes.",
+      "**Loyalists** call Paine a dangerous radical. But Common Sense has changed the question. It is no longer how to win English rights, but whether to remain under the king at all."
     ],
     facts: [
       "Paine was not a delegate in Congress; his pamphlet moved **public opinion**.",
       "A **republic** is a government without a king, based on law and the people.",
       "Many colonists were still hoping for peace when the pamphlet appeared.",
-      "Paine's later writings also attacked **slavery** and defended a wide right to liberty."
+      "In 1775 Paine had already written an essay against **slavery** and the slave trade."
     ],
     check: [
       { q: "Who wrote Common Sense?",
@@ -135,20 +135,20 @@
   };
   V["s9-decision"] = {
     title: "Lee's Resolution and the Committee of Five",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 11.45, 22.7, 32.81, 43.17, 52.66], // narration starts 0.5 s after each cue
     cues: [
-      "On **June 7, 1776**, **Richard Henry Lee** of Virginia offers a resolution: the colonies \"are, and of right ought to be, **free and independent States**.\"",
-      "Congress postpones the vote so wavering colonies can be brought along, and names a **Committee of Five** to draft a declaration.",
-      "The five are **Thomas Jefferson**, **John Adams**, **Benjamin Franklin**, **Roger Sherman**, and **Robert R. Livingston**.",
-      "The committee asks **Jefferson**, only 33, to write the first draft. Adams and Franklin suggest changes.",
-      "On **July 2, 1776**, Congress **votes for independence**. Twelve colonies are in favor; New York agrees a few days later.",
-      "**John Adams** writes to his wife **Abigail** that July 2 will be remembered with parades and fireworks. He is off by two days."
+      "On **June 7, 1776**, **Richard Henry Lee** of Virginia offers a resolution: these United Colonies are free and independent states, and ought to be. **John Adams** seconds it.",
+      "Some delegates are not ready. Congress puts off the final vote until July, so that wavering colonies can come along. Meanwhile, it names a **Committee of Five** to draft a declaration.",
+      "The five are **Thomas Jefferson**, **John Adams**, **Benjamin Franklin**, **Roger Sherman**, and **Robert Livingston**. Together, they ask Jefferson to write the first draft.",
+      "Jefferson is only **33**. In a rented room in Philadelphia, he writes the draft in about two and a half weeks. Adams and Franklin suggest changes.",
+      "On **July 2**, Congress votes for independence. Twelve colonies vote yes. New York holds back, and approves it a week later.",
+      "**John Adams** writes to his wife **Abigail** that July 2 will be celebrated for generations, with parades, bonfires, and fireworks. He is right about the celebration, but two days off on the date."
     ],
     facts: [
-      "The vote of **July 2** made the United States; **July 4** is the day the Declaration was adopted.",
-      "Jefferson later said he was setting down the **common sense** of the matter, beliefs Americans already shared.",
+      "The vote of **July 2** made the United States; **July 4** is the day Congress adopted the Declaration that explained the vote.",
+      "Jefferson later called the Declaration \"an expression of the American mind,\" setting down beliefs Americans already shared.",
       "Lee's words were the formal claim to nationhood.",
-      "Adams wanted a Virginian to draft the paper so the cause looked continental."
+      "Adams wanted a Virginian to draft the paper so the cause looked continental, and he thought Jefferson wrote better."
     ],
     check: [
       { q: "Who offered the June 7, 1776, resolution for independence?",
@@ -161,19 +161,19 @@
   };
   V["s9-declaration"] = {
     title: "The Declaration of Independence",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 11.39, 21.83, 30.15, 38.07, 47.27], // narration starts 0.5 s after each cue
     cues: [
-      "On **July 4, 1776**, Congress adopts the **Declaration of Independence**. **John Hancock** signs first, in a large, clear hand.",
-      "The printer **John Dunlap** works through the night to set the text as a **broadside** for the new nation to read.",
-      "The **preamble** says all men are **created equal**, with **unalienable rights** to **life, liberty, and the pursuit of happiness**.",
-      "Governments, it says, derive their just powers from the **consent of the governed**.",
-      "Hard truth: **Jefferson himself enslaved people**, and Congress **struck out** a clause blaming the king for the **slave trade**.",
-      "The signers pledge \"our Lives, our Fortunes, and our sacred Honor.\" If the war is lost, they can be hanged as traitors."
+      "On **July 4, 1776**, Congress adopts the Declaration of Independence. **John Hancock**, the president of Congress, and its secretary, **Charles Thomson**, authenticate the text.",
+      "That night, the printer **John Dunlap** prints about **200** copies as a **broadside**, a single large sheet. John Hancock sends them out to the states and to Washington's army.",
+      "The preamble declares that all men are **created equal**, and have **unalienable rights**: life, liberty, and the pursuit of happiness.",
+      "Governments, it says, get their just powers from the **consent of the governed**. When a government destroys these rights, the people may change it.",
+      "Hard truth: **Jefferson himself enslaved people**. His draft blamed the king for the slave trade, but Congress struck that passage out, and slavery went on.",
+      "Most delegates sign the parchment copy on **August 2**. They pledge their lives, their fortunes, and their sacred honor. If the war is lost, they could be tried as **traitors**."
     ],
     facts: [
-      "Most delegates signed the formal copy on **August 2**, not on July 4.",
+      "Most delegates signed the formal parchment copy on **August 2**, not on July 4.",
       "About **56** men signed. Many **Loyalists** still sided with the king.",
-      "About **one in five** people in the colonies was enslaved in 1776.",
+      "About **one in five** people in the colonies was enslaved in 1776. Jefferson enslaved more than 600 people over his life.",
       "The promise of equality is the nation's standard, and 1776 did not yet live up to it."
     ],
     check: [

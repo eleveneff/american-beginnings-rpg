@@ -123,37 +123,42 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
   // ---------------- head ----------------
   const HY = 1.64, headStart = parts.length;
   add(cyl(young ? 0.048 : 0.052, young ? 0.054 : 0.058, 0.09, 8), C.skin, 0, 1.505, 0);
-  ball(C.skin, 1, 0, HY - 0.02, 0.014, young ? 0.112 : 0.118, young ? 0.128 : 0.134, young ? 0.116 : 0.122, 16, 12); // rounder, softer head
-  ball(C.skin, 1, 0, HY - (young ? 0.07 : 0.08), 0.04, young ? 0.078 : 0.088, young ? 0.07 : 0.078, young ? 0.086 : 0.094, 14, 10); // soft cheeks and chin, well overlapped, no extra blobs
-  for (const s of [-1, 1]) {
-    ball(C.skin, 1, s * (young ? 0.108 : 0.114), HY - 0.01, -0.006, 0.016, 0.034, 0.022, 8, 6); // ears, slightly back
-    const ex = s * 0.042, ey = HY + 0.016;
-    ball(C.eyeW, 1, ex, ey, 0.102, 0.04, 0.038, 0.02, 10, 8);                                // slightly flatter, gentler eyes
-    ball(C.iris, 1, ex + s * 0.002, ey + 0.001, 0.118, 0.023, 0.024, 0.01, 8, 6);
-    ball(C.pupil, 1, ex + s * 0.002, ey + 0.001, 0.124, 0.011, 0.012, 0.006, 6, 4);
-    ball('#ffffff', 1, ex + s * 0.008, ey + 0.008, 0.128, 0.007, 0.007, 0.004, 6, 5);         // catchlight, big enough not to read as a speck
-    add(new THREE.CapsuleGeometry(0.0032, 0.028, 2, 6), C.blush, ex, ey - 0.02, 0.116, 0.18, 0, Math.PI / 2 + s * 0.15); // soft lower-lid squint
-    add(new THREE.CapsuleGeometry(0.0046, 0.038, 2, 8), C.brow, s * 0.056, HY + 0.058, 0.11, 0.12, 0, Math.PI / 2 - s * 0.28);
-  }
-  ball(C.skin, 1, 0, HY - 0.012, 0.12, 0.02, 0.04, 0.032, 8, 6);
-  ball(C.skin, 1, 0, HY - 0.036, 0.14, 0.022, 0.02, 0.024, 8, 6);
-  // warm closed-mouth smile: a dark-red curve sitting on the head surface, corners up; no torus
-  { const hx = young ? 0.112 : 0.118, hy = young ? 0.128 : 0.134, hz = young ? 0.116 : 0.122, hcy = HY - 0.02, hcz = 0.014;
-    const onFace = (x, y, extra = 0.002) => {
-      const t = 1 - (x / hx) * (x / hx) - ((y - hcy) / hy) * ((y - hcy) / hy);
-      return new THREE.Vector3(x, y, hcz + hz * Math.sqrt(Math.max(0.08, t)) + extra);
-    };
-    const smile = new THREE.CatmullRomCurve3([onFace(-0.036, HY - 0.048), onFace(-0.020, HY - 0.060), onFace(0, HY - 0.068), onFace(0.020, HY - 0.060), onFace(0.036, HY - 0.048)]);
-    add(new THREE.TubeGeometry(smile, 16, 0.006, 8 * K, false), '#8a3530');                    // thin dark-red line on the surface, not a plump lip
-    for (const s of [-1, 1]) {
-      const lift = onFace(s * 0.032, HY - 0.050, 0.001);
-      ball(C.skin, 0.012, lift.x, lift.y + 0.002, lift.z, 1.15, 0.75, 0.6, 8, 6);             // slight smile-cheek lift
-      const ck = onFace(s * 0.054, HY - 0.028, 0.0);
-      ball('#ebb4a2', 0.024, ck.x, ck.y, ck.z, 1.1, 0.95, 0.35, 8, 6);                        // soft rosy tint, flatter, closer to skin
+  // one smooth head ellipsoid (no overlapping chin/cheek/blush balls — those made blotchy shading)
+  const hx = young ? 0.112 : 0.118, hy = young ? 0.136 : 0.142, hz = young ? 0.116 : 0.122, hcy = HY - 0.025, hcz = 0.014;
+  const onFace = (x, y, extra = 0.002) => {
+    const t = 1 - (x / hx) * (x / hx) - ((y - hcy) / hy) * ((y - hcy) / hy);
+    return new THREE.Vector3(x, y, hcz + hz * Math.sqrt(Math.max(0.08, t)) + extra);
+  };
+  { const g0 = sph(1, 24, 18); g0.scale(hx, hy, hz); g0.translate(0, hcy, hcz); g0.computeVertexNormals();
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+    const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3);
+    const [sr, sg, sb] = lin(C.skin), [br, bg, bb] = lin('#eab5a4');
+    for (let i = 0; i < n; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const dx = Math.abs(x) - 0.055, dy = y - (HY - 0.028);
+      const w = Math.exp(-(dx * dx) / 0.0022 - (dy * dy) / 0.0014) * Math.max(0, Math.min(1, (z - 0.05) / 0.08)) * 0.22;
+      col[i * 3] = sr + (br - sr) * w; col[i * 3 + 1] = sg + (bg - sg) * w; col[i * 3 + 2] = sb + (bb - sb) * w;
     }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(g); }
+  for (const s of [-1, 1]) {
+    ball(C.skin, 1, s * (young ? 0.108 : 0.114), HY - 0.01, -0.006, 0.016, 0.034, 0.022, 8, 6);
+    const ex = s * 0.038, ey = HY + 0.014, ez = onFace(ex, ey, -0.006).z;
+    ball(C.eyeW, 1, ex, ey, ez, 0.034, 0.032, 0.016, 10, 8);
+    ball(C.iris, 1, ex + s * 0.002, ey + 0.001, ez + 0.012, 0.019, 0.020, 0.008, 8, 6);
+    ball(C.pupil, 1, ex + s * 0.002, ey + 0.001, ez + 0.017, 0.009, 0.010, 0.005, 6, 4);
+    ball('#ffffff', 1, ex + s * 0.007, ey + 0.007, ez + 0.021, 0.006, 0.006, 0.0035, 6, 5);
+    add(new THREE.CapsuleGeometry(0.0028, 0.024, 2, 6), C.skin, ex, ey - 0.018, ez + 0.012, 0.18, 0, Math.PI / 2 + s * 0.15);
+    add(new THREE.CapsuleGeometry(0.0044, 0.034, 2, 8), C.brow, s * 0.050, HY + 0.054, onFace(s * 0.050, HY + 0.054, 0.001).z, 0.12, 0, Math.PI / 2 - s * 0.28);
+  }
+  { const b = onFace(0, HY - 0.010, 0.006); ball(C.skin, 1, 0, b.y, b.z, 0.016, 0.032, 0.022, 8, 6); }
+  { const t = onFace(0, HY - 0.034, 0.010); ball(C.skin, 1, 0, t.y, t.z, 0.015, 0.014, 0.016, 8, 6); }
+  { const hw = 0.42 * hx; // ~42% of face width
+    const smile = new THREE.CatmullRomCurve3([onFace(-hw, HY - 0.050), onFace(-hw * 0.55, HY - 0.064), onFace(0, HY - 0.072), onFace(hw * 0.55, HY - 0.064), onFace(hw, HY - 0.050)]);
+    add(new THREE.TubeGeometry(smile, 20, 0.006, 8 * K, false), '#8a3530');
   }
   // ---------------- hair: temple locks visible from the front, below the brim; curls behind the ear; queue behind the neck
-  { const g = young ? 0.58 : 0.52;  // a little more side coverage so temples read from the front
+  { const g = young ? 0.58 : 0.52;
     add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.72), C.hair, 0, HY + 0.01, -0.024, 0, 0, 0, young ? 0.116 : 0.122, 0.138, young ? 0.116 : 0.122); }
   for (const s of [-1, 1]) {
     const tR = young ? 0.026 : 0.024, tL = young ? 0.045 : 0.04;

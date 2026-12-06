@@ -50,7 +50,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     const g = prep(geo.clone(), hex);
     g.applyMatrix4(M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz))); parts.push(g); return g;
   };
-  const sph = (r, w = 8, h = 6, ...rest) => new THREE.SphereGeometry(r, Math.max(5, Math.round(w * (HI ? 1.7 : 0.85))), Math.max(3, Math.round(h * (HI ? 1.7 : 0.8))), ...rest);
+  const sph = (r, w = 8, h = 6, ...rest) => new THREE.SphereGeometry(r, Math.max(6, Math.round(w * (HI ? 1.5 : 1))), Math.max(5, Math.round(h * (HI ? 1.5 : 1))), ...rest);
   const cyl = (rt, rb, h, s = 8, open = false, ts, tl) => new THREE.CylinderGeometry(rt, rb, h, s * K, 1, open, ts, tl);
   const ball = (hex, r, x, y, z, sx = 1, sy = 1, sz = 1, w = 8, h = 6) => add(sph(r, w, h), hex, x, y, z, 0, 0, 0, sx, sy, sz);
   // a tapered tube from point a to point b (the limb helper)
@@ -62,26 +62,26 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
   };
   const lathe = (pts, seg, phiStart = 0, phiLen = Math.PI * 2) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg * K, phiStart, phiLen);
 
-  // ---------------- boots, breeches ----------------
+  // ---------------- boots, breeches (volume in the thighs; weight on the left, right foot slightly forward)
   for (const s of [-1, 1]) {
-    const x = s * 0.09;
-    tube([x, 0.045, 0.01], [x, 0.36, 0.012], 0.06, 0.068, C.boot, 10);                   // mid-calf shaft (not a long shin tube)
-    add(cyl(0.09, 0.074, 0.065, 10), C.bootCuff, x, 0.385, 0.014);                       // visible turned-over cuff
-    ball(C.boot, 0.06, x, 0.055, 0.075, 1.05, 0.7, 2.2, 9, 6);                            // shaped foot, rounded toe
-    add(cyl(0.04, 0.048, 0.046, 8), C.boot, x, 0.04, -0.018);                             // rounded heel
-    add(new THREE.BoxGeometry(0.09, 0.01, 0.22), C.sole, x, 0.007, 0.055);               // thin sole
-    tube([s * 0.085, 0.93, 0], [x, 0.42, 0.012], 0.09, 0.066, C.buff, 9);                // breeches to just above the cuff
-    ball(C.buffDk, 0.07, x, 0.43, 0.014, 1, 0.55, 1, 8, 5);
-    add(cyl(0.012, 0.012, 0.014, 6), C.gold, x, 0.43, 0.078, Math.PI / 2);
+    const planted = s < 0, x = s * (planted ? 0.088 : 0.11), fz = planted ? -0.012 : 0.05, kz = planted ? 0.0 : 0.03;
+    tube([x, 0.045, fz], [x, 0.36, fz + (planted ? 0 : 0.012)], 0.062, 0.07, C.boot, 10);
+    add(cyl(0.092, 0.076, 0.065, 10), C.bootCuff, x, 0.385, fz + 0.014);
+    ball(C.boot, 0.062, x, 0.055, fz + 0.075, 1.08, 0.72, 2.2, 8, 6);
+    add(cyl(0.042, 0.05, 0.048, 8), C.boot, x, 0.04, fz - 0.018);
+    ball(C.sole, 0.05, x, 0.008, fz + 0.05, 1.15, 0.18, 2.3, 8, 6);                      // sole, not a box
+    tube([s * 0.09, 0.93, 0.01], [x, planted ? 0.42 : 0.44, kz], 0.108, 0.078, C.buff, 10); // fuller breeches
+    ball(C.buff, 0.08, x, planted ? 0.43 : 0.45, kz + 0.01, 1.05, 0.6, 1.05, 8, 6);
+    add(cyl(0.012, 0.012, 0.014, 8), C.gold, x, planted ? 0.43 : 0.45, kz + 0.08, Math.PI / 2);
   }
-  // inner body: waistcoat + breeches seat, visible in the open skirt
-  add(lathe([[0.001, 0.76], [0.145, 0.78], [0.155, 0.93], [0.15, 1.02], [0.168, 1.2], [0.182, 1.36], [0.125, 1.43], [0.001, 1.44]], 12), C.buff, 0, 0, 0, 0, 0, 0, 1, 1, 0.72);
-  for (let i = 0; i < 6; i++) ball(C.gold, 0.0125, 0, 1.37 - i * 0.07, 0.122, 1, 1, 0.6, 6, 4);
-  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.07, 0.028, 0.012), C.buffDk, s * 0.06, 1.02, 0.11, 0, 0, s * -0.12);
-  // ---------------- coat: cinched torso, flared skirts open below the waist ----------------
-  const GAP_U = 0.16 * Math.PI, GAP_S = 0.32 * Math.PI, ZC = 0.76;
-  const profU = [[0.185, 0.98], [0.19, 1.18], [0.2, 1.34], [0.155, 1.43], [0.066, 1.47]];
-  const profS = [[0.30, 0.47], [0.255, 0.64], [0.21, 0.84], [0.185, 1.02]];
+  // inner body: fuller chest and waistcoat, plus a rounded breeches seat
+  add(lathe([[0.001, 0.76], [0.165, 0.78], [0.175, 0.93], [0.178, 1.05], [0.20, 1.22], [0.215, 1.36], [0.145, 1.44], [0.001, 1.45]], 14), C.buff, 0, 0, 0, 0, 0, 0, 1, 1, 0.84);
+  for (let i = 0; i < 6; i++) ball(C.gold, 0.013, 0, 1.37 - i * 0.07, 0.14, 1, 1, 0.6, 6, 4);
+  for (const s of [-1, 1]) add(cyl(0.04, 0.04, 0.012, 8), C.buffDk, s * 0.06, 1.02, 0.13, Math.PI / 2);
+  // ---------------- coat: fuller chest, rounded shoulders implied by the shell, flared skirts ----------------
+  const GAP_U = 0.16 * Math.PI, GAP_S = 0.32 * Math.PI, ZC = 0.86;
+  const profU = [[0.215, 0.98], [0.225, 1.18], [0.235, 1.34], [0.175, 1.43], [0.07, 1.47]];
+  const profS = [[0.315, 0.47], [0.275, 0.64], [0.235, 0.84], [0.215, 1.02]];
   const shell = (prof, gap) => { add(lathe(prof, 14, gap, Math.PI * 2 - 2 * gap), C.navy, 0, 0, 0, 0, 0, 0, 1, 1, ZC);
     add(lathe(prof.map(p => [p[0] * 0.965, p[1]]).reverse(), 14, gap, Math.PI * 2 - 2 * gap), C.buffDk, 0, 0, 0, 0, 0, 0, 1, 1, ZC); };
   shell(profU, GAP_U); shell(profS, GAP_S);
@@ -91,7 +91,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     for (const s of [-1, 1]) for (const y of ys) { const r = rAt(prof, y) * 1.02, a = gap + W * 0.5;
       ball(C.gold, 0.0135, s * Math.sin(a) * r, y, Math.cos(a) * r * ZC + 0.004, 1, 1, 0.65, 6, 4); } };
   faceBand(profU, GAP_U, [1.12, 1.28]); faceBand(profS, GAP_S, [0.58, 0.78]);
-  add(lathe([[0.292, 0.47], [0.305, 0.47], [0.306, 0.505], [0.294, 0.505]], 14, GAP_S, Math.PI * 2 - 2 * GAP_S), C.buffLn, 0, 0, 0, 0, 0, 0, 1, 1, ZC); // hem piping
+  add(lathe([[0.307, 0.47], [0.320, 0.47], [0.321, 0.505], [0.309, 0.505]], 14, GAP_S, Math.PI * 2 - 2 * GAP_S), C.buffLn, 0, 0, 0, 0, 0, 0, 1, 1, ZC); // hem piping
   // back: centre vent, two gold buttons, pocket line
   add(new THREE.BoxGeometry(0.014, 0.4, 0.012), C.navyDk, 0, 0.78, -0.162, 0.07);
   for (const s of [-1, 1]) ball(C.gold, 0.0145, s * 0.03, 1.0, -0.128, 1, 1, 0.65, 6, 4);
@@ -101,50 +101,50 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
   { for (let i = 0; i < 4; i++) { const y = 1.45 - i * 0.038, z = 0.128 + i * 0.004, w = 0.055 - i * 0.004;
       ball(C.cravat, 0.04, 0, y, z, w / 0.04, 0.7, 0.55, 8, 5);
       ball(C.lace, 0.028, 0, y - 0.012, z + 0.008, 1.15, 0.7, 0.5, 6, 4); } }               // stacked jabot, not a zig-zag
-  // ---------------- arms slightly away from the body, hands that read as hands ----------------
+  // ---------------- rounded shoulders, tapered arms, a slight natural bend (right a little more relaxed)
   for (const s of [-1, 1]) {
-    const sh = [s * 0.25, 1.38, 0.01], el = [s * 0.325, 1.10, 0.03], wr = [s * 0.30, 0.86, 0.05];
-    ball(C.navy, 0.052, sh[0], sh[1] - 0.004, sh[2], 1, 1, 1, 8, 6);
-    tube(sh, el, 0.054, 0.048, C.navy, 8); ball(C.navy, 0.048, el[0], el[1], el[2], 1, 1, 1, 7, 5);
-    tube(el, wr, 0.048, 0.04, C.navy, 8);
+    const sh = [s * 0.27, 1.39, 0.02];
+    const el = s > 0 ? [s * 0.37, 1.13, 0.07] : [s * 0.34, 1.08, 0.02];
+    const wr = s > 0 ? [s * 0.31, 0.89, 0.11] : [s * 0.30, 0.84, 0.04];
+    ball(C.navy, 0.06, sh[0], sh[1] - 0.006, sh[2], 1.08, 1, 1.05, 8, 6);                 // rounder shoulder
+    tube(sh, el, 0.058, 0.05, C.navy, 10); ball(C.navy, 0.05, el[0], el[1], el[2], 1, 1, 1, 8, 6);
+    tube(el, wr, 0.05, 0.042, C.navy, 10);
     const cy = [wr[0], wr[1] + 0.005, wr[2]], dir = new THREE.Vector3(wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]).normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir), eul = new THREE.Euler().setFromQuaternion(q);
-    add(cyl(0.058, 0.054, 0.08, 8), C.facing, cy[0], cy[1] + 0.01, cy[2], eul.x, eul.y, eul.z);
+    add(cyl(0.06, 0.055, 0.08, 8), C.facing, cy[0], cy[1] + 0.01, cy[2], eul.x, eul.y, eul.z);
     for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5; ball(C.gold, 0.011, cy[0] + s * 0.055 * Math.cos(a), cy[1] + 0.01, cy[2] + 0.05 * Math.sin(a) * 0.8, 1, 1, 0.7, 6, 4); }
-    add(cyl(0.06, 0.05, 0.03, 8), C.lace, wr[0], wr[1] - 0.048, wr[2], eul.x, eul.y, eul.z);
+    add(cyl(0.062, 0.05, 0.03, 8), C.lace, wr[0], wr[1] - 0.048, wr[2], eul.x, eul.y, eul.z);
     const hd = [wr[0] + s * 0.008, wr[1] - 0.108, wr[2] + 0.01];
-    ball(C.skin, 0.032, hd[0], hd[1], hd[2], 0.85, 1.15, 0.65, 7, 5);                       // palm
-    add(new THREE.CapsuleGeometry(0.01, 0.028, 1, 5), C.skin, hd[0] - s * 0.028, hd[1] + 0.016, hd[2] + 0.016, 0.3, 0, s * 0.5); // thumb
+    ball(C.skin, 0.032, hd[0], hd[1], hd[2], 0.9, 1.15, 0.7, 8, 6);
+    add(new THREE.CapsuleGeometry(0.01, 0.028, 1, 5), C.skin, hd[0] - s * 0.028, hd[1] + 0.016, hd[2] + 0.016, 0.3, 0, s * 0.5);
     for (let f = 0; f < 4; f++) { const fx = hd[0] + s * (f - 1.5) * 0.012, fy = hd[1] - 0.048, fz = hd[2] + 0.004;
       add(new THREE.CapsuleGeometry(0.008, 0.032, 1, 4), C.skin, fx, fy, fz, 0.12, 0, 0); }
   }
   // ---------------- head ----------------
   const HY = 1.64, headStart = parts.length;
-  add(cyl(young ? 0.046 : 0.05, young ? 0.052 : 0.056, 0.09, 8), C.skin, 0, 1.505, 0);     // neck (slimmer when young)
-  ball(C.skin, 1, 0, HY - 0.01, 0.01, young ? 0.1 : 0.106, young ? 0.145 : 0.152, young ? 0.108 : 0.114, 14, 10); // one longer head ellipsoid, no jaw seam
-  ball(C.skin, 1, 0, HY - (young ? 0.078 : 0.088), 0.04, young ? 0.055 : 0.065, young ? 0.05 : 0.058, young ? 0.07 : 0.078, 10, 6); // blended chin, well overlapped
+  add(cyl(young ? 0.048 : 0.052, young ? 0.054 : 0.058, 0.09, 8), C.skin, 0, 1.505, 0);
+  ball(C.skin, 1, 0, HY - 0.02, 0.014, young ? 0.112 : 0.118, young ? 0.128 : 0.134, young ? 0.116 : 0.122, 16, 12); // rounder, softer head
+  ball(C.skin, 1, 0, HY - (young ? 0.07 : 0.08), 0.04, young ? 0.078 : 0.088, young ? 0.07 : 0.078, young ? 0.086 : 0.094, 14, 10); // soft cheeks and chin, well overlapped, no extra blobs
   for (const s of [-1, 1]) {
-    ball(C.skin, 1, s * (young ? 0.106 : 0.112), HY - 0.015, 0.0, 0.016, 0.034, 0.022, 7, 5); // ears
-    ball(C.blush, 1, s * 0.066, HY - 0.035, 0.086, young ? 0.014 : 0.018, young ? 0.013 : 0.016, 0.011, 7, 5); // cheeks
-    // eyes: white, brown iris, black pupil, highlight, lid line and brow
-    const ex = s * 0.045, ey = HY + 0.018;
-    ball(C.eyeW, 1, ex, ey, 0.098, young ? 0.032 : 0.03, young ? 0.035 : 0.033, 0.016, 8, 6);
-    ball(C.iris, 1, ex + s * 0.002, ey - 0.001, 0.111, young ? 0.019 : 0.0175, young ? 0.021 : 0.0195, 0.008, 8, 6);
-    ball(C.pupil, 1, ex + s * 0.002, ey - 0.001, 0.1155, 0.0095, 0.011, 0.005, 6, 4);
-    ball('#ffffff', 1, ex + s * 0.007, ey + 0.007, 0.119, 0.0045, 0.0045, 0.003, 4, 3);
-    add(new THREE.CapsuleGeometry(0.0045, 0.04, 2, 5), C.skinDk, ex, ey + 0.026, 0.106, 0, 0, Math.PI / 2 + s * 0.12);
-    add(new THREE.CapsuleGeometry(0.0048, 0.036, 2, 6), C.brow, s * 0.058, HY + 0.058, 0.108, 0.12, 0, Math.PI / 2 - s * 0.28); // thin, separate, friendly; no V crease
+    ball(C.skin, 1, s * (young ? 0.108 : 0.114), HY - 0.01, -0.006, 0.016, 0.034, 0.022, 8, 6); // ears, slightly back
+    const ex = s * 0.042, ey = HY + 0.016;
+    ball(C.eyeW, 1, ex, ey, 0.102, 0.04, 0.044, 0.02, 10, 8);                                // bigger friendly eyes
+    ball(C.iris, 1, ex + s * 0.002, ey - 0.001, 0.118, 0.023, 0.025, 0.01, 8, 6);
+    ball(C.pupil, 1, ex + s * 0.002, ey - 0.001, 0.124, 0.011, 0.012, 0.006, 6, 4);
+    add(new THREE.CapsuleGeometry(0.0046, 0.038, 2, 8), C.brow, s * 0.056, HY + 0.058, 0.11, 0.12, 0, Math.PI / 2 - s * 0.28);
   }
-  ball('#ebc4b0', 1, 0, HY - 0.012, 0.122, 0.02, 0.042, 0.034, 8, 6);                          // nose: slightly cooler than the cheeks so the tip does not go orange
-  ball('#ebc4b0', 1, 0, HY - 0.038, 0.144, 0.022, 0.02, 0.024, 8, 6);
-  for (const s of [-1, 1]) ball(C.skinDk, 1, s * 0.012, HY - 0.052, 0.152, 0.007, 0.005, 0.006, 4, 3); // nostrils
-  add(new THREE.TorusGeometry(0.042, 0.0065, 5 * K, 16 * K, Math.PI * 0.8), C.lip, 0, HY - 0.052, 0.108, 0, 0, Math.PI + Math.PI * 0.1, 1, 0.9, 0.7); // warm smile
-  // ---------------- hair: side curls hug the head BEHIND the ear; queue hangs behind the neck. Nothing over the cheek.
-  { const g = young ? 0.72 : 0.64;
-    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.72), C.hair, 0, HY + 0.01, -0.028, 0, 0, 0, young ? 0.114 : 0.12, 0.138, young ? 0.115 : 0.122); }
+  ball(C.skin, 1, 0, HY - 0.012, 0.12, 0.02, 0.04, 0.032, 8, 6);                             // nose in the same warm skin (no cooler tip, no nostril dots)
+  ball(C.skin, 1, 0, HY - 0.036, 0.14, 0.022, 0.02, 0.024, 8, 6);
+  { const smile = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.028, HY - 0.048, 0.118), new THREE.Vector3(0, HY - 0.064, 0.13), new THREE.Vector3(0.028, HY - 0.048, 0.118));
+    add(new THREE.TubeGeometry(smile, 12, 0.006, 6 * K, false), C.lip); }  // gentle smile on the face, no corner spikes
+  // ---------------- hair: temple locks visible from the front, below the brim; curls behind the ear; queue behind the neck
+  { const g = young ? 0.58 : 0.52;  // a little more side coverage so temples read from the front
+    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.72), C.hair, 0, HY + 0.01, -0.024, 0, 0, 0, young ? 0.116 : 0.122, 0.138, young ? 0.116 : 0.122); }
   for (const s of [-1, 1]) {
-    add(new THREE.CapsuleGeometry(young ? 0.02 : 0.024, young ? 0.038 : 0.048, 2, 6 * K), C.hair, s * 0.098, HY + 0.018, -0.048, 0.2, 0, s * 0.12);
-    add(new THREE.CapsuleGeometry(young ? 0.018 : 0.022, young ? 0.03 : 0.038, 2, 6 * K), C.hairLo, s * 0.096, HY - 0.018, -0.058, 0.35, 0, s * 0.18);
+    const tR = young ? 0.026 : 0.024, tL = young ? 0.045 : 0.04;
+    add(new THREE.CapsuleGeometry(tR, tL, 2, 6 * K), C.hair, s * 0.102, HY + 0.032, 0.018, 0.55, 0, s * 0.35); // temple lock, below the brim, beside the head not on the cheek
+    add(new THREE.CapsuleGeometry(young ? 0.02 : 0.024, young ? 0.034 : 0.044, 2, 6 * K), C.hair, s * 0.1, HY + 0.01, -0.05, 0.2, 0, s * 0.12); // behind the ear
+    add(new THREE.CapsuleGeometry(young ? 0.018 : 0.022, young ? 0.028 : 0.036, 2, 6 * K), C.hairLo, s * 0.098, HY - 0.022, -0.06, 0.35, 0, s * 0.18);
   }
   add(new THREE.SphereGeometry(1, 8 * K, 6 * K), C.hairLo, 0, HY - 0.05, -0.125, 0, 0, 0, 0.065, 0.085, 0.048);           // nape, narrow so it does not blob in 3/4
   tube([0, HY - 0.07, -0.145], [0, 1.50, -0.17], 0.028, 0.024, C.hair, 7);

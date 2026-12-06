@@ -5,7 +5,7 @@
 Branch `v3.11-review-videos`, worktree `/workspace/abrpg-v311`, from main `e0feb9b` (v3.10.1).
 - Review rounds: save version 5 adds `reviewQ` {qid:{sid,n,at}}. Any miss (Trial, source quizzes, video checks, review, map/timeline) adds the question; any right answer clears it (single funnel `recordTopic`). Before she can start a never-started land, pending misses from earlier lands come back in batches of 8 (`reviewGate`, top of `enterSection`) and each repeats until answered right once. Coin rules unchanged (stars once per question); gear every 5 correct already counts retries. Old saves migrate by seeding missed-and-never-right questions. Report shows "saved misses N". Test: `tests/review-test.js`.
 - Level 9 scrolls 5–7 are real narrated videos (`s9-common-sense`, `s9-decision`, `s9-declaration`) with cue-synced captions. Workspace `/workspace/abrpg-videos/l9` (recipes.py, audio/build.py, finalize.py). Test: `tests/s9-videos-test.js`.
-- Limits: the *Common Sense* title-page shot is nearly static; Whisper hears "Thomson" as "Thompson" (narration says "Thompson"-like); Trumbull's painting shows the June 28 draft presentation and is labeled as a painting.
+- Limits: the *Common Sense* title-page shot is nearly static; Whisper hears "Thomson" as "Thompson" (narrator says it that way); Trumbull's painting shows the June 28 draft presentation and is labeled as a painting.
 
 ## v3.10.1 Washington (2026-12-05, PR open, NOT merged until John approves)
 

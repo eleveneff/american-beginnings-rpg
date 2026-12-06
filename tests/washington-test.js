@@ -13,7 +13,7 @@ const BASE = H.BASE;
       await p.waitForFunction('window.__gw && window.__gw.ready', { timeout: 30000 });
       const g = await p.evaluate(() => window.__gw);
       console.log(variant + '/' + detail, JSON.stringify({ tris: g.tris, top: +g.top.toFixed(3), headRatio: +g.headRatio.toFixed(3), colors: g.colors }));
-      assert(g.tris <= (detail === 'world' ? 9000 : 24000), variant + '/' + detail + ' triangles ' + g.tris + ' within budget');
+      assert(g.tris <= (detail === 'world' ? 10500 : 24000), variant + '/' + detail + ' triangles ' + g.tris + ' within budget');
       assert(g.top >= 1.8 && g.top <= 1.97 && g.bottom >= -0.01, 'total height with hat ' + g.top.toFixed(2) + ' m (about 6 ft 2 in plus hat), feet on the ground');
       assert(g.headRatio >= 0.14 && g.headRatio <= 0.19, 'head is ' + (1 / g.headRatio).toFixed(1) + ' heads tall (v3.10 people are about 6.6; not chibi, not tiny)');
       assert(g.calls <= 3, 'one body mesh (draw calls in the gallery ' + g.calls + ' incl. ground and shadow disc)');

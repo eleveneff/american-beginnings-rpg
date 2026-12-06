@@ -5,7 +5,7 @@
   var C = window.GAME_CONTENT;
   var SAVE_KEY = "americanBeginningsRPG_v1";
   var DEFAULT_TUNIC = "#a68a64"; /* undyed homespun until the first badge */
-  var GAME_VERSION = "v3.10.1";
+  var GAME_VERSION = "v3.11.0";
   var $screen = document.getElementById("screen");
 
   /* ---------------- utilities ---------------- */
@@ -99,8 +99,8 @@
 
   /* ---------------- save data ---------------- */
   function blankSave() {
-    return { version: 4, created: now(), lastPlayed: now(), players: {}, sections: {}, final: { attempts: 0, bestPct: 0, passed: false, passedAt: null, history: [] }, gear: [], badges: [], totalCorrect: 0, totalAnswered: 0, run: null,
-      stars: { balance: 0, earned: 0, spent: 0, bySource: {} }, starLog: [], qStar: {}, acts: {}, owned: [], equip: {}, purchases: [], videos: {}, vidQ: {}, srcQ: {}, skills: {} };
+    return { version: 5, created: now(), lastPlayed: now(), players: {}, sections: {}, final: { attempts: 0, bestPct: 0, passed: false, passedAt: null, history: [] }, gear: [], badges: [], totalCorrect: 0, totalAnswered: 0, run: null,
+      stars: { balance: 0, earned: 0, spent: 0, bySource: {} }, starLog: [], qStar: {}, acts: {}, owned: [], equip: {}, purchases: [], videos: {}, vidQ: {}, srcQ: {}, skills: {}, reviewQ: {} };
   }
   var S;
   function load() {
@@ -112,7 +112,7 @@
      retroactively (1 per correct answer so far, 30 per badge, 50 for the crown). */
   function migrate(d) {
     if (!d || typeof d !== "object" || !d.version) return blankSave();
-    var b = blankSave(), wasV1 = d.version < 2;
+    var b = blankSave(), wasV1 = d.version < 2, seedReview = d.version < 5;
     Object.keys(b).forEach(function (k) { if (d[k] === undefined) d[k] = b[k]; });
     if (!d.final.history) d.final.history = [];
     ["balance", "earned", "spent"].forEach(function (k) { if (typeof d.stars[k] !== "number" || isNaN(d.stars[k])) d.stars[k] = 0; });
@@ -142,7 +142,20 @@
       d.badges.forEach(function (x) { var k = DYE_SECT[x.section]; if (k && ITEMS[k]) { if (d.owned.indexOf(k) < 0) d.owned.push(k); lastDye = k; } });
       if (lastDye && !d.equip.dye) d.equip.dye = lastDye;
     }
-    d.version = Math.max(4, d.version); return d;
+    /* v4 -> v5 (v3.11): reviewQ holds every question missed and not yet answered right since (qid -> { sid, n, at }).
+       Older saves only counted misses (sections[].missed), so questions missed and never answered right (no qStar, no
+       vidQ) are seeded as pending; anything she has since answered right is not. Nothing else in the save changes. */
+    if (!d.reviewQ || typeof d.reviewQ !== "object" || Array.isArray(d.reviewQ)) d.reviewQ = {};
+    if (seedReview) {
+      Object.keys(d.sections || {}).forEach(function (id) {
+        var m = (d.sections[id] && d.sections[id].missed) || {};
+        Object.keys(m).forEach(function (qid) {
+          var x = qById(qid); if (!x || !(m[qid] > 0) || (d.qStar && d.qStar[qid]) || (d.vidQ && d.vidQ[qid]) || d.reviewQ[qid]) return;
+          d.reviewQ[qid] = { sid: x.s.id, n: m[qid], at: now() };
+        });
+      });
+    }
+    d.version = Math.max(5, d.version); return d;
   }
   function save() { S.lastPlayed = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
   function sec(id) {
@@ -432,6 +445,7 @@
   /* ---------------- section flow ---------------- */
   function enterSection(sid, noClaim) {
     var s = sectionById(sid); setWorld(s.palette);
+    if (reviewGate(sid)) return;   /* v3.11: missed questions come back before a new land opens */
     if (!noClaim && window.ABWorld && window.ABWorld.claim("enter", sid)) return; /* v2.2: walk mode opens the 3D level */
     if (S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) {
       show('<div class="panel"><h2>' + s.icon + " " + esc(s.title) + "</h2><p>You have a trial in progress" + (S.run.phase === "review" ? " (review of missed questions)" : "") + ".</p>" +
@@ -641,6 +655,62 @@
     var st = sec(sid); var t = st.topics[q.topic] || (st.topics[q.topic] = { right: 0, wrong: 0 });
     if (ok) t.right++; else { t.wrong++; st.missed[q.id] = (st.missed[q.id] || 0) + 1; }
     S.totalAnswered++; if (ok) S.totalCorrect++;
+    if (ok) clearReview(q.id); else addReview(sid, q.id);
+  }
+  /* ---------------- review rounds (v3.11) ----------------
+     Every miss (trial, review, source quiz, video check, map and timeline) is saved in S.reviewQ and stays there until
+     she answers that question right once. Before she starts a land she has never entered, every pending miss from
+     earlier lands comes back in a short review round (up to REVIEW_BATCH at a time). Answers go through afterAnswer,
+     so the coin rules are unchanged: stars once per question (qStar), gear every 5 correct like any retry. */
+  var REVIEW_BATCH = 8;
+  function addReview(sid, qid) {
+    var x = qById(qid), r = S.reviewQ[qid];
+    S.reviewQ[qid] = { sid: x ? x.s.id : sid, n: (r ? r.n : 0) + 1, at: now() };
+  }
+  function clearReview(qid) { if (S.reviewQ[qid]) delete S.reviewQ[qid]; }
+  function pendingReview(beforeIdx) {
+    return Object.keys(S.reviewQ).filter(function (id) {
+      var x = qById(id); if (!x) { delete S.reviewQ[id]; return false; }
+      return beforeIdx === undefined || C.sections.indexOf(x.s) < beforeIdx;
+    }).sort(function (a, b) { return (S.reviewQ[b].n || 0) - (S.reviewQ[a].n || 0); });
+  }
+  function sectionStarted(sid) { var st = S.sections[sid]; return !!(st && (st.attempts || st.startedAt || st.completed)); }
+  /* true when the review round took over the screen; false when she may go on */
+  function reviewGate(sid) {
+    var i = C.sections.indexOf(sectionById(sid)); if (i <= 0 || sectionStarted(sid)) return false;
+    if (!pendingReview(i).length) return false;
+    reviewRound(sid); return true;
+  }
+  function reviewRound(sid) {
+    var s = sectionById(sid), i = C.sections.indexOf(s), all = pendingReview(i), batch = all.slice(0, REVIEW_BATCH), queue = batch.slice(), first = {};
+    show('<div class="panel"><span class="review-tag">REVIEW ROUND</span><h2>🧠 Before you start ' + s.icon + " " + esc(s.title) + "</h2><p>You missed <b>" + all.length + "</b> question" + (all.length === 1 ? "" : "s") + " earlier. " +
+      "Answer " + (batch.length === 1 ? "it" : "each one") + " right once to clear " + (batch.length === 1 ? "it" : "them") + (all.length > batch.length ? " (" + batch.length + " now, " + (all.length - batch.length) + " more after)" : "") + ". A miss goes to the back of the line until it is right.</p>" +
+      '<button class="btn gold" id="b-rv-go">🧠 Start the review</button><button class="btn alt" id="b-rv-map">🗺️ Back to the map</button></div>');
+    on("b-rv-map", home); on("b-rv-go", step); renderHero();
+    function step() {
+      if (!queue.length) return done();
+      var x = qById(queue[0]), q = x.q, l = lessonFor(x.s, q.topic), again = first[q.id] !== undefined;
+      show('<div class="panel"><details class="src-peek"><summary>📜 Peek at the scroll: ' + esc(topicTitle(x.s, q.topic)) + "</summary>" + scrollBody(l) + "</details>" +
+        askHTML(q, '<span class="review-tag">REVIEW</span> ' + (again ? '<span class="review-tag">TRY AGAIN</span> ' : "") + queue.length + " left · " + x.s.icon + " " + esc(x.s.title)) + '</div><div class="panel" style="padding:.6rem 1rem"><button class="btn alt" id="b-rv-quit">🗺️ Save &amp; return to map</button></div>');
+      on("b-rv-quit", home);
+      wireAnswer(q, function (ok) {
+        if (!again) first[q.id] = ok;
+        queue.shift(); if (!ok) queue.push(q.id);
+        afterAnswer(x.s.id, q, ok, step);
+      });
+      renderHero();
+    }
+    function done() {
+      var left = pendingReview(i).length;
+      if (left) {
+        show('<div class="panel big-reward"><div class="ic">🧠</div><h1>Batch cleared!</h1><p><b>' + left + "</b> more missed question" + (left === 1 ? "" : "s") + " to clear before " + esc(s.title) + '.</p><button class="btn gold" id="b-rv-next">🧠 Keep going</button><button class="btn alt" id="b-rv-map">🗺️ Map</button></div>');
+        on("b-rv-next", function () { reviewRound(sid); }); on("b-rv-map", home);
+      } else {
+        show('<div class="panel big-reward"><div class="ic">🧠</div><h1>Review round cleared!</h1><p>Every missed question is now answered right. You are ready for <b>' + s.icon + " " + esc(s.title) + '</b>.</p><button class="btn gold" id="b-rv-go2">' + s.icon + " Start " + esc(s.title) + ' ▶</button><button class="btn alt" id="b-rv-map">🗺️ Map</button></div>');
+        on("b-rv-go2", function () { enterSection(sid); }); on("b-rv-map", home);
+      }
+      renderHero();
+    }
   }
   function awardGear(sid) {
     var s = sectionById(sid), st = sec(sid), per = C.correctPerGear;
@@ -1048,7 +1118,7 @@
   function skillFirstMiss(sid, a, item, review) {
     var r = skillRec(a); r.wrong++; r.missed[item.label] = (r.missed[item.label] || 0) + 1;
     var x = item.q && qById(item.q);
-    if (x) { var st = sec(x.s.id); st.missed[x.q.id] = (st.missed[x.q.id] || 0) + 1; if (review.indexOf(x.q.id) < 0) review.push(x.q.id); }
+    if (x) { var st = sec(x.s.id); st.missed[x.q.id] = (st.missed[x.q.id] || 0) + 1; addReview(x.s.id, x.q.id); if (review.indexOf(x.q.id) < 0) review.push(x.q.id); }
     save();
   }
   function skillRight(sid, a, item, key) {
@@ -1515,7 +1585,8 @@
       L.push("Stars " + S.stars.balance + " (earned " + S.stars.earned + "), items " + S.owned.length + ", badges " + S.badges.length);
       L.push("Topics: " + (mt.length ? mt.join("; ") : (mastered.length ? "" : "none yet")) + (mt.length < mastered.length ? (mt.length ? " " : "") + "(+" + (mastered.length - mt.length) + " more)" : ""));
       L.push("Weak areas: " + (wk.length ? wk.join("; ") : (weak.length ? "" : "none")) + (wk.length < weak.length ? (wk.length ? " " : "") + "(+" + (weak.length - wk.length) + " more)" : ""));
-      L.push("Review queue: " + rq + "; missed 2+ times: " + rep + ".");
+      var pend = pendingReview().length;
+      L.push("Review queue: " + rq + "; missed 2+ times: " + rep + (pend ? "; saved misses " + pend : "") + ".");
       var J = { v: (window.ABRPG && window.ABRPG.version) || "", ov: [S.totalCorrect, S.totalAnswered], goal: C.passPercent,
         sec: sec.map(function (x) { return [x.n, x.st.charAt(0).toUpperCase(), x.acc[2], x.best, x.att, x.gear[0], x.rq]; }), gt: [F.passed ? 1 : 0, F.attempts, F.bestPct], st: [S.stars.balance, S.stars.earned], gear: S.owned.length, mt: mastered.length, weak: weak.length, rq: rq };
       var text = L.join("\n") + "\n\nREPORT-JSON-START\n" + JSON.stringify(J) + "\nREPORT-JSON-END\n";
@@ -1590,7 +1661,7 @@
   on("btn-report", report);
   document.getElementById("modal").addEventListener("click", function (e) { if (e.target.id === "modal") closeModal(); });
   document.getElementById("game-version").textContent = GAME_VERSION;
-  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
+  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, pendingReview: pendingReview, reviewGate: reviewGate, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
     /* v2.2 bridge for the walkable world (world.js). None of these add fields to the progress save. */
     enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, openGoDeeper: openGoDeeper, renderHero: renderHero, save: save,
     touchSection: function (sid) { var st = sec(sid), ch = false; if (!st.startedAt) { st.startedAt = now(); ch = true; } if (!(S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) && !(S.run && S.run.sid === sid && S.run.phase === "lessons")) { S.run = { sid: sid, phase: "lessons" }; ch = true; } if (ch) save(); },

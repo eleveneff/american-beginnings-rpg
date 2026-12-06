@@ -12,11 +12,11 @@ import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 export const GW_HEIGHT = 1.84, GW_HEAD_H = 0.313, GW_TOP = 1.92;
 const CBASE = {
-  skin: '#fad0b2', skinDk: '#e6a888', blush: '#f4b79e', lip: '#a8483c', brow: '#5e4030',
+  skin: '#f2c2aa', skinDk: '#d49a80', blush: '#e8a894', lip: '#a8483c', brow: '#5a3a28',
   eyeW: '#fbf8f2', iris: '#5a3420', pupil: '#120c0a',
   hair: '#faf9f5', hairLo: '#ece9e1', hairSh: '#d3cfc6',
-  navy: '#2b4272', navyDk: '#203358', buff: '#d9bd86', facing: '#dcc18a', buffDk: '#c9aa72', buffLn: '#e6cfa0',
-  gold: '#d6a62a', goldDk: '#b8861c', cravat: '#fbf8ef', lace: '#efe9dc',
+  navy: '#1e2f48', navyDk: '#162238', buff: '#d4b07a', facing: '#d7b888', buffDk: '#c49a62', buffLn: '#e0c490',
+  gold: '#d2a44a', goldDk: '#b8861c', cravat: '#fbf8ef', lace: '#efe9dc',
   black: '#1c1a1b', hat: '#232021', boot: '#33261f', bootCuff: '#6e4728', sole: '#120e0c',
   red: '#b92424', redDk: '#8e1a1a'
 };
@@ -132,10 +132,10 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     ball(C.pupil, 1, ex + s * 0.002, ey - 0.001, 0.1155, 0.0095, 0.011, 0.005, 6, 4);
     ball('#ffffff', 1, ex + s * 0.007, ey + 0.007, 0.119, 0.0045, 0.0045, 0.003, 4, 3);
     add(new THREE.CapsuleGeometry(0.0045, 0.04, 2, 5), C.skinDk, ex, ey + 0.026, 0.106, 0, 0, Math.PI / 2 + s * 0.12);
-    add(new THREE.CapsuleGeometry(young ? 0.007 : 0.0085, young ? 0.04 : 0.046, 2, 5), C.brow, s * 0.05, HY + 0.06, 0.104, 0.15, 0, Math.PI / 2 - s * 0.18);
+    add(new THREE.CapsuleGeometry(0.0048, 0.036, 2, 6), C.brow, s * 0.058, HY + 0.058, 0.108, 0.12, 0, Math.PI / 2 - s * 0.28); // thin, separate, friendly; no V crease
   }
-  ball(C.skin, 1, 0, HY - 0.012, 0.124, 0.021, 0.044, 0.036, 8, 6);                            // nose bridge and body
-  ball(C.skin, 1, 0, HY - 0.04, 0.148, 0.024, 0.021, 0.026, 8, 6);                             // nose tip (a touch long, like the sheet)
+  ball('#ebc4b0', 1, 0, HY - 0.012, 0.122, 0.02, 0.042, 0.034, 8, 6);                          // nose: slightly cooler than the cheeks so the tip does not go orange
+  ball('#ebc4b0', 1, 0, HY - 0.038, 0.144, 0.022, 0.02, 0.024, 8, 6);
   for (const s of [-1, 1]) ball(C.skinDk, 1, s * 0.012, HY - 0.052, 0.152, 0.007, 0.005, 0.006, 4, 3); // nostrils
   add(new THREE.TorusGeometry(0.042, 0.0065, 5 * K, 16 * K, Math.PI * 0.8), C.lip, 0, HY - 0.052, 0.108, 0, 0, Math.PI + Math.PI * 0.1, 1, 0.9, 0.7); // warm smile
   // ---------------- hair: powdered white rolls on the shared sheet; unpowdered reddish-brown, tighter sides when young ----------------
@@ -154,7 +154,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     for (const s of [-1, 1]) { add(new THREE.ConeGeometry(0.05, 0.1, 6 * K), C.black, s * 0.062, by + 0.002, bz - 0.004, 0, 0, -s * Math.PI / 2, 1, 1, 0.4);
       add(new THREE.BoxGeometry(0.022, 0.12, 0.008), C.black, s * 0.02, by - 0.085, bz - 0.014, 0.08, 0, s * 0.18); } }
   // ---------------- black tricorn: crown, three upturned flaps, gold trim, red-and-gold cockade ----------------
-  { const hatParts = parts.length, BASE = 0.0, LIFT = 0.092, R0 = 0.112, R1 = 0.246, N = 22 * K;
+  { const hatParts = parts.length, BASE = 0.0, LIFT = 0.14, R0 = 0.108, R1 = 0.236, N = 22 * K;
     const lift = ph => Math.pow((1 + Math.cos(3 * ph - Math.PI)) / 2, 0.75) * LIFT;      // flaps at front-left, front-right and back; the point is at the front
     const ex = ph => 1.0, ez = ph => 0.94;
     const P = (r, ph, dy) => { const u = (r - R0) / (R1 - R0); return [Math.sin(ph) * r * ex(ph), BASE + lift(ph) * Math.pow(u, 1.6) + dy, Math.cos(ph) * r * ez(ph)]; };
@@ -170,7 +170,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     const push = (g, hex) => hp.push(prep(g, hex));
     push(orient(surface(rads, 0.012, false), true), C.hat); push(orient(surface(rads.concat([R1]), -0.004, true), false), C.hat);   // top and underside
     { const pts = []; for (let i = 0; i < 28; i++) pts.push(new THREE.Vector3(...P(R1 - 0.002, (i / 28) * Math.PI * 2, 0.004)));
-      push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5), 24 * (HI ? 3 : 1), 0.0085, HI ? 6 : 4, true), C.gold); }   // gold-laced edge, follows the folds
+      push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5), 24 * (HI ? 3 : 1), 0.0065, HI ? 6 : 4, true), C.gold); }   // gold-laced edge, follows the folds
     push(new THREE.LatheGeometry([[0.001, 0.0], [R0 + 0.012, 0.0], [R0 + 0.006, 0.06], [R0 - 0.004, 0.128], [0.001, 0.131]].map(p => new THREE.Vector2(p[0], p[1])), 20 * K), C.hat);  // crown
     push(new THREE.TorusGeometry(R0 + 0.006, 0.0045, 4, 20 * K).rotateX(Math.PI / 2).translate(0, 0.04, 0), C.gold);                                                              // thin gold hat band
     // cockade on the left flap (front-left), facing outward
@@ -181,7 +181,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
       put(new THREE.TorusGeometry(0.03, 0.0035, 4, 12 * K).rotateX(Math.PI / 2), C.redDk, 0.019);
       put(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 10 * K), C.gold, 0.02); put(new THREE.SphereGeometry(0.011, 6 * K, 4 * K), C.goldDk, 0.03);
     }
-    const hatG = hp; const m = new THREE.Matrix4().compose(new THREE.Vector3(0, 1.732, -0.014), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0)), new THREE.Vector3(1, 1, 1));
+    const hatG = hp; const m = new THREE.Matrix4().compose(new THREE.Vector3(0, 1.678, -0.008), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.18, 0, 0)), new THREE.Vector3(1, 1, 1));
     for (const g of hatG) { g.applyMatrix4(m); parts.push(g); }
   }
   { const HS = 1.16, hm = new THREE.Matrix4().makeTranslation(0, 1.5, 0).multiply(new THREE.Matrix4().makeScale(HS, HS, HS)).multiply(new THREE.Matrix4().makeTranslation(0, -1.5, 0));   // head, hair and hat: one scale about the neck
@@ -196,7 +196,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
 }
 
 let _mat = null;
-export function washingtonMaterial() { return _mat || (_mat = new THREE.MeshLambertMaterial({ vertexColors: true })); }
+export function washingtonMaterial() { return _mat || (_mat = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff })); }
 export function createWashington({ detail = 'world', variant = 'shared' } = {}) {
   const m = new THREE.Mesh(buildWashington({ detail, variant }), washingtonMaterial());
   m.name = 'george-washington'; m.castShadow = true; m.receiveShadow = true; m.userData.noMerge = true; m.userData.gw = true; m.frustumCulled = false;

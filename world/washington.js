@@ -26,7 +26,7 @@ const CBASE = {
 // Regiment red coat (Washington to Dinwiddie, March 1754; NPS Fort Necessity living-history guidelines). See accuracy-log.md.
 export const GW_VARIANTS = {
   shared: {},
-  virginia1754: { young: true, navy: '#a82b2a', navyDk: '#8c2020', buff: '#a82b2a', facing: '#c8433e', buffDk: '#8c2020', buffLn: '#b8403c', gold: '#d9dde3', goldDk: '#aeb4bd', hair: '#b45a36', hairLo: '#8c432a', hairSh: '#6a301c', brow: '#6a3824' }
+  virginia1754: { young: true, navy: '#a82b2a', navyDk: '#8c2020', buff: '#a82b2a', facing: '#c8433e', buffDk: '#8c2020', buffLn: '#b8403c', gold: '#7e7a74', goldDk: '#5c5854', hair: '#b45a36', hairLo: '#8c432a', hairSh: '#6a301c', brow: '#6a3824' }
 };
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
@@ -64,64 +64,65 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
 
   // ---------------- boots, breeches ----------------
   for (const s of [-1, 1]) {
-    const x = s * 0.088;
-    tube([x, 0.04, 0], [x, 0.47, 0.005], 0.066, 0.072, C.boot, 10);                     // tall black boot shaft
-    add(cyl(0.093, 0.078, 0.08, 10), C.bootCuff, x, 0.5, 0.008);                       // brown turned-over cuff
-    ball(C.boot, 0.068, x, 0.056, 0.062, 1, 0.78, 2.0, 9, 6);                              // foot with a rounded toe
-    add(new THREE.BoxGeometry(0.07, 0.04, 0.05), C.boot, x, 0.032, -0.035);              // heel block
-    add(new THREE.BoxGeometry(0.1, 0.012, 0.25), C.sole, x, 0.008, 0.045);               // sole
-    tube([s * 0.083, 0.93, 0], [x, 0.54, 0.012], 0.092, 0.073, C.buff, 9);               // breeches thigh to knee
-    ball(C.buffDk, 0.076, x, 0.545, 0.012, 1, 0.55, 1, 8, 5);                            // knee band
-    add(cyl(0.012, 0.012, 0.014, 6), C.gold, x + s * 0.0, 0.545, 0.074, Math.PI / 2);    // knee button
+    const x = s * 0.09;
+    tube([x, 0.045, 0.01], [x, 0.36, 0.012], 0.06, 0.068, C.boot, 10);                   // mid-calf shaft (not a long shin tube)
+    add(cyl(0.09, 0.074, 0.065, 10), C.bootCuff, x, 0.385, 0.014);                       // visible turned-over cuff
+    ball(C.boot, 0.06, x, 0.055, 0.075, 1.05, 0.7, 2.2, 9, 6);                            // shaped foot, rounded toe
+    add(cyl(0.04, 0.048, 0.046, 8), C.boot, x, 0.04, -0.018);                             // rounded heel
+    add(new THREE.BoxGeometry(0.09, 0.01, 0.22), C.sole, x, 0.007, 0.055);               // thin sole
+    tube([s * 0.085, 0.93, 0], [x, 0.42, 0.012], 0.09, 0.066, C.buff, 9);                // breeches to just above the cuff
+    ball(C.buffDk, 0.07, x, 0.43, 0.014, 1, 0.55, 1, 8, 5);
+    add(cyl(0.012, 0.012, 0.014, 6), C.gold, x, 0.43, 0.078, Math.PI / 2);
   }
-  // inner body: waistcoat + breeches seat, under the open coat
-  add(lathe([[0.001, 0.76], [0.15, 0.78], [0.16, 0.93], [0.162, 1.0], [0.175, 1.2], [0.188, 1.36], [0.13, 1.43], [0.001, 1.44]], 14), C.buff, 0, 0, 0, 0, 0, 0, 1, 1, 0.76);
-  // waistcoat details (centre front): gold buttons, pocket flaps
-  for (let i = 0; i < 6; i++) ball(C.gold, 0.0125, 0, 1.37 - i * 0.07, 0.126 + (i > 3 ? -0.002 : 0), 1, 1, 0.6, 6, 4);
-  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.075, 0.03, 0.012), C.buffDk, s * 0.065, 1.02, 0.114, 0, 0, s * -0.12);
-  // ---------------- coat: open at the front, buff lining, edge facings ----------------
-  const GAP = 0.19 * Math.PI;
-  const prof = [[0.255, 0.55], [0.23, 0.68], [0.19, 0.88], [0.172, 1.0], [0.19, 1.2], [0.207, 1.34], [0.16, 1.43], [0.066, 1.47]];
-  add(lathe(prof, 16, GAP, Math.PI * 2 - 2 * GAP), C.navy, 0, 0, 0, 0, 0, 0, 1, 1, 0.76);                                   // coat shell
-  add(lathe(prof.map(p => [p[0] * 0.965, p[1]]).reverse(), 16, GAP, Math.PI * 2 - 2 * GAP), C.buffDk, 0, 0, 0, 0, 0, 0, 1, 1, 0.76); // lining (reverse winding)
-  const rAt = y => { for (let i = 0; i < prof.length - 1; i++) { const a = prof[i], b = prof[i + 1]; if (y >= a[1] && y <= b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return prof[prof.length - 1][0]; };
-  const ys = [0.58, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.28, 1.36];
-  { const W = 0.2, bandP = prof.map(p => [p[0] * 1.012, p[1]]);
-    add(lathe(bandP, 2, GAP, W), C.facing, 0, 0, 0, 0, 0, 0, 1, 1, 0.76); add(lathe(bandP, 2, Math.PI * 2 - GAP - W, W), C.facing, 0, 0, 0, 0, 0, 0, 1, 1, 0.76); // buff facings run collar to hem
-    for (const s of [-1, 1]) for (let i = 0; i < ys.length; i += 2) { const y = ys[i + 1] || ys[i], r = rAt(y) * 1.02, a = GAP + W * 0.5;
-      ball(C.gold, 0.0145, s * Math.sin(a) * r, y, Math.cos(a) * r * 0.76 + 0.004, 1, 1, 0.65, 6, 4); } }
-  add(lathe([[0.246, 0.55], [0.256, 0.55], [0.257, 0.585], [0.248, 0.585]], 16, GAP, Math.PI * 2 - 2 * GAP), C.buffLn, 0, 0, 0, 0, 0, 0, 1, 1, 0.76); // hem piping
+  // inner body: waistcoat + breeches seat, visible in the open skirt
+  add(lathe([[0.001, 0.76], [0.145, 0.78], [0.155, 0.93], [0.15, 1.02], [0.168, 1.2], [0.182, 1.36], [0.125, 1.43], [0.001, 1.44]], 12), C.buff, 0, 0, 0, 0, 0, 0, 1, 1, 0.72);
+  for (let i = 0; i < 6; i++) ball(C.gold, 0.0125, 0, 1.37 - i * 0.07, 0.122, 1, 1, 0.6, 6, 4);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.07, 0.028, 0.012), C.buffDk, s * 0.06, 1.02, 0.11, 0, 0, s * -0.12);
+  // ---------------- coat: cinched torso, flared skirts open below the waist ----------------
+  const GAP_U = 0.16 * Math.PI, GAP_S = 0.32 * Math.PI, ZC = 0.76;
+  const profU = [[0.185, 0.98], [0.19, 1.18], [0.2, 1.34], [0.155, 1.43], [0.066, 1.47]];
+  const profS = [[0.30, 0.47], [0.255, 0.64], [0.21, 0.84], [0.185, 1.02]];
+  const shell = (prof, gap) => { add(lathe(prof, 14, gap, Math.PI * 2 - 2 * gap), C.navy, 0, 0, 0, 0, 0, 0, 1, 1, ZC);
+    add(lathe(prof.map(p => [p[0] * 0.965, p[1]]).reverse(), 14, gap, Math.PI * 2 - 2 * gap), C.buffDk, 0, 0, 0, 0, 0, 0, 1, 1, ZC); };
+  shell(profU, GAP_U); shell(profS, GAP_S);
+  const rAt = (prof, y) => { for (let i = 0; i < prof.length - 1; i++) { const a = prof[i], b = prof[i + 1]; if (y >= a[1] && y <= b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return prof[prof.length - 1][0]; };
+  const faceBand = (prof, gap, ys) => { const W = 0.18, bandP = prof.map(p => [p[0] * 1.012, p[1]]);
+    add(lathe(bandP, 2, gap, W), C.facing, 0, 0, 0, 0, 0, 0, 1, 1, ZC); add(lathe(bandP, 2, Math.PI * 2 - gap - W, W), C.facing, 0, 0, 0, 0, 0, 0, 1, 1, ZC);
+    for (const s of [-1, 1]) for (const y of ys) { const r = rAt(prof, y) * 1.02, a = gap + W * 0.5;
+      ball(C.gold, 0.0135, s * Math.sin(a) * r, y, Math.cos(a) * r * ZC + 0.004, 1, 1, 0.65, 6, 4); } };
+  faceBand(profU, GAP_U, [1.12, 1.28]); faceBand(profS, GAP_S, [0.58, 0.78]);
+  add(lathe([[0.292, 0.47], [0.305, 0.47], [0.306, 0.505], [0.294, 0.505]], 14, GAP_S, Math.PI * 2 - 2 * GAP_S), C.buffLn, 0, 0, 0, 0, 0, 0, 1, 1, ZC); // hem piping
   // back: centre vent, two gold buttons, pocket line
   add(new THREE.BoxGeometry(0.014, 0.4, 0.012), C.navyDk, 0, 0.78, -0.162, 0.07);
   for (const s of [-1, 1]) ball(C.gold, 0.0145, s * 0.03, 1.0, -0.128, 1, 1, 0.65, 6, 4);
   // collar (standing buff collar, open at the front) and the cravat
   add(cyl(0.078, 0.086, 0.055, 12, true, 0.3 * Math.PI, 1.4 * Math.PI), C.facing, 0, 1.465, -0.004);
-  add(cyl(0.056, 0.062, 0.07, 10), C.cravat, 0, 1.485, 0.004);                               // neckcloth
-  { const zz = [0.118, 0.124, 0.128, 0.13, 0.131], yy = [1.43, 1.395, 1.36, 1.325, 1.29];  // ruffled jabot, zig-zag frills
-    for (let i = 0; i < 5; i++) { const w = 0.05 - i * 0.004; ball(C.cravat, 0.034, (i % 2 ? 1 : -1) * 0.012, yy[i], zz[i], w / 0.034, 0.62, 0.45, 8, 5); ball(C.lace, 0.022, (i % 2 ? -1 : 1) * 0.026, yy[i] - 0.012, zz[i] + 0.004, 1, 0.8, 0.5, 6, 4); } }
-  // ---------------- arms ----------------
+  add(cyl(0.06, 0.07, 0.08, 10), C.cravat, 0, 1.49, 0.01);                                    // fuller neckcloth
+  { for (let i = 0; i < 4; i++) { const y = 1.45 - i * 0.038, z = 0.128 + i * 0.004, w = 0.055 - i * 0.004;
+      ball(C.cravat, 0.04, 0, y, z, w / 0.04, 0.7, 0.55, 8, 5);
+      ball(C.lace, 0.028, 0, y - 0.012, z + 0.008, 1.15, 0.7, 0.5, 6, 4); } }               // stacked jabot, not a zig-zag
+  // ---------------- arms slightly away from the body, hands that read as hands ----------------
   for (const s of [-1, 1]) {
-    const sh = [s * 0.222, 1.385, 0], el = [s * 0.262, 1.12, 0.0], wr = [s * 0.248, 0.885, 0.06];
-    ball(C.navy, 0.056, sh[0], sh[1] - 0.004, sh[2], 1, 1.0, 1, 9, 6);
-    tube(sh, el, 0.058, 0.052, C.navy, 9); ball(C.navy, 0.052, el[0], el[1], el[2], 1, 1, 1, 8, 5);
-    tube(el, wr, 0.052, 0.044, C.navy, 9);
-    // buff cuff with gold buttons, white lace ruffle below
+    const sh = [s * 0.25, 1.38, 0.01], el = [s * 0.325, 1.10, 0.03], wr = [s * 0.30, 0.86, 0.05];
+    ball(C.navy, 0.052, sh[0], sh[1] - 0.004, sh[2], 1, 1, 1, 8, 6);
+    tube(sh, el, 0.054, 0.048, C.navy, 8); ball(C.navy, 0.048, el[0], el[1], el[2], 1, 1, 1, 7, 5);
+    tube(el, wr, 0.048, 0.04, C.navy, 8);
     const cy = [wr[0], wr[1] + 0.005, wr[2]], dir = new THREE.Vector3(wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]).normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir), eul = new THREE.Euler().setFromQuaternion(q);
-    add(cyl(0.062, 0.058, 0.085, 10), C.facing, cy[0], cy[1] + 0.01, cy[2], eul.x, eul.y, eul.z);
-    for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5; ball(C.gold, 0.0125, cy[0] + s * 0.06 * Math.cos(a), cy[1] + 0.012 + (i - 1) * 0.0, cy[2] + 0.06 * Math.sin(a) * 0.8 - 0.0, 1, 1, 0.7, 6, 4); }
-    add(cyl(0.066, 0.055, 0.035, 10), C.lace, wr[0], wr[1] - 0.05, wr[2], eul.x, eul.y, eul.z);
-    const hd = [wr[0] + s * 0.004, wr[1] - 0.115, wr[2] + 0.012];
-    ball(C.skin, 0.04, hd[0], hd[1] - 0.008, hd[2], 0.85, 1.45, 0.62, 8, 6);                  // hand
-    add(new THREE.CapsuleGeometry(0.012, 0.03, 2, 5), C.skin, hd[0] - s * 0.03, hd[1] + 0.025, hd[2] + 0.018, 0.2, 0, s * 0.35);   // thumb
-    add(new THREE.CapsuleGeometry(0.014, 0.04, 2, 6), C.skin, hd[0], hd[1] - 0.05, hd[2] + 0.004, 0.08, 0, 0);                     // fingers (one soft block)
+    add(cyl(0.058, 0.054, 0.08, 8), C.facing, cy[0], cy[1] + 0.01, cy[2], eul.x, eul.y, eul.z);
+    for (let i = 0; i < 3; i++) { const a = -0.5 + i * 0.5; ball(C.gold, 0.011, cy[0] + s * 0.055 * Math.cos(a), cy[1] + 0.01, cy[2] + 0.05 * Math.sin(a) * 0.8, 1, 1, 0.7, 6, 4); }
+    add(cyl(0.06, 0.05, 0.03, 8), C.lace, wr[0], wr[1] - 0.048, wr[2], eul.x, eul.y, eul.z);
+    const hd = [wr[0] + s * 0.008, wr[1] - 0.108, wr[2] + 0.01];
+    ball(C.skin, 0.032, hd[0], hd[1], hd[2], 0.85, 1.15, 0.65, 7, 5);                       // palm
+    add(new THREE.CapsuleGeometry(0.01, 0.028, 1, 5), C.skin, hd[0] - s * 0.028, hd[1] + 0.016, hd[2] + 0.016, 0.3, 0, s * 0.5); // thumb
+    for (let f = 0; f < 4; f++) { const fx = hd[0] + s * (f - 1.5) * 0.012, fy = hd[1] - 0.048, fz = hd[2] + 0.004;
+      add(new THREE.CapsuleGeometry(0.008, 0.032, 1, 4), C.skin, fx, fy, fz, 0.12, 0, 0); }
   }
   // ---------------- head ----------------
   const HY = 1.64, headStart = parts.length;
   add(cyl(young ? 0.046 : 0.05, young ? 0.052 : 0.056, 0.09, 8), C.skin, 0, 1.505, 0);     // neck (slimmer when young)
-  ball(C.skin, 1, 0, HY, 0.005, young ? 0.102 : 0.108, 0.13, young ? 0.11 : 0.115, 13, 9);  // cranium
-  ball(C.skin, 1, 0, HY - (young ? 0.058 : 0.07), 0.02, young ? 0.068 : 0.082, young ? 0.058 : 0.07, young ? 0.078 : 0.088, 10, 6); // jaw (slimmer, no mature jowls when young)
-  ball(C.skin, 1, 0, HY - (young ? 0.09 : 0.098), 0.058, young ? 0.024 : 0.03, 0.022, 0.026, 8, 6); // chin point
+  ball(C.skin, 1, 0, HY - 0.01, 0.01, young ? 0.1 : 0.106, young ? 0.145 : 0.152, young ? 0.108 : 0.114, 14, 10); // one longer head ellipsoid, no jaw seam
+  ball(C.skin, 1, 0, HY - (young ? 0.078 : 0.088), 0.04, young ? 0.055 : 0.065, young ? 0.05 : 0.058, young ? 0.07 : 0.078, 10, 6); // blended chin, well overlapped
   for (const s of [-1, 1]) {
     ball(C.skin, 1, s * (young ? 0.106 : 0.112), HY - 0.015, 0.0, 0.016, 0.034, 0.022, 7, 5); // ears
     ball(C.blush, 1, s * 0.066, HY - 0.035, 0.086, young ? 0.014 : 0.018, young ? 0.013 : 0.016, 0.011, 7, 5); // cheeks
@@ -138,21 +139,21 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
   ball('#ebc4b0', 1, 0, HY - 0.038, 0.144, 0.022, 0.02, 0.024, 8, 6);
   for (const s of [-1, 1]) ball(C.skinDk, 1, s * 0.012, HY - 0.052, 0.152, 0.007, 0.005, 0.006, 4, 3); // nostrils
   add(new THREE.TorusGeometry(0.042, 0.0065, 5 * K, 16 * K, Math.PI * 0.8), C.lip, 0, HY - 0.052, 0.108, 0, 0, Math.PI + Math.PI * 0.1, 1, 0.9, 0.7); // warm smile
-  // ---------------- hair: powdered white rolls on the shared sheet; unpowdered reddish-brown, tighter sides when young ----------------
-  { const g = young ? 0.62 : 0.55;
-    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.7), C.hair, 0, HY + 0.012, -0.012, 0, 0, 0, young ? 0.118 : 0.123, 0.14, young ? 0.122 : 0.13); }
+  // ---------------- hair: side curls hug the head BEHIND the ear; queue hangs behind the neck. Nothing over the cheek.
+  { const g = young ? 0.72 : 0.64;
+    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.72), C.hair, 0, HY + 0.01, -0.028, 0, 0, 0, young ? 0.114 : 0.12, 0.138, young ? 0.115 : 0.122); }
   for (const s of [-1, 1]) {
-    add(new THREE.CapsuleGeometry(young ? 0.024 : 0.03, young ? 0.055 : 0.07, 2, 6 * K), C.hair, s * (young ? 0.118 : 0.125), HY + (young ? 0.028 : 0.045), 0.004, Math.PI / 2, 0, young ? 0.15 : 0);
-    add(new THREE.CapsuleGeometry(young ? 0.022 : 0.029, young ? 0.048 : 0.062, 2, 6 * K), C.hairLo, s * (young ? 0.114 : 0.121), HY + (young ? -0.006 : 0.003), -0.002, Math.PI / 2, 0, young ? 0.2 : 0);
-    ball(C.hairSh, 1, s * (young ? 0.106 : 0.112), HY + 0.02, 0.05, 0.017, 0.014, 0.02, 6, 4);
+    add(new THREE.CapsuleGeometry(young ? 0.02 : 0.024, young ? 0.038 : 0.048, 2, 6 * K), C.hair, s * 0.098, HY + 0.018, -0.048, 0.2, 0, s * 0.12);
+    add(new THREE.CapsuleGeometry(young ? 0.018 : 0.022, young ? 0.03 : 0.038, 2, 6 * K), C.hairLo, s * 0.096, HY - 0.018, -0.058, 0.35, 0, s * 0.18);
   }
-  add(new THREE.SphereGeometry(1, 10 * K, 7 * K), C.hairLo, 0, HY - 0.03, -0.115, 0, 0, 0, 0.095, 0.1, 0.06);            // nape of the hair
-  tube([0, HY - 0.045, -0.125], [0, 1.50, -0.18], 0.048, 0.042, C.hair, 8); tube([0, 1.50, -0.18], [0, 1.39, -0.2], 0.042, 0.038, C.hair, 8);
-  tube([0, 1.39, -0.2], [0, 1.27, -0.2], 0.038, 0.02, C.hair, 7); ball(C.hair, 0.02, 0, 1.27, -0.2, 1, 1, 1, 6, 4);
-  { const by = 1.535, bz = -0.19;                                                   // black ribbon bow
-    ball(C.black, 0.026, 0, by, bz, 1, 1, 0.9, 7, 5);
-    for (const s of [-1, 1]) { add(new THREE.ConeGeometry(0.05, 0.1, 6 * K), C.black, s * 0.062, by + 0.002, bz - 0.004, 0, 0, -s * Math.PI / 2, 1, 1, 0.4);
-      add(new THREE.BoxGeometry(0.022, 0.12, 0.008), C.black, s * 0.02, by - 0.085, bz - 0.014, 0.08, 0, s * 0.18); } }
+  add(new THREE.SphereGeometry(1, 8 * K, 6 * K), C.hairLo, 0, HY - 0.05, -0.125, 0, 0, 0, 0.065, 0.085, 0.048);           // nape, narrow so it does not blob in 3/4
+  tube([0, HY - 0.07, -0.145], [0, 1.50, -0.17], 0.028, 0.024, C.hair, 7);
+  tube([0, 1.50, -0.17], [0, 1.36, -0.185], 0.024, 0.02, C.hair, 7);
+  tube([0, 1.36, -0.185], [0, 1.24, -0.19], 0.02, 0.014, C.hair, 6); ball(C.hair, 0.014, 0, 1.24, -0.19, 1, 1, 1, 6, 4);
+  { const by = 1.51, bz = -0.175;                                                   // black ribbon at the nape, behind the neck
+    ball(C.black, 0.022, 0, by, bz, 1, 1, 0.9, 6, 5);
+    for (const s of [-1, 1]) { add(new THREE.ConeGeometry(0.04, 0.08, 6 * K), C.black, s * 0.05, by + 0.002, bz - 0.004, 0, 0, -s * Math.PI / 2, 1, 1, 0.35);
+      add(new THREE.BoxGeometry(0.018, 0.1, 0.007), C.black, s * 0.016, by - 0.07, bz - 0.012, 0.08, 0, s * 0.18); } }
   // ---------------- black tricorn: crown, three upturned flaps, gold trim, red-and-gold cockade ----------------
   { const hatParts = parts.length, BASE = 0.0, LIFT = 0.14, R0 = 0.108, R1 = 0.236, N = 22 * K;
     const lift = ph => Math.pow((1 + Math.cos(3 * ph - Math.PI)) / 2, 0.75) * LIFT;      // flaps at front-left, front-right and back; the point is at the front
@@ -170,7 +171,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     const push = (g, hex) => hp.push(prep(g, hex));
     push(orient(surface(rads, 0.012, false), true), C.hat); push(orient(surface(rads.concat([R1]), -0.004, true), false), C.hat);   // top and underside
     { const pts = []; for (let i = 0; i < 28; i++) pts.push(new THREE.Vector3(...P(R1 - 0.002, (i / 28) * Math.PI * 2, 0.004)));
-      push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5), 24 * (HI ? 3 : 1), 0.0065, HI ? 6 : 4, true), C.gold); }   // gold-laced edge, follows the folds
+      push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5), 24 * (HI ? 3 : 1), 0.005, HI ? 6 : 4, true), C.gold); }   // gold-laced edge, follows the folds
     push(new THREE.LatheGeometry([[0.001, 0.0], [R0 + 0.012, 0.0], [R0 + 0.006, 0.06], [R0 - 0.004, 0.128], [0.001, 0.131]].map(p => new THREE.Vector2(p[0], p[1])), 20 * K), C.hat);  // crown
     push(new THREE.TorusGeometry(R0 + 0.006, 0.0045, 4, 20 * K).rotateX(Math.PI / 2).translate(0, 0.04, 0), C.gold);                                                              // thin gold hat band
     // cockade on the left flap (front-left), facing outward

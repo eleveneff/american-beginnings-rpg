@@ -18,9 +18,9 @@ const BASE = H.BASE;
       assert(g.headRatio >= 0.14 && g.headRatio <= 0.19, 'head is ' + (1 / g.headRatio).toFixed(1) + ' heads tall (v3.10 people are about 6.6; not chibi, not tiny)');
       assert(g.calls <= 3, 'one body mesh (draw calls in the gallery ' + g.calls + ' incl. ground and shadow disc)');
       const c = g.colors;
-      assert(c.skin > 50 && c.hair > 50 && c.black > 100 && c.gold + c.silver > 20, 'skin, white hair, black hat, and trim are present');
-      if (variant === 'shared') assert(c.navy > 300 && c.buff > 300 && c.cockade > 20 && c.redCoat === 0, 'navy coat, buff waistcoat/breeches, red cockade present');
-      else assert(c.redCoat > 400 && c.navy === 0 && c.cockade === 0, '1754 variant: red Virginia Regiment coat/breeches, no blue, no cockade');
+      assert(c.skin > 50 && c.black > 100 && c.gold + c.silver > 20, 'skin, black hat, and trim are present');
+      if (variant === 'shared') assert(c.navy > 300 && c.buff > 300 && c.cockade > 20 && c.redCoat === 0 && c.hair > 400 && c.auburn === 0, 'navy coat, buff waistcoat, red cockade, powdered white hair');
+      else assert(c.redCoat > 400 && c.navy === 0 && c.cockade === 0 && c.auburn > 400 && c.auburn > c.hair, '1754 variant: red coat, no cockade, unpowdered reddish-brown hair');
     }
     await b.close(); }
   // (b) + (c) in the game

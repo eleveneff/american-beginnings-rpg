@@ -20,18 +20,21 @@ const CBASE = {
   black: '#1c1a1b', hat: '#232021', boot: '#33261f', bootCuff: '#6e4728', sole: '#120e0c',
   red: '#b92424', redDk: '#8e1a1a'
 };
-// Variants share the face, hair, hat shape, build and boots. 'shared' is the shared design sheet and is historically right for
-// July 1775 (Washington took command at Cambridge in his blue-and-buff regimentals). In 1754 the Virginia Regiment wore RED
-// coats and breeches with red facings and a red waistcoat (Washington to Dinwiddie, March 1754; NPS Fort Necessity living-history
-// guidelines), so Level 7 uses 'virginia1754' unless John asks for the shared sheet there. See accuracy-log.md.
+// Variants share the build, boots, tricorn and the same face language (warm smile, a slightly long nose) so he stays one character.
+// 'shared' is the design sheet, historically right for July 1775 (blue-and-buff, powdered hair). 'virginia1754' is the same
+// builder with a young flag: a 22-year-old at Great Meadows, unpowdered reddish-brown hair in a queue, and the 1754 Virginia
+// Regiment red coat (Washington to Dinwiddie, March 1754; NPS Fort Necessity living-history guidelines). See accuracy-log.md.
 export const GW_VARIANTS = {
   shared: {},
-  virginia1754: { navy: '#a82b2a', navyDk: '#8c2020', buff: '#a82b2a', facing: '#c8433e', buffDk: '#8c2020', buffLn: '#b8403c', gold: '#d9dde3', goldDk: '#aeb4bd' }
+  virginia1754: { young: true, navy: '#a82b2a', navyDk: '#8c2020', buff: '#a82b2a', facing: '#c8433e', buffDk: '#8c2020', buffLn: '#b8403c', gold: '#d9dde3', goldDk: '#aeb4bd', hair: '#b45a36', hairLo: '#8c432a', hairSh: '#6a301c', brow: '#6a3824' }
 };
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
-  const C = { ...CBASE, ...(GW_VARIANTS[variant] || {}) };
+  const raw = GW_VARIANTS[variant] || {};
+  const young = !!raw.young;
+  const C = { ...CBASE };
+  for (const k of Object.keys(raw)) if (k !== 'young') C[k] = raw[k];
   const withCockade = variant === 'shared';
   const HI = detail === 'hero', K = HI ? 2 : 1;
   const parts = [];
@@ -115,33 +118,33 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
   }
   // ---------------- head ----------------
   const HY = 1.64, headStart = parts.length;
-  add(cyl(0.05, 0.056, 0.09, 8), C.skin, 0, 1.505, 0);                                     // neck
-  ball(C.skin, 1, 0, HY, 0.005, 0.108, 0.13, 0.115, 13, 9);                                 // cranium
-  ball(C.skin, 1, 0, HY - 0.07, 0.022, 0.082, 0.07, 0.088, 10, 6);                           // jaw and chin
-  ball(C.skin, 1, 0, HY - 0.098, 0.062, 0.03, 0.022, 0.026, 8, 6);                           // chin point
+  add(cyl(young ? 0.046 : 0.05, young ? 0.052 : 0.056, 0.09, 8), C.skin, 0, 1.505, 0);     // neck (slimmer when young)
+  ball(C.skin, 1, 0, HY, 0.005, young ? 0.102 : 0.108, 0.13, young ? 0.11 : 0.115, 13, 9);  // cranium
+  ball(C.skin, 1, 0, HY - (young ? 0.058 : 0.07), 0.02, young ? 0.068 : 0.082, young ? 0.058 : 0.07, young ? 0.078 : 0.088, 10, 6); // jaw (slimmer, no mature jowls when young)
+  ball(C.skin, 1, 0, HY - (young ? 0.09 : 0.098), 0.058, young ? 0.024 : 0.03, 0.022, 0.026, 8, 6); // chin point
   for (const s of [-1, 1]) {
-    ball(C.skin, 1, s * 0.112, HY - 0.015, 0.0, 0.016, 0.034, 0.022, 7, 5);                  // ears
-    ball(C.blush, 1, s * 0.07, HY - 0.04, 0.084, 0.018, 0.016, 0.011, 7, 5);               // cheeks
+    ball(C.skin, 1, s * (young ? 0.106 : 0.112), HY - 0.015, 0.0, 0.016, 0.034, 0.022, 7, 5); // ears
+    ball(C.blush, 1, s * 0.066, HY - 0.035, 0.086, young ? 0.014 : 0.018, young ? 0.013 : 0.016, 0.011, 7, 5); // cheeks
     // eyes: white, brown iris, black pupil, highlight, lid line and brow
     const ex = s * 0.045, ey = HY + 0.018;
-    ball(C.eyeW, 1, ex, ey, 0.098, 0.03, 0.033, 0.016, 8, 6);
-    ball(C.iris, 1, ex + s * 0.002, ey - 0.001, 0.111, 0.0175, 0.0195, 0.008, 8, 6);
+    ball(C.eyeW, 1, ex, ey, 0.098, young ? 0.032 : 0.03, young ? 0.035 : 0.033, 0.016, 8, 6);
+    ball(C.iris, 1, ex + s * 0.002, ey - 0.001, 0.111, young ? 0.019 : 0.0175, young ? 0.021 : 0.0195, 0.008, 8, 6);
     ball(C.pupil, 1, ex + s * 0.002, ey - 0.001, 0.1155, 0.0095, 0.011, 0.005, 6, 4);
     ball('#ffffff', 1, ex + s * 0.007, ey + 0.007, 0.119, 0.0045, 0.0045, 0.003, 4, 3);
-    add(new THREE.CapsuleGeometry(0.0045, 0.04, 2, 5), C.skinDk, ex, ey + 0.026, 0.106, 0, 0, Math.PI / 2 + s * 0.12);        // upper-lid crease
-    add(new THREE.CapsuleGeometry(0.0085, 0.046, 2, 5), C.brow, s * 0.052, HY + 0.062, 0.104, 0.15, 0, Math.PI / 2 - s * 0.18); // brow (a friendly arch)
+    add(new THREE.CapsuleGeometry(0.0045, 0.04, 2, 5), C.skinDk, ex, ey + 0.026, 0.106, 0, 0, Math.PI / 2 + s * 0.12);
+    add(new THREE.CapsuleGeometry(young ? 0.007 : 0.0085, young ? 0.04 : 0.046, 2, 5), C.brow, s * 0.05, HY + 0.06, 0.104, 0.15, 0, Math.PI / 2 - s * 0.18);
   }
   ball(C.skin, 1, 0, HY - 0.012, 0.124, 0.021, 0.044, 0.036, 8, 6);                            // nose bridge and body
   ball(C.skin, 1, 0, HY - 0.04, 0.148, 0.024, 0.021, 0.026, 8, 6);                             // nose tip (a touch long, like the sheet)
   for (const s of [-1, 1]) ball(C.skinDk, 1, s * 0.012, HY - 0.052, 0.152, 0.007, 0.005, 0.006, 4, 3); // nostrils
   add(new THREE.TorusGeometry(0.042, 0.0065, 5 * K, 16 * K, Math.PI * 0.8), C.lip, 0, HY - 0.052, 0.108, 0, 0, Math.PI + Math.PI * 0.1, 1, 0.9, 0.7); // warm smile
-  // ---------------- powdered hair: back and sides, curls, queue with a black ribbon ----------------
-  { const g = 0.55;
-    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.7), C.hair, 0, HY + 0.012, -0.012, 0, 0, 0, 0.123, 0.14, 0.13); }
+  // ---------------- hair: powdered white rolls on the shared sheet; unpowdered reddish-brown, tighter sides when young ----------------
+  { const g = young ? 0.62 : 0.55;
+    add(new THREE.SphereGeometry(1, 12 * K, 7 * K, Math.PI / 2 + g, Math.PI * 2 - 2 * g, 0, Math.PI * 0.7), C.hair, 0, HY + 0.012, -0.012, 0, 0, 0, young ? 0.118 : 0.123, 0.14, young ? 0.122 : 0.13); }
   for (const s of [-1, 1]) {
-    add(new THREE.CapsuleGeometry(0.03, 0.07, 2, 6 * K), C.hair, s * 0.125, HY + 0.045, 0.004, Math.PI / 2, 0, 0);       // upper side curl
-    add(new THREE.CapsuleGeometry(0.029, 0.062, 2, 6 * K), C.hairLo, s * 0.121, HY + 0.003, -0.002, Math.PI / 2, 0, 0);   // lower side curl
-    ball(C.hairSh, 1, s * 0.112, HY + 0.032, 0.05, 0.017, 0.014, 0.02, 6, 4);                                           // shadow between curls
+    add(new THREE.CapsuleGeometry(young ? 0.024 : 0.03, young ? 0.055 : 0.07, 2, 6 * K), C.hair, s * (young ? 0.118 : 0.125), HY + (young ? 0.028 : 0.045), 0.004, Math.PI / 2, 0, young ? 0.15 : 0);
+    add(new THREE.CapsuleGeometry(young ? 0.022 : 0.029, young ? 0.048 : 0.062, 2, 6 * K), C.hairLo, s * (young ? 0.114 : 0.121), HY + (young ? -0.006 : 0.003), -0.002, Math.PI / 2, 0, young ? 0.2 : 0);
+    ball(C.hairSh, 1, s * (young ? 0.106 : 0.112), HY + 0.02, 0.05, 0.017, 0.014, 0.02, 6, 4);
   }
   add(new THREE.SphereGeometry(1, 10 * K, 7 * K), C.hairLo, 0, HY - 0.03, -0.115, 0, 0, 0, 0.095, 0.1, 0.06);            // nape of the hair
   tube([0, HY - 0.045, -0.125], [0, 1.50, -0.18], 0.048, 0.042, C.hair, 8); tube([0, 1.50, -0.18], [0, 1.39, -0.2], 0.042, 0.038, C.hair, 8);

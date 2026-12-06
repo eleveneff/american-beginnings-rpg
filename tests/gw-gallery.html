@@ -30,7 +30,7 @@ if (q.get('cx')) { cam.position.set(+q.get('cx'), +q.get('cy'), +q.get('cz')); c
 r.render(sc, cam);
 // proportion check: head (skin ellipsoid) height vs body height measured from the geometry
 const g = buildWashington({ detail, variant }), bb = g.boundingBox;
-const cc = g.attributes.color, tgt = { navy: '#2b4272', buff: '#d9bd86', gold: '#d6a62a', silver: '#d9dde3', cockade: '#b92424', redCoat: '#a82b2a', black: '#232021', skin: '#fad0b2', hair: '#faf9f5' };
+const cc = g.attributes.color, tgt = { navy: '#2b4272', buff: '#d9bd86', gold: '#d6a62a', silver: '#d9dde3', cockade: '#b92424', redCoat: '#a82b2a', black: '#232021', skin: '#fad0b2', hair: '#faf9f5', auburn: '#b45a36' };
 const near = (i, hex) => { const c = new THREE.Color(hex); return Math.hypot(cc.getX(i) - c.r, cc.getY(i) - c.g, cc.getZ(i) - c.b) < 0.03; };
 const colors = {}; for (const k in tgt) colors[k] = 0;
 for (let i = 0; i < cc.count; i++) for (const k in tgt) if (near(i, tgt[k])) colors[k]++;

@@ -42,6 +42,7 @@ export default {
     const STR = easy ? 5 : 3, TIME = easy ? 95 : master ? 70 : 80, WARN = easy ? 0.9 : master ? 0.5 : 0.65, RANGE = 8, SPD = 2.3;
     const HALF = (easy ? 20 : master ? 28 : 25) * D, LEN = easy ? 15 : master ? 20 : 18, SNIFF = easy ? 1.5 : master ? 0.6 : 0.9;
     ctx.isolate(['terrain', 'water', 'river', 'lake']);
+    const FOV0 = ctx.L && ctx.L.cam ? ctx.L.cam.fov : null; let stepT = 0;   // v3.14 polish: focus zoom in range, soft steps
     let hx = 0, hz = 0, herdZ = 23, strikes = 0, t = 0, state = 'graze', sT = 3, ended = false, moving = false, spook = 0, sniff = 0;
     // wind: ax = direction (from the herd) of the upwind side, where her scent would blow onto them. Never straight down her start line.
     let shifted = 0; let ax = (ctx.rnd() < 0.5 ? -1 : 1) * (6 + ctx.rnd() * 10) * D, axGoal = ax, shiftT = -1, gated = false;
@@ -76,7 +77,7 @@ export default {
       return ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(Math.atan2(side, along) / (Math.PI / 4)) % 8) + 8) % 8]; };
     const st = () => ctx.status('📏 ' + Math.max(0, Math.round(dist() - RANGE)) + ' m · 👀 ' + Math.max(0, STR - strikes) + ' · 🌬 ' + windWord() + ' · ⏱ ' + Math.max(0, Math.ceil(TIME - t)));
     const setHeads = k => { for (const c of deer) c.userData.head.rotation.x = lerp(c.userData.head.rotation.x, k, 0.2); };
-    const strike = (tag, why) => { strikes++; spook = 1.1; state = 'graze'; sT = 2.5; sniff = -1.2; ctx.miss(tag);
+    const strike = (tag, why) => { strikes++; spook = 1.1; state = 'graze'; sT = 2.5; sniff = -1.2; ctx.miss(tag); if (ctx.feel) ctx.feel.startShake(0.09, 0.08); for (const c of deer.slice(0, 3)) kit.puff(c.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.4, 0)), '#b8a888', 4, { spread: 0.6, up: 0.6 });
       kit.puff(new THREE.Vector3(0, ctx.gy(0, herdZ) + 0.4, herdZ), '#d8c8a0', 14, { spread: 1.5, up: 1 });
       if (ctx.grace(why + ' This first slip does not count.')) { strikes--; }
       else { ctx.msg(strikes >= STR ? 'They ran!' : '😮 ' + why, 'bad', 1.8); ctx.flash('bad'); ctx.sfx('miss'); } };
@@ -127,6 +128,8 @@ export default {
         ctx.placeHero(hx, gy, hz, Math.atan2(ux, uz), moving ? 0.9 : 0);
         ctx.cam(hx - ux * 4.6 - uz * 1.2, gy + 2.8, hz - uz * 4.6 + ux * 1.2, hx + ux * 9, gy + 1.0, hz + uz * 9);
         ring.material.opacity = dist() <= RANGE ? 0.75 + 0.2 * Math.sin(t * 8) : 0.4;
+        if (FOV0) ctx.setFov(dist() <= RANGE ? FOV0 - 7 : FOV0);
+        if (moving) { stepT += dt; if (stepT > 0.55) { stepT = 0; ctx.sfx('grass'); } } else stepT = 0.4;
         st(); ctx.actLabel(dist() <= RANGE ? 'Throw — in range' : (state === 'look' || state === 'warn' ? 'Hold still' : 'Creep closer'), dist() <= RANGE ? undefined : 'W');
         if (dist() <= RANGE && !ended) { ctx.prompt('Press E to throw — you are in range of the herd.', 2.2); if (ctx.feel && ctx.feel.consume(0.15)) this.action(); }
         if (strikes >= STR) { ended = true; return ctx.lose('The herd got nervous and ran off. Move only while the lead caribou eats, and keep out of the scent zone.'); }

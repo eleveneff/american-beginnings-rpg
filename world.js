@@ -1308,7 +1308,9 @@ window.addEventListener("keydown", e => {
   if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") { if (!e.repeat) useRing(); e.preventDefault(); }
 });
 window.addEventListener("keyup", e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
-window.addEventListener("blur", () => keys.clear());
+// v3.14.0: reset keys, stick and Use on hide / blur / pagehide (iOS) so a held input never walks her after a tab switch
+window.addEventListener("blur", () => clearHeld());
+window.addEventListener("pagehide", () => clearHeld());
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearHeld(); });
 const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 // v2.6.2 QC: FX.frozen pins clouds, ripples, motes and the levels' own animation to one moment, so before/after shots match
@@ -1319,7 +1321,14 @@ function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
 let useArmed = 0, nearHold = 0, lastNear = null;   // v3.5.3: 120 ms Use buffer + 140 ms coyote after leaving a ring
-function clearHeld() { keys.clear(); joy.x = 0; joy.y = 0; useArmed = 0; }   // hoisted; only called from events / phase changes after init
+function clearHeld() {   // hoisted; only called from events / phase changes after init
+  keys.clear(); useArmed = 0;
+  if (typeof joy !== "undefined") { joy.x = joy.y = 0; joy.id = null; }
+  if (typeof drag !== "undefined") drag.id = null;
+  const knob = document.getElementById("w-knob"), j = document.getElementById("w-joy");
+  if (knob) knob.style.transform = "";
+  if (j) { j.classList.remove("held"); if (j.classList.contains("float")) { j.classList.remove("float"); j.style.left = j.style.top = j.style.bottom = ""; } }
+}
 const drag = { id: null, x: 0 };
 function wireTouch() {
   const j = document.getElementById("w-joy"), knob = document.getElementById("w-knob");

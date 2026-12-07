@@ -5,7 +5,7 @@
    Usage: NODE_PATH=... BASE=http://localhost:8913/ GAMES=s1:stalk,s2:salmon [SHOTS=dir] node tests/mg-tiers-test.js */
 const puppeteer = require('puppeteer-core'); const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:8765/', KEY = 'americanBeginningsRPG_v1', WKEY = 'americanBeginningsRPG_world';
-const GAMES = (process.env.GAMES || 's1:stalk').split(',').map(x => x.split(':')), SHOTS = process.env.SHOTS || 'shots-harness/v3.13.0/mg';
+const GAMES = (process.env.GAMES || 's1:stalk').split(',').map(x => x.split(':')), SHOTS = process.env.SHOTS || 'shots-harness/v3.14.0/mg';
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const t0 = Date.now();
 function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else console.log('  ok -', m); }
 (async () => {
@@ -48,6 +48,7 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
     check((await p.evaluate(() => __mg.phase === 'play' && __mg.tier === 'journeyman' && __mg.easy === false)), id + ': E plays Journeyman (ctx.easy false)');
     let r = await run(false, 200, { right: true, shot: id + '-journeyman' }); await sleep(1600);
     check(r.ph === 'won', id + ': Journeyman bot wins with real keys (' + r.ph + ', ' + r.secs.toFixed(1) + ' s)'); check(r.gated === 1, id + ': the history gate showed once (' + r.gated + ')');
+    if (id === 'letter') check(/politely refuses/.test(await card()), 'letter: the win text keeps the French refusal');
     check((await stars()) - s0 === 10, id + ': first win pays 10 ⭐'); check(/Try Master/.test(await card()), id + ': win card offers Master');
     await p.screenshot({ path: SHOTS + '/' + id + '-win.png' });
     await p.keyboard.press('Escape'); await sleep(500);
@@ -58,12 +59,15 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
     const s1 = await stars(); r = await run(false, 200, { right: false, shot: id + '-master', shotAt: 12 });
     const mm = await p.evaluate(() => __mg.misses); await sleep(1600);
     check(r.ph === 'won', id + ': Master bot wins (' + r.ph + ', ' + r.secs.toFixed(1) + ' s)'); check(mm && mm.gate === 1, id + ': a wrong gate answer is tagged (' + JSON.stringify(mm) + ')');
+    if (id === 'letter') { const wc = await card(); check(/refus/i.test(wc) && !/withdr|French (left|leave the)|won the Ohio/i.test(wc.replace(/refuses? to leave|refused to leave/g, '')), 'letter: a rude answer still ends with the French refusing (no invented withdrawal)'); check(mm && mm.rude === 1, 'letter: the rude choice is tagged'); }
     check((await stars()) - s1 === 2, id + ': a Master win pays the normal 2 ⭐ practice (no bonus)');
     await p.keyboard.press('Escape'); await sleep(500);
     // 4. careless loss → recap, then Apprentice via the easy offer still wins
     await open(sid, id); await p.keyboard.press('KeyE'); await sleep(400);
     r = await run(true, 200); await sleep(1500); const lc = await card(), lm = await p.evaluate(() => __mg.misses);
     check(r.ph === 'lost', id + ': a careless player loses (' + r.ph + ', ' + r.secs.toFixed(1) + ' s)'); check(/Coach/.test(lc), id + ': lose card shows tagged coach\'s notes (' + JSON.stringify(lm) + ')');
+    const EXPECT = { quadrant: 'wrongstar', letter: 'cold', heights: 'rock' }; if (EXPECT[id]) check(lm && lm[EXPECT[id]] > 0, id + ': the careless bot shows the new failure (' + EXPECT[id] + ')');
+    if (id === 'quadrant') check(!/won/.test(r.ph), 'quadrant: sighting the wrong star never counts');
     await p.screenshot({ path: SHOTS + '/' + id + '-lose.png' });
     await p.keyboard.press('KeyE'); await sleep(500); await p.evaluate(() => __mg.cheatLose()); await sleep(1400);
     await p.evaluate(() => [...document.querySelectorAll('#mg-card button')].find(x => /easy/i.test(x.textContent)).click()); await sleep(500);

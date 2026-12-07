@@ -13,8 +13,8 @@ import { chaseCam } from './feel.js';
 
 export default {
   title: 'Run the Rapids', icon: '🛶', era: 'New France · 1610s–1640s', act: 'Duck / Portage',
-  intro: 'Every summer <b>Wendat</b> and <b>Algonquin</b> paddlers carried packs of <b>beaver pelts</b> in light <b>birchbark canoes</b> down the <b>Ottawa River</b> to trade with the French on the St. Lawrence. Rapids, rocks and rival war parties made it a dangerous trip.',
-  how: 'Steer with <kbd>A</kbd> / <kbd>S</kbd> (or ◀ ▶). In rapids, aim for the <b>dark V</b> between the rocks. Catch a calm <b>eddy</b> to patch the bark. When an archer shows <b>❗</b>, a <b>red ring</b> locks where you are: steer out of it, or press <kbd>E</kbd> to <b>duck</b>. At the yellow <b>Lachine</b> sign, press <kbd>E</kbd> to <b>portage</b>.',
+  intro: 'Every summer <b>Wendat</b> and <b>Algonquin</b> paddlers carried packs of <b>beaver pelts</b> in light <b>birchbark canoes</b> down the <b>Ottawa River</b> to trade with the French on the St. Lawrence. Rapids and rival war parties made it dangerous.',
+  how: 'Steer with <kbd>A</kbd> / <kbd>S</kbd> (or ◀ ▶). In rapids, aim for the <b>dark V</b>. Catch an <b>eddy</b> to patch the bark. When an archer shows <b>❗</b> and a <b>red ring</b> locks on you, steer out or press <kbd>E</kbd> to <b>duck</b>. At the yellow <b>Lachine</b> sign, press <kbd>E</kbd> to <b>portage</b>.',
   tryit: 'Steer with <kbd>A</kbd> / <kbd>S</kbd>. See ❗ and a red ring? Steer out or press <kbd>E</kbd> to duck. At the yellow sign press <kbd>E</kbd> to portage.',
   hint: 'Watch the bank for ❗. When the red ring locks on the water, slide out of it, or press E to duck if rocks are in the way. In white water, aim for the smooth dark V. Press E at the Lachine sign.',
   master: true,   // v3.15

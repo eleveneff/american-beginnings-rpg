@@ -71,3 +71,9 @@ body:not(.walking) #mg-ui{display:none}
 #mg-attract span{background:rgba(16,24,42,.82);color:#fff;border:2px solid #3ee0b0;border-radius:999px;padding:.2rem .7rem;font-weight:bold;letter-spacing:.04em}
 #mg-attract-go{min-width:160px;min-height:56px;border-radius:28px;border:3px solid #000;background:radial-gradient(circle at 40% 30%,#fff6c8,#e0b23a);font:inherit;font-weight:bold;font-size:1.15rem;box-shadow:0 4px 0 #000;cursor:pointer;touch-action:manipulation}
 #mg-attract-go:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+
+/* v3.13 rails: tier line, recap card, history-gate answers */
+#mg-card .tier{font-size:.82rem;margin:.2rem 0;color:#4a3a1a}
+#mg-card .recap{font-size:.84rem;background:rgba(255,214,90,.22);border:2px solid #b8902a;border-radius:10px;padding:.25rem .55rem;margin:.3rem 0;line-height:1.35}
+#mg-card .recap span{color:#8a2a1a;font-weight:bold}
+#mg-card .btn.gate{display:block;width:100%;text-align:left;margin:.3rem 0;min-height:48px}

@@ -74,7 +74,7 @@ export default {
           if (ctx.grace('That was a small one! Let it go. Only big red salmon go on the rack. (This first one does not count.)')) kept--;
           else { ctx.msg('🐠 A small one! You let it go, but that counts.', 'bad', 1.5); ctx.flash('bad'); ctx.sfx('miss'); }
           st(); if (kept >= KEEP) { ended = true; pend = { t: 0.8, f: () => ctx.lose('Too many small salmon were scooped. The people let young fish swim on so the run would come back.') }; } return; }
-        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Big chinook!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); if (strips[caught - 1]) strips[caught - 1].visible = true; st();
+        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Big chinook!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); if (strips[caught - 1]) { strips[caught - 1].visible = true; strips[caught - 1].userData.pop = 0.35; } if (ctx.feel) ctx.feel.startHitStop();  st();
           if (caught >= NEED) { ended = true; pend = { t: 0.8, f: () => ctx.win('The drying rack is full: ' + caught + ' big salmon for winter, and ' + missed + ' fish swam on upriver to spawn.') }; }
           else if (!gated && caught >= Math.ceil(NEED / 2)) { gated = true; ctx.gate({ q: 'Half the rack is full. Why did fishers at Celilo Falls let many salmon swim on upriver?', a: ['So enough would spawn and the run would come back', 'Because their nets could not hold any more', 'Because salmon was only eaten in summer'], why: 'Salmon swim upriver to lay their eggs. Letting plenty pass meant salmon returned year after year. Many peoples also held a First Salmon Ceremony to give thanks.', cost: 'A big salmon slipped past while you thought it over (−4 s).', done: ok => { if (!ok) t += 4; } }); } }
         else if (ctx.feel && ctx.feel.pressedWithin(0.15) && fish.some(f => !f.done && f.k > -0.15 && f.k < 1.05)) { pendingScoop = true; }
@@ -103,7 +103,10 @@ export default {
           if (f.k > 1.1) { f.m.visible = false; f.gone = true; }
         }
         for (let i = fish.length - 1; i >= 0; i--) if (fish[i].gone) { root.remove(fish[i].m); fish.splice(i, 1); }
-        glow.material.opacity = 0.5 + 0.3 * Math.sin(t * 7); st();
+        // v3.14 polish: the ring reads the fish in reach (gold = big salmon, pale = small one), and new rack strips pop in
+        { const nf = pick(0.12, 0.9, NR); glow.material.color.set(nf ? (nf.big ? '#ffd34a' : '#dfe8f0') : '#3ee0b0'); glow.material.opacity = nf ? 0.95 : 0.5 + 0.3 * Math.sin(t * 7); }
+        for (const m of strips) if (m.userData.pop > 0) { m.userData.pop = Math.max(0, m.userData.pop - dt); const k = 1 - m.userData.pop / 0.35; m.scale.set(1 + 0.5 * Math.sin(k * Math.PI), 0.3 + 0.7 * k + 0.25 * Math.sin(k * Math.PI), 1); }
+        st();
         if (pendingScoop && !ended) this.action();
         if (t >= TIME) { ended = true; ctx.miss('slow'); return ctx.lose('Time is up! The rack holds ' + caught + ' of ' + NEED + ' big salmon. Move the net under the splash before the fish jumps.'); }
       },

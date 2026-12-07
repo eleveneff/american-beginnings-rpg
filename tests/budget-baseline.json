@@ -1,83 +1,83 @@
 {
  "s1": {
   "calls": 152,
-  "tris": 172409,
+  "tris": 170595,
   "geometries": 167,
   "textures": 22,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 13.6
+  "fpsMedian": 14.2
  },
  "s2": {
   "calls": 147,
-  "tris": 216962,
+  "tris": 217452,
   "geometries": 198,
   "textures": 33,
   "dpr": 1,
   "worst": "kiva",
-  "fpsMedian": 13.7
+  "fpsMedian": 16.3
  },
  "s3": {
   "calls": 110,
-  "tris": 148240,
+  "tris": 147516,
   "geometries": 147,
   "textures": 25,
   "dpr": 1,
   "worst": "s3-l4",
-  "fpsMedian": 12.5
+  "fpsMedian": 15.1
  },
  "s4": {
   "calls": 163,
-  "tris": 136155,
+  "tris": 136890,
   "geometries": 191,
   "textures": 32,
-  "dpr": 1,
-  "worst": "start",
-  "fpsMedian": 12.9
- },
- "s5": {
-  "calls": 193,
-  "tris": 147330,
-  "geometries": 157,
-  "textures": 37,
-  "dpr": 1,
-  "worst": "ship-south",
-  "fpsMedian": 16.9
- },
- "s6": {
-  "calls": 183,
-  "tris": 141573,
-  "geometries": 182,
-  "textures": 32,
-  "dpr": 1,
-  "worst": "start",
-  "fpsMedian": 14.7
- },
- "s7": {
-  "calls": 196,
-  "tris": 174960,
-  "geometries": 191,
-  "textures": 37,
-  "dpr": 1,
-  "worst": "cabin",
-  "fpsMedian": 16.2
- },
- "s8": {
-  "calls": 213,
-  "tris": 163261,
-  "geometries": 194,
-  "textures": 39,
   "dpr": 1,
   "worst": "start",
   "fpsMedian": 13.3
  },
- "s9": {
-  "calls": 185,
-  "tris": 180926,
-  "geometries": 176,
-  "textures": 24,
+ "s5": {
+  "calls": 193,
+  "tris": 162391,
+  "geometries": 157,
+  "textures": 37,
+  "dpr": 1,
+  "worst": "ship-south",
+  "fpsMedian": 17
+ },
+ "s6": {
+  "calls": 184,
+  "tris": 151255,
+  "geometries": 183,
+  "textures": 32,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 14.2
+  "fpsMedian": 19
+ },
+ "s7": {
+  "calls": 196,
+  "tris": 188626,
+  "geometries": 191,
+  "textures": 37,
+  "dpr": 1,
+  "worst": "cabin",
+  "fpsMedian": 13.8
+ },
+ "s8": {
+  "calls": 216,
+  "tris": 190598,
+  "geometries": 199,
+  "textures": 39,
+  "dpr": 1,
+  "worst": "start",
+  "fpsMedian": 13.8
+ },
+ "s9": {
+  "calls": 191,
+  "tris": 201779,
+  "geometries": 181,
+  "textures": 25,
+  "dpr": 1,
+  "worst": "start",
+  "fpsMedian": 15.7
  }
 }

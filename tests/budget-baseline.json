@@ -6,7 +6,7 @@
   "textures": 22,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 15
+  "fpsMedian": 18.5
  },
  "s2": {
   "calls": 147,
@@ -15,7 +15,7 @@
   "textures": 33,
   "dpr": 1,
   "worst": "kiva",
-  "fpsMedian": 12.4
+  "fpsMedian": 14.5
  },
  "s3": {
   "calls": 110,
@@ -24,7 +24,7 @@
   "textures": 25,
   "dpr": 1,
   "worst": "s3-l4",
-  "fpsMedian": 13.3
+  "fpsMedian": 17.4
  },
  "s4": {
   "calls": 163,
@@ -33,7 +33,7 @@
   "textures": 32,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 13.3
+  "fpsMedian": 15.8
  },
  "s5": {
   "calls": 193,
@@ -42,7 +42,7 @@
   "textures": 37,
   "dpr": 1,
   "worst": "ship-south",
-  "fpsMedian": 18.2
+  "fpsMedian": 17.2
  },
  "s6": {
   "calls": 184,
@@ -51,7 +51,7 @@
   "textures": 32,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 14.9
+  "fpsMedian": 17
  },
  "s7": {
   "calls": 196,
@@ -60,7 +60,7 @@
   "textures": 37,
   "dpr": 1,
   "worst": "cabin",
-  "fpsMedian": 13.3
+  "fpsMedian": 16.4
  },
  "s8": {
   "calls": 216,
@@ -69,7 +69,7 @@
   "textures": 39,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 19.2
+  "fpsMedian": 15.9
  },
  "s9": {
   "calls": 191,
@@ -78,6 +78,6 @@
   "textures": 25,
   "dpr": 1,
   "worst": "start",
-  "fpsMedian": 13.8
+  "fpsMedian": 17.9
  }
 }

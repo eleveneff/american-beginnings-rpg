@@ -138,3 +138,19 @@ One shared builder (`world/washington.js`) now draws every in-world Washington, 
 | Washington stood about 6 ft 2 in. The figure is 1.84 m (6 ft 0 in) in the body, plus the hat. | Mount Vernon physical description | 2026-12-05 (general reference, not quoted in lessons) |
 
 John, 2026-12-06: "Make the 1754 George Washington look young with his reddish hair." The `virginia1754` variant now sets `young: true`: a slimmer, smoother 22-year-old face (same warm smile and slightly long nose so he stays the same character), unpowdered reddish-brown hair in a black-ribbon queue, and the red 1754 coat with the tricorn. Level 9 keeps the shared (powdered, mature, blue-and-buff) look. Washington's own hair is described as reddish-brown or auburn before it was powdered (Mount Vernon physical descriptions); the shade is a stylized match, not a sampled portrait color.
+
+
+## v3.12.0 people and docks (2026-12-07)
+
+Crowd figures (all levels) are re-proportioned to adult heights of about 7.3 heads (children about 6). The kit's wrong legs are replaced: town men get breeches, stockings and shoes; soldiers get white breeches and black gaiters; sailors get canvas slops; women get ankle-length petticoats (no trousers); the Pirate peg leg is gone.
+
+| Claim | Source | Checked |
+| --- | --- | --- |
+| Benjamin Franklin (s6): light wig, dark plain coat, shirt ruffle, carrying an almanac (Poor Richard). | Robert Feke (attrib.), *Benjamin Franklin*, c. 1746, Harvard University Portrait Collection (H47) | 2026-12-07 |
+| Samuel Adams (s8): plain reddish-brown suit, his own grey hair, holding a petition, as in Copley's portrait. | John Singleton Copley, *Samuel Adams*, c. 1772, Museum of Fine Arts, Boston (30.76c) | 2026-12-07 |
+| Paul Revere (s8): working shirt sleeves, blue-green waistcoat with gold buttons, no wig, holding a silver teapot. | John Singleton Copley, *Paul Revere*, 1768, Museum of Fine Arts, Boston (30.781) | 2026-12-07 |
+| John Smith (s5): beard, small ruff, Jacobean doublet and breeches, boots, sword, no hat. | Simon de Passe engraving for Smith's *Description of New England*, 1616 (NPG London / National Gallery of Art impressions) | 2026-12-07 |
+| Pocahontas (s5, about 1607–1613): deerskin dress worn over one shoulder with fringe, a braid, shell beads, moccasins. This is Powhatan dress, not the 1616 English court dress of the de Passe portrait. It is a stylized figure. | NPS Historic Jamestowne, "Pocahontas" (nps.gov/jame) | 2026-12-07 |
+| s8 tea ships: the *Dartmouth* and the *Eleanor* were full-rigged ships and the *Beaver* a brig, moored at Griffin's Wharf, December 16, 1773. Their 1490s nao/caravel models were replaced with an 18th-century hull (transom, stern windows, furled square sails, spanker). | Boston Tea Party Ships & Museum, "The Tea Party ships" | 2026-12-07 |
+| Ensigns: a Red Ensign with the 1707 Union canton (no St Patrick's saltire, which was added in 1801). | Royal Museums Greenwich, "Union Flag" history | 2026-12-07 |
+| s9 Moulton's Point: on June 17, 1775 British troops crossed from Boston in barges and landed at Moulton's Point, Charlestown, covered by Royal Navy warships, before attacking Breed's Hill. The game's cove, wharf and positions are stylized, not mapped. | NPS Boston National Historical Park, "Battle of Bunker Hill" | 2026-12-07 |

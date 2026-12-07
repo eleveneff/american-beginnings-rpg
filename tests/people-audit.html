@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>People proportion audit (v3.12)</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/"}}</script></head><body style="margin:0">
+<script type="module">
+/* v3.12: the crowd kit templates and the key-figure builders side by side, front and side, with 1/8-height head lines. */
+import * as THREE from 'three';
+import { loadPeopleKit, geometryFromTemplate } from '../world/people-kit.js';
+const q = new URLSearchParams(location.search);
+const kit = await loadPeopleKit();
+const figs = [];
+for (const n of Object.keys(kit.templates)) figs.push([n, geometryFromTemplate(kit, n), true]);
+try { const F = await import('../world/figures.js'); for (const n of F.FIGURE_IDS) figs.push([n, F.buildFigure(n), false]); } catch (e) { console.log('no figures', e.message); }
+try { const W = await import('../world/washington.js'); figs.push(['washington', W.buildWashington({}), false]); } catch (e) {}
+const TW = 170, TH = 330, views = [0, Math.PI / 2];
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(TW * figs.length * 2, TH); r.setScissorTest(true); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#dde8ee'); scene.add(new THREE.HemisphereLight('#fff', '#887', 1.7)); const d = new THREE.DirectionalLight('#fff', 1.5); d.position.set(2, 4, 3); scene.add(d);
+const PAL = [[0.02, '#e0b090'], [0.12, '#ffffff'], [0.18, '#202020'], [0.28, '#5a3a20'], [0.5, '#a83030'], [0.68, '#e0d0a0'], [0.86, '#303040'], [0.96, '#f4f0e6']];
+const cam = new THREE.OrthographicCamera(-0.55, 0.55, 1.07, -1.07, 0.1, 20);
+figs.forEach(([n, g, isKit], i) => {
+  let mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (isKit) { g = g.clone(); const c = g.attributes.color; for (let k = 0; k < c.count; k++) { const v = c.getX(k); let hex = PAL[PAL.length - 1][1]; for (const [t, h] of PAL) if (v <= t + 0.01) { hex = h; break; } const cc = new THREE.Color(hex); c.setXYZ(k, cc.r, cc.g, cc.b); } }
+  const m = new THREE.Mesh(g, mat); scene.add(m);
+  g.computeBoundingBox(); const H = g.boundingBox.max.y;
+  const lines = new THREE.Group(); for (let k = 0; k <= 8; k++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.003, 0.003), new THREE.MeshBasicMaterial({ color: k % 2 ? '#88a' : '#334' })); ln.position.set(0, H * k / 8, -0.4); lines.add(ln); } scene.add(lines);
+  views.forEach((a, v) => { cam.position.set(Math.sin(a) * 4, 0.95, Math.cos(a) * 4); cam.lookAt(0, 0.95, 0); lines.rotation.y = a;
+    const x = (i * 2 + v) * TW; r.setViewport(x, 0, TW, TH); r.setScissor(x, 0, TW, TH); r.render(scene, cam); });
+  scene.remove(m); scene.remove(lines);
+});
+const c2 = document.createElement('canvas'); c2.width = r.domElement.width; c2.height = TH + 16; const x = c2.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c2.width, c2.height); x.drawImage(r.domElement, 0, 0);
+x.font = '12px sans-serif'; x.fillStyle = '#123'; figs.forEach(([n, g], i) => x.fillText(n + ' ' + g.boundingBox.max.y.toFixed(2) + 'm', i * 2 * TW + 4, TH + 12));
+window.__shot = c2.toDataURL('image/png'); window.__done = true;
+</script></body></html>

@@ -14,6 +14,7 @@
 // Nothing here touches the save.
 import * as THREE from 'three';
 import { vc, P, M, rng, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL } from './voyage.js';
+import { ship1770Geo, longboatGeo, bollardGeo, hogsheadGeo, baleGeo, ropeCoilGeo } from './docks.js';   // v3.12 Moulton's Point (ABRT-20)
 export { labelSprite, setRingState, RING_COL };
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -61,6 +62,12 @@ export function concordWestRise(x, z) {
   return 3.4 * smooth(12, 3.5, d) * (1 - concordRiverW(x, z));
 }
 export const BRIDGE = { x0: CONCORD_RX - 10, x1: CONCORD_RX + 10, z0: CONCORD_BZ - 1.35, z1: CONCORD_BZ + 1.35, top: 1.18 };
+// v3.12: Moulton's Point landing (Charlestown, June 17, 1775) — an east-shore cove, clear of the Bay Road and Breed's Hill rings
+export const MOULTON = { cx: 42, cz: -10, rx: 15, rz: 10 };
+export function moultonE(x, z) {   // elliptical distance from the cove (1 ≈ shore); the cove opens east to the harbor
+  const dx = Math.min(0, x - MOULTON.cx) / MOULTON.rx, dz = (z - MOULTON.cz) / MOULTON.rz; return Math.sqrt(dx * dx + dz * dz);
+}
+export function moultonW(x, z) { return smooth(1.25, 0.55, moultonE(x, z)); }   // 1 in the water, 0 inland
 function rawH(x, z) {
   let h = 0.55 + 0.28 * Math.sin(x * 0.07) * Math.cos(z * 0.06);
   // Breed's Hill: a real rise around station bunkerhill, flattened on top for the redoubt
@@ -74,6 +81,9 @@ function rawH(x, z) {
   // the Concord River under the North Bridge (and beyond it, both ways)
   const cr = concordRiverW(x, z);
   h = h * (1 - cr) + -1.8 * cr;
+  // Moulton's Point cove (Boston Harbor), dug after the hills so it cuts the eastern foot of Breed's Hill
+  const mw = moultonW(x, z);
+  h = h * (1 - mw) + -2.6 * mw;
   return h;
 }
 const FLAT = {}; for (const k in STATIONS) { const s = STATIONS[k]; FLAT[k] = rawH(s.x, s.z); }
@@ -307,6 +317,8 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
     const cr = concordRiverW(x, z);
     if (cr > 0.04 && h > -0.35) c.lerp(MUD, Math.min(0.85, cr * 1.2)).lerp(WETGRASS, 0.3);
     if (h < 0.2) c.lerp(WATERISH, smooth(0.2, -0.5, h));
+    const mw = moultonW(x, z);
+    if (mw > 0.04 && h > -0.5) c.lerp(MUD, Math.min(0.7, mw));
     const f = (Math.sin(x * 1.7) * Math.cos(z * 1.3) + 1) * 0.5;
     c.offsetHSL(0, 0, (f - 0.5) * 0.06);
     return c;
@@ -396,6 +408,25 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
     labels.push([STATIONS.bunkerhill, "3 · Breed's Hill, June 17, 1775", 'the Battle of Bunker Hill']);
   }
 
+  // v3.12 · Moulton's Point landing (British barges, June 17, 1775) — east of Breed's Hill, clear of the road and rings
+  { const { cx, cz, rx } = MOULTON;
+    const pierL = 10.5, pierW = 2.6, px = cx - rx + 1.2 + pierL / 2, pz = cz;
+    add(vc(BOX(pierL, 0.28, pierW), '#6a4e32', 0.08, rnd), px, pz, 0, 1, true, WATER_Y + 0.18);
+    box(px - pierL / 2, px + pierL / 2, pz - pierW / 2, pz + pierW / 2);
+    for (let i = 0; i < 4; i++) { const x = px - pierL / 2 + 1.4 + i * 2.6; add(bollardGeo(), x, pz - pierW / 2 + 0.22, 0, 1, true, WATER_Y + 0.3); add(bollardGeo(), x, pz + pierW / 2 - 0.22, 0, 1, true, WATER_Y + 0.3); }
+    add(hogsheadGeo(), px - 2.2, pz - 0.4, 0.3, 0.9, true, WATER_Y + 0.3);
+    add(baleGeo(), px - 0.6, pz + 0.35, 0.2, 0.9, true, WATER_Y + 0.3);
+    add(ropeCoilGeo(), px + 2.4, pz - 0.55, 0, 1, true, WATER_Y + 0.3);
+    // Royal Navy warship standing off in the cove (bow +z, so rotate −π/2 to face west toward the hill)
+    add(ship1770Geo('warship', { hull: '#1e1a18', strake: '#c09a40' }), cx + 4, cz - 5.5, -Math.PI / 2 - 0.15, 0.5, true, WATER_Y);
+    occBox(cx - 4, cx + 12, cz - 8.5, cz - 2.5, WATER_Y + 6);
+    // three landing barges / longboats on the near shore
+    add(longboatGeo('#5a3a24'), cx - 6.5, cz + 3.2, -0.4, 0.85, true, WATER_Y - 0.05);
+    add(longboatGeo('#5a3a24'), cx - 4.0, cz + 5.0, -0.55, 0.8, true, WATER_Y - 0.05);
+    add(longboatGeo('#4a3220'), cx - 7.5, cz - 0.5, Math.PI / 2 + 0.2, 0.85, true, WATER_Y - 0.05);
+    const sp = labelSprite("Moulton's Point · British landing, June 17, 1775", 7); sp.position.set(cx - 2, 4.2, cz + 1); sp.name = 'moulton-label'; scene.add(sp);
+  }
+
   // 4 · Cambridge Common
   { const { x: cx, z: cz } = STATIONS.cambridge;
     add(elmGeo(rnd), cx + 4, cz + 3, 0.4, 1.05);
@@ -422,7 +453,7 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
   const blocked = (x, z, pad) => { for (const c of colliders.out) { if (c.type === 'c' && Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; if (c.type === 'b' && Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) return true; } return false; };
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 220, h = groundH(x, z);   // scatter covers the extended State House yard
-      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
+      if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || moultonE(x, z) < 1.55 || blocked(x, z, pad) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
   const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length || 1), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const housesS = spots(18, (x, z) => z < RIVER_S - 3 && z > -70, 5.0, 2.8);
   const housesN = spots(22, (x, z) => z > RIVER_N + 2, 4.5, 2.6);

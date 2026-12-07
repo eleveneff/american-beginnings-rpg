@@ -263,7 +263,12 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   // torso: tunic (flares to the knees), or (v2.9) a long skirt to the ankles with a bodice; hem band, fringe, collar, belt
   const top = O.top || O.tunic, skirt = O.tunic, hemY = O.long ? 0.17 : 0.6, hemR = O.long ? 0.31 : 0.218;
   const prof = O.long ? [[0.32, 0.15], [0.3, 0.3], [0.24, 0.55], [0.18, 0.8], [0.156, 0.95]] : [[0.23, 0.6], [0.2, 0.7], [0.16, 0.9], [0.156, 0.95]];
-  body.push(part(lathe([[0.001, prof[0][1]], ...prof, [0.001, 0.95]], O.long ? 22 : 18), skirt));
+  // v3.12: soft folds in the skirt or tunic (deeper toward the hem), so the cloth hangs instead of reading as a cone
+  const skirtGeo = lathe([[0.001, prof[0][1]], ...prof, [0.001, 0.95]], O.long ? 40 : 30); { const P = skirtGeo.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z); if (r < 0.05) continue;
+      const k = Math.max(0, Math.min(1, (0.93 - y) / (0.93 - prof[0][1]))), d = 1 - (O.long ? 0.045 : 0.03) * k * (0.5 + 0.5 * Math.cos(Math.atan2(x, z) * (O.long ? 11 : 9)));  /* folds only inward: panels and aprons stay outside */ P.setXYZ(i, x * d, y, z * d); }
+    skirtGeo.computeVertexNormals(); }
+  body.push(part(skirtGeo, skirt));
   const panel = (d, a, col, y0) => part(new THREE.LatheGeometry(prof.filter(p => p[1] >= y0 - 0.01).map(p => new THREE.Vector2(p[0] + d, p[1])), 10, -a, 2 * a), col);   // a front panel that follows the skirt
   const apron = built.find(o => o.apron);
   if (O.skirt && O.long) body.push(panel(0.005, 0.5, O.skirt, 0));
@@ -285,33 +290,73 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   body.push(part(new THREE.TorusGeometry(0.016, 0.005, 5, 10, Math.PI), SPEC.lip || '#b5483a', 0, 1.330, 0.118, 0, 0, Math.PI)); // smile
   for (const s of [-1, 1]) body.push(part(new THREE.BoxGeometry(0.036, 0.007, 0.01), SPEC.brow || '#2a1a12', s * 0.046, 1.43, 0.114, 0, 0, s * -0.12)); // brows
   for (const s of [-1, 1]) body.push(part(new THREE.SphereGeometry(0.018, 6, 5), SPEC.blush || '#f08a8a', s * 0.07, 1.35, 0.102, 0, 0, 0, 1, 0.7, 0.5)); // blush
-  // hair: v3.9 flattens the top and opens a centre part so it matches the portrait, not a rounded helmet. Braids already hang forward with red ties.
-  const HC = hairCol;
-  body.push(part(new THREE.SphereGeometry(cover ? 0.126 : 0.128, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), HC, 0, 1.418, -0.016, -0.12, 0, 0, 1.02, 0.78, 0.98));
-  if (!cover) {
-    body.push(part(new THREE.SphereGeometry(0.112, 16, 12), HC, -0.032, 1.412, -0.03, 0, 0.08, 0, 0.9, 0.72, 0.96));
-    body.push(part(new THREE.SphereGeometry(0.112, 16, 12), HC,  0.032, 1.412, -0.03, 0, -0.08, 0, 0.9, 0.72, 0.96));
-    body.push(part(new THREE.SphereGeometry(0.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), HC, 0, 1.455, -0.02, 0, 0, 0, 1.0, 0.55, 0.92));
-    body.push(part(new THREE.BoxGeometry(0.007, 0.012, 0.155), shade(HC, -0.38), 0, 1.512, 0.012, -0.32, 0, 0)); // centre part, like the portrait
+  // hair: v3.12 realism pass. One shell that hugs the skull (forehead hairline, over the ears, down to the nape) so she never
+  // reads as bald from the front or back, a centre part drawn ON the surface (no antenna), and every style anchored on the shell
+  // or hanging clear of the neck, shoulders, arms and back (checked by tests/hero-audit.html: 8 hairs x 18 outfits x 4 views).
+  const HC = hairCol, HD = shade(HC, -0.14);
+  const HCX = 0, HCY = 1.385, HCZ = 0.008, HRX = 0.137, HRY = 0.145, HRZ = 0.137;      // the hair shell, ~9 mm over the skull
+  const D2R = Math.PI / 180;
+  // a point on (or `out` metres beyond) the shell: polar angle from the crown, azimuth from her face (+z) toward her left (+x)
+  const S = (pol, az, out = 0) => { const p = pol * D2R, a = az * D2R, k = 1 + out / HRX; return [HCX + Math.sin(p) * Math.sin(a) * HRX * k, HCY + Math.cos(p) * HRY * k, HCZ + Math.sin(p) * Math.cos(a) * HRZ * k]; };
+  const twoSided = g => { const b = g.clone(), ix = b.index ? b.index.array : null; if (ix) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } } const n = b.attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] = -n[i]; return [g, b]; };
+  const tubeH = (a, b, r1, r2, col, seg = 8) => { const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = dir.length(); dir.normalize();
+    const g = new THREE.CylinderGeometry(r2, r1, len, seg, 1, false); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); body.push(part(g, col)); };
+  // a three-strand plait along a polyline: alternating, slightly squashed lobes, then a ribbon tie and a small tuft
+  const plait = (pts, r0, col, tie) => { const segs = []; let L = 0; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); segs.push(l); L += l; }
+    const n = Math.max(6, Math.round(L / (r0 * 1.15))); let last = null;
+    for (let k = 0; k < n; k++) { let d = L * k / (n - 1), i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; } const t = Math.min(1, d / segs[i]), a = pts[i], b = pts[i + 1];
+      const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], r = r0 * (1 - 0.3 * k / (n - 1)), w = (k % 2 ? 1 : -1) * r * 0.32;
+      const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 0, 1)).normalize();
+      const g = new THREE.SphereGeometry(r, 7, 5); g.scale(1, 1.25, 0.85); g.rotateZ(k % 2 ? 0.45 : -0.45); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+      g.translate(p[0] + side.x * w, p[1] + side.y * w, p[2] + side.z * w); body.push(part(g, k % 2 ? HC : HD)); last = { p, dir, r }; }
+    const e = last.p, d = last.dir, r = last.r; tubeH([e[0] - d.x * 0.005, e[1] - d.y * 0.005, e[2] - d.z * 0.005], [e[0] + d.x * 0.02, e[1] + d.y * 0.02, e[2] + d.z * 0.02], r * 0.75, r * 0.75, tie);
+    const tp = [e[0] + d.x * 0.055, e[1] + d.y * 0.055, e[2] + d.z * 0.055]; const tg = new THREE.ConeGeometry(r * 0.85, 0.06, 8); tg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d)); tg.translate(tp[0], tp[1], tp[2]); body.push(part(tg, HC)); };
+  // the skull shell: a full sphere whose lower vertices are pulled up onto a hairline that runs from the forehead (front),
+  // over the tops of the ears (sides) to the nape (back), so there is no bald patch from any side and no hard tilted rim
+  const shell = (rk, front, side, backL, col) => { const g = new THREE.SphereGeometry(1, 26, 18), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), pol = Math.acos(Math.max(-1, Math.min(1, y))), az = Math.atan2(x, z), c = Math.cos(az);
+      const lim = (c >= 0 ? side + (front - side) * c * c : side + (backL - side) * c * c) * D2R;
+      if (pol > lim) { const r = Math.sin(lim); P.setXYZ(i, Math.sin(az) * r, Math.cos(lim), Math.cos(az) * r); } }
+    g.computeVertexNormals(); g.scale(HRX * rk, HRY * rk, HRZ * rk); g.translate(HCX, HCY, HCZ); return part(g, col); };
+  const long = gender !== 'boy';
+  if (cover) body.push(shell(0.955, 48, 80, 110, HC));                  // only the hairline shows under a cap
+  else {
+    body.push(long ? shell(1, 50, 97, 142, HC) : shell(1, 46, 92, 128, HC));
+    // centre part: a thin dark line lying on the shell from the crown to the hairline
+    const pl = new THREE.TorusGeometry(HRZ * 1.003, 0.0028, 4, 18, 44 * D2R); pl.rotateZ(Math.PI / 2 + 4 * D2R); pl.rotateY(Math.PI / 2); pl.scale(1, HRY / HRZ, 1); pl.translate(HCX, HCY, HCZ); body.push(part(pl, shade(HC, -0.42)));
+    // soft side-swept front sections lying flat on the shell either side of the part
+    for (const s of [-1, 1]) { const p = S(40, s * 30, -0.022); const g = new THREE.SphereGeometry(0.07, 10, 7); g.scale(1.0, 0.36, 0.7); g.rotateX(0.75); g.rotateY(s * 0.5); g.translate(p[0], p[1], p[2]); body.push(part(g, HC)); }
   }
-  if (!cover) body.push(part(new THREE.SphereGeometry(0.096, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.38), HC, 0, 1.468, 0.018, 0.28, 0, 0, 1.06, 0.48, 0.92)); // fringe, a little forehead like the portrait
-  if (gender !== 'boy' && !cover) {
-    const chain = (x0, y0, z0, x1, y1, z1, n, r0, col) => { for (let i = 0; i < n; i++) { const t = i / (n - 1); body.push(part(new THREE.SphereGeometry(r0 * (1 - t * 0.3), 8, 6), col, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t)); } };
+  if (long && !cover) {
+    const back = (len, bottomR) => {   // long hair hanging down her back, never into the shoulders or arms (a two-sided curtain)
+      const pr = [[0.118, 1.43], [0.132, 1.36], [0.142, 1.3], [0.175, 1.23], [0.192, 1.16]]; for (let y = 1.1; y > 1.36 - len; y -= 0.06) pr.push([bottomR, y]); pr.push([bottomR - 0.012, 1.36 - len - 0.03]);
+      const g = new THREE.LatheGeometry(pr.map(p => new THREE.Vector2(p[0], p[1])), 18, Math.PI / 2 + 0.3, Math.PI - 0.6); g.scale(0.86, 1, 0.92); g.translate(0, 0, -0.012);
+      for (const h of twoSided(g)) body.push(part(h, HC));
+    };
     if (!hairStyle) {
-      // v3.5.3: both braids hang down the front, mid-torso, mirroring the Character portrait (lighter than redrawing the 2D art)
-      chain(-0.115, 1.33, 0.05, -0.165, 0.70, 0.11, 10, 0.033, HC);
-      chain( 0.115, 1.33, 0.05,  0.165, 0.70, 0.11, 10, 0.033, HC);
-      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b', -0.165, 0.685, 0.11));
-      body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 8), SPEC.braidTie || '#c0392b',  0.165, 0.685, 0.11));
+      // two braids from behind the ears, over the shoulders, down the front (the Character portrait)
+      for (const s of [-1, 1]) plait([S(108, s * 104, 0.004), [s * 0.152, 1.25, 0.06], [s * 0.15, 1.2, 0.12], [s * 0.138, 1.06, 0.178], [s * 0.132, 0.92, 0.182]], 0.031, SPEC.braidTie || '#c0392b');
     } else if (hairStyle === 'loose' || hairStyle === 'ribbon') {
-      const len = hairStyle === 'loose' ? 0.42 : 0.26;
-      body.push(part(new THREE.CylinderGeometry(0.125, 0.19, len, 16, 1, true, Math.PI * 0.5, Math.PI), HC, 0, 1.38 - len / 2, -0.02));
-      if (hairStyle === 'ribbon') for (const s of [-1, 1]) body.push(part(new THREE.ConeGeometry(0.03, 0.07, 6), '#2b5fae', s * 0.035, 1.44, -0.13, 0, 0, s * Math.PI / 2));
-    } else if (hairStyle === 'one-braid') { chain(0.07, 1.3, 0.02, 0.1, 1.0, 0.15, 7, 0.032, HC); body.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 8), '#a8452c', 0.1, 0.97, 0.155)); }
-    else if (hairStyle === 'tranzado') { body.push(part(new THREE.CylinderGeometry(0.03, 0.028, 0.6, 8), '#f6f1e6', 0, 1.0, -0.17, -0.12)); for (let i = 0; i < 5; i++) body.push(part(new THREE.TorusGeometry(0.031, 0.005, 4, 10), '#c8b89a', 0, 1.22 - i * 0.11, -0.145 - i * 0.012, Math.PI / 2 - 0.12)); }
-    else if (hairStyle === 'bun' && !hatted) body.push(part(new THREE.SphereGeometry(0.06, 12, 8), HC, 0, 1.42, -0.13));
-    else if (hairStyle === 'pinned' && !hatted) body.push(part(new THREE.SphereGeometry(0.05, 12, 8), HC, 0, 1.53, -0.04));
-    else if (hairStyle === 'center-part') { body.push(part(new THREE.SphereGeometry(0.045, 10, 8), HC, 0, 1.3, -0.12)); body.push(part(new THREE.BoxGeometry(0.004, 0.004, 0.1), shade(HC, -0.3), 0, 1.515, 0.02, -0.5, 0, 0)); }
+      back(hairStyle === 'loose' ? 0.44 : 0.28, 0.196);
+      if (hairStyle === 'ribbon') { const p = S(96, 180, 0.012); for (const s of [-1, 1]) body.push(part(new THREE.ConeGeometry(0.03, 0.075, 6), '#2b5fae', p[0] + s * 0.036, p[1], p[2], 0, 0, s * Math.PI / 2)); body.push(part(new THREE.SphereGeometry(0.016, 8, 6), '#2b5fae', p[0], p[1], p[2])); }
+    } else if (hairStyle === 'one-braid') {
+      plait([S(112, 150, 0.004), [0.1, 1.27, -0.07], [0.152, 1.24, 0.05], [0.15, 1.19, 0.125], [0.138, 1.06, 0.18], [0.13, 0.95, 0.182]], 0.033, '#a8452c');
+    } else if (hairStyle === 'tranzado') {
+      // Castile, c. 1490: the hair in one long tail sheathed in a linen tranzado, wrapped with cord, hanging down the back
+      const a = S(114, 180, 0.012), m = [0, 1.25, -0.178], b = [0, 1.16, -0.205], c = [0, 0.84, -0.216];
+      tubeH(a, m, 0.034, 0.033, '#f6f1e6', 10); tubeH(m, b, 0.033, 0.032, '#f6f1e6', 10); tubeH(b, c, 0.032, 0.026, '#f6f1e6', 10);
+      for (const q of [m, b]) body.push(part(new THREE.SphereGeometry(0.0325, 10, 8), '#f6f1e6', q[0], q[1], q[2]));
+      for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6, p = [0, b[1] + (c[1] - b[1]) * t, b[2] + (c[2] - b[2]) * t]; body.push(part(new THREE.TorusGeometry(0.031 - t * 0.005, 0.005, 4, 12), '#c8b89a', p[0], p[1], p[2], Math.PI / 2 - 0.03)); }
+      body.push(part(new THREE.ConeGeometry(0.026, 0.06, 8), HC, c[0], c[1] - 0.03, c[2], Math.PI));
+    } else if (hairStyle === 'bun') {
+      const p = S(116, 180, 0.03); body.push(part(new THREE.SphereGeometry(0.062, 14, 10), HC, p[0], p[1], p[2], 0, 0, 0, 1.05, 0.92, 0.85));
+      body.push(part(new THREE.TorusGeometry(0.05, 0.012, 5, 14), HD, p[0], p[1], p[2] + 0.012, 0.3, 0, 0));
+    } else if (hairStyle === 'pinned' && !hatted) {
+      const p = S(62, 180, 0.026); body.push(part(new THREE.SphereGeometry(0.056, 14, 10), HC, p[0], p[1], p[2], 0.9, 0, 0, 1.1, 0.85, 0.7));
+      for (const s of [-1, 1]) body.push(part(new THREE.CylinderGeometry(0.003, 0.003, 0.07, 4), '#c9a227', p[0] + s * 0.03, p[1] + 0.02, p[2] - 0.01, 0.9, 0, s * 0.9));
+    } else if (hairStyle === 'center-part') {
+      const p = S(122, 180, 0.022); body.push(part(new THREE.SphereGeometry(0.046, 12, 9), HC, p[0], p[1], p[2], 0, 0, 0, 1.15, 0.85, 0.9));
+    }
   }
   // eyes are their own mesh (blink). Green for Abigail, brown for the boy, with a highlight — same as the 2D portrait.
   const iris = gender === 'boy' ? (SPEC.eyeBoy || '#4a3420') : (SPEC.eyeGirl || '#3d6e3a');
@@ -323,13 +368,13 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
   const torsoMesh = new THREE.Mesh(merge(body), mat); torsoMesh.castShadow = true; torso.add(torsoMesh);
   const eyes = new THREE.Mesh(eyeGeo, mat); torso.add(eyes);
   const limb = (geos, px, py, pz) => { const piv = new THREE.Group(); piv.position.set(px, py, pz); const m = new THREE.Mesh(merge(geos), mat); m.castShadow = true; piv.add(m); return piv; };
-  const legs = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.056, 0.52, 5, 12), O.leg, 0, -0.33, 0), part(new THREE.SphereGeometry(0.07, 12, 8), O.shoe || MOC, 0, -0.66, 0.04, 0, 0, 0, 0.95, 0.62, 1.5),
+  const legs = [-1, 1].map(s => limb([part(lathe([[0.001, 0.02], [0.045, 0.0], [0.061, -0.04], [0.062, -0.13], [0.055, -0.25], [0.047, -0.33], [0.051, -0.42], [0.046, -0.5], [0.037, -0.58], [0.034, -0.63], [0.001, -0.645]], 14), O.leg), part(new THREE.SphereGeometry(0.07, 12, 8), O.shoe || MOC, 0, -0.66, 0.04, 0, 0, 0, 0.95, 0.62, 1.5),
     O.boot ? part(new THREE.CylinderGeometry(0.068, 0.066, 0.3, 10), O.boot, 0, -0.52, 0) : null, O.boot ? part(new THREE.TorusGeometry(0.068, 0.02, 4, 12), '#efe8dc', 0, -0.37, 0, Math.PI / 2) : null,
     O.sole ? part(new THREE.BoxGeometry(0.09, 0.04, 0.17), O.sole, 0, -0.71, 0.035) : null].filter(Boolean), s * 0.08, 0.72, 0));
   const handParts = (s) => [part(new THREE.SphereGeometry(0.034, 10, 8), SKIN, 0, -0.50, 0.02),
     ...[-1, 0, 1].map(f => part(new THREE.CapsuleGeometry(0.0075, 0.038, 3, 6), SKIN, f * 0.013, -0.555, 0.028, 0.45, 0, 0)),
     part(new THREE.CapsuleGeometry(0.0075, 0.028, 3, 6), SKIN, s * 0.026, -0.52, 0.016, 0.2, 0, s * 0.9)];
-  const arms = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.044, 0.42, 5, 12), O.sleeve, 0, -0.24, 0), ...handParts(s), ...(s === 1 ? rhand.map(g => g.clone().translate(0, -0.65, 0.05)) : [])], s * 0.205, 1.19, 0));
+  const arms = [-1, 1].map(s => limb([part(new THREE.CapsuleGeometry(0.044, 0.42, 5, 12), O.sleeve, 0, -0.24, 0), ...(O.fringe ? [] : [part(new THREE.TorusGeometry(0.044, 0.011, 5, 14), O.cuff || O.collar || '#f1ead8', 0, -0.45, 0, Math.PI / 2)]), ...handParts(s), ...(s === 1 ? rhand.map(g => g.clone().translate(0, -0.65, 0.05)) : [])], s * 0.205, 1.19, 0));
   legs.forEach(l => root.add(l)); arms.forEach(a => torso.add(a));
   for (const a of arms) a.rotation.z = 0;
   arms[0].rotation.z = -0.08; arms[1].rotation.z = 0.08;

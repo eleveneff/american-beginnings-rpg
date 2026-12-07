@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { loadPeopleKit, kitKey, geometryFromTemplate } from './people-kit.js';
-import { createWashington, GW_VARIANTS, GW_HEIGHT } from './washington.js';   // v3.10.1: one shared George Washington (own mesh, not instanced)
+import { buildWashington, washingtonMaterial, GW_VARIANTS, GW_HEIGHT } from './washington.js';   // v3.10.1: one shared George Washington (own mesh, not instanced)
+import { buildFigure, FIGURE_IDS, FIGURE_HEIGHT } from './figures.js';   // v3.12: Franklin, Samuel Adams, Revere, John Smith, Pocahontas
 
 export const MAX_PEOPLE = 36, MAX_DRAWS = 4, ANIM_R = 25, NEAR_FADE = 0.6;
 // Dense later levels stay under the 120% triangle gate (sky/terrain already used most of the old v3.4.2 headroom).
@@ -326,7 +327,10 @@ const PLACEMENTS = {
       { role: 'hunter', pal: 'l5-wamp', x: -2.8, z: 1.6, face: [0, 0] },
       { role: 'woman', pal: 'l5-wamp', x: 2.6, z: 1.2, face: [0, 0] },
       { role: 'child', pal: 'l5-wamp', x: 1.8, z: 2.6, face: [0, 0] }
-    ])
+    ]),
+    // v3.12 key figures (world/figures.js), each beside the ring where the lesson meets them
+    { role: 'johnsmith', x: -28.8, z: -25.9, face: [-26.8, -27.5] },     // Captain John Smith inside James Fort, 1607-09
+    { role: 'pocahontas', x: 22.2, z: -17.0, face: [20, -17] }           // Pocahontas at the Powhatan town, about 1613
   ],
   s6: [
     ...around(-42, -54, [ // Charles Town
@@ -356,7 +360,8 @@ const PLACEMENTS = {
       { role: 'man', pal: 'l6-coat2', x: -3.0, z: 1.6, face: [0, 0] },
       { role: 'woman', pal: 'l6-gown', x: 2.8, z: 1.2, face: [0, 0] },
       { role: 'child', pal: 'l6-gown', x: 2.0, z: 2.6, face: [0, 0] }
-    ])
+    ]),
+    { role: 'franklin', x: -17.5, z: 6.0, face: [-19.5, 4.5] }            // v3.12: Benjamin Franklin by his ring in Philadelphia, 1740s
   ],
   s7: [ // a few farm folk at the start farm, besides the existing troop lines
     ...around(-14, -58, [
@@ -376,7 +381,9 @@ const PLACEMENTS = {
     ...around(2, 36, [
       { role: 'woman', pal: 'l8-gown2', x: 5.0, z: 2.4, face: [0, 0] },
       { role: 'child', pal: 'l8-gown', x: 4.2, z: 3.4, face: [0, 0] }
-    ])
+    ]),
+    { role: 'samadams', x: 9.0, z: -16.9, face: [7, -15.5] },             // v3.12: Samuel Adams on King Street, March 1770
+    { role: 'revere', x: -4.5, z: -16.9, face: [-2.5, -15.5] }            // v3.12: Paul Revere by his engraving of the Massacre
   ],
   s9: [
     ...around(-6, -58, [ // a few Lexington townspeople off the Green, not in the troop lines
@@ -403,7 +410,7 @@ function guessPal(role, sid, i) {
 
 function makeMat() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.customProgramCacheKey = () => 'abrpg-npc-v310b';
+  mat.customProgramCacheKey = () => 'abrpg-npc-v312';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uTime = { value: 0 };
     shader.vertexShader = shader.vertexShader
@@ -427,20 +434,25 @@ uniform float uTime;
 `)
       .replace('#include <begin_vertex>', `
 vec3 transformed = vec3(position);
-float walk = instWalk.x, hK = instWalk.y > 0.4 ? instWalk.y / 1.55 : 1.0;
+// v3.12: pivots follow the re-proportioned kit (hip ~0.47 H, shoulder ~0.82 H); skirts (color.g = 1) never split at the hip
+float walk = instWalk.x, Hh = instWalk.y > 0.4 ? instWalk.y : 1.6;
 float ph = instPhase + uTime * (1.8 + 3.4 * walk);
-if (transformed.y < 0.70 * hK) {
+float rigid = 0.0;
+#ifdef USE_COLOR
+rigid = color.g;
+#endif
+if (transformed.y < 0.47 * Hh && rigid < 0.5) {
   float side = sign(transformed.x + 0.0001);
   float swing = sin(ph) * side * (0.28 * walk + 0.03);
   float c = cos(swing), s = sin(swing);
-  vec3 p = transformed; p.y -= 0.70 * hK;
-  transformed = vec3(p.x, p.z * s + p.y * c + 0.70 * hK, p.z * c - p.y * s);
-} else if (transformed.y > 0.85 * hK && transformed.y < 1.28 * hK && abs(transformed.x) > 0.14 * hK) {
+  vec3 p = transformed; p.y -= 0.47 * Hh;
+  transformed = vec3(p.x, p.z * s + p.y * c + 0.47 * Hh, p.z * c - p.y * s);
+} else if (transformed.y > 0.36 * Hh && transformed.y < 0.83 * Hh && abs(transformed.x) > 0.1 * Hh && rigid < 0.5) {
   float side = sign(transformed.x);
   float swing = sin(ph) * -side * (0.18 * walk);
   float c = cos(swing), s = sin(swing);
-  vec3 p = transformed; p.y -= 1.08 * hK;
-  transformed = vec3(p.x, p.z * s + p.y * c + 1.08 * hK, p.z * c - p.y * s);
+  vec3 p = transformed; p.y -= 0.81 * Hh;
+  transformed = vec3(p.x, p.z * s + p.y * c + 0.81 * Hh, p.z * c - p.y * s);
 }
 `);
     mat.userData.shader = shader;
@@ -516,8 +528,10 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
 
   // v3.10.1: George Washington is one shared hand-built mesh (world/washington.js); he counts toward the 36-person cap
   // and takes one of the 4 people draw calls. Everyone else stays instanced.
-  const gws = placed.filter(p => p.role === 'washington');
-  const crowd = placed.filter(p => p.role !== 'washington');
+  // v3.12: every key figure (Washington and the five new ones) is merged into ONE mesh, so together they take one draw call.
+  const KEY = ['washington', ...FIGURE_IDS];
+  const gws = placed.filter(p => KEY.includes(p.role));
+  const crowd = placed.filter(p => !KEY.includes(p.role));
   // at most 4 body meshes this level (3 instanced kits when Washington is present), keeping the most-used kit (or procedural) keys
   for (const p of crowd) p.kit = kit ? kitKey(p) : (p.role || 'man');
   const counts = {}; for (const p of crowd) { const r = p.kit; counts[r] = (counts[r] || 0) + 1; }
@@ -551,7 +565,7 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
       const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z);
       const y = gh(p.x, p.z), s = p.s || 1;
       phase[i] = Math.random() * Math.PI * 2;
-      walk[i * 2] = 0; walk[i * 2 + 1] = meshH * s;
+      walk[i * 2] = 0; walk[i * 2 + 1] = meshH;   // local mesh height (the pivots are in mesh space)
       dummy.position.set(p.x, y, p.z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       baseY[i] = y; const rec1 = { x: p.x, z: p.z, y, ry, s, h: meshH, pal: p.pal, role: p.role, kit: role };
@@ -570,15 +584,31 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     meshes.push({ mesh, n, rec, phase, walk, baseY, scaleK, role });
   }
 
+  // key figures: pre-placed and merged; a per-figure near-lens shrink (uK) and a gentle breath run in the vertex shader
   const gwMeshes = [];
-  for (const p of gws) {
-    const mesh = createWashington({ detail: 'world', variant: GW_VARIANTS[p.pal] ? p.pal : 'shared' });
-    const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z), y = gh(p.x, p.z), s = p.s || 1;
-    mesh.position.set(p.x, y, p.z); mesh.rotation.y = ry; mesh.scale.setScalar(s); group.add(mesh);
-    const rec1 = { x: p.x, z: p.z, y, ry, s, h: GW_HEIGHT, pal: p.pal, role: 'washington', kit: 'washington' };
-    placedOut.push(rec1); gwMeshes.push({ mesh, rec: rec1, k: 1 });
+  if (gws.length) {
+    const geos = [], recs = [];
+    gws.forEach((p, fi) => {
+      const g = p.role === 'washington' ? buildWashington({ detail: 'world', variant: GW_VARIANTS[p.pal] ? p.pal : 'shared' }) : buildFigure(p.role);
+      const face = p.face || [p.x, p.z + 1], ry = p.ry != null ? p.ry : Math.atan2(face[0] - p.x, face[1] - p.z), y = gh(p.x, p.z), s = p.s || 1;
+      g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s)));
+      const n = g.attributes.position.count, fc = new Float32Array(n * 4); for (let i = 0; i < n; i++) fc.set([p.x, y, p.z, fi], i * 4);
+      g.setAttribute('figC', new THREE.BufferAttribute(fc, 4)); geos.push(g);
+      const h = p.role === 'washington' ? GW_HEIGHT : FIGURE_HEIGHT[p.role];
+      const rec1 = { x: p.x, z: p.z, y, ry, s, h, pal: p.pal, role: p.role, kit: p.role === 'washington' ? 'washington' : 'figure' };
+      placedOut.push(rec1); recs.push(rec1);
+    });
+    const geo = mergeGeometries(geos, false); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    const kmat = washingtonMaterial().clone(); const uK = new Array(8).fill(1);
+    kmat.customProgramCacheKey = () => 'abrpg-keyfig-v312';
+    kmat.onBeforeCompile = sh => { sh.uniforms.uK = { value: uK }; sh.uniforms.uTime = { value: 0 }; kmat.userData.shader = sh;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 figC; uniform float uK[8]; uniform float uTime;')
+        .replace('#include <begin_vertex>', 'int fi = int(figC.w + 0.5); float kk = uK[fi]; vec3 transformed = figC.xyz + (position - figC.xyz) * kk; transformed.y = figC.y + (transformed.y - figC.y) * (1.0 + 0.004 * sin(uTime * 1.7 + figC.w));'); };
+    const mesh = new THREE.Mesh(geo, kmat); mesh.name = 'people-key'; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.noMerge = true; mesh.frustumCulled = false;
+    group.add(mesh); gwMeshes.push({ mesh, recs, uK });
   }
-  const out = { count: placed.length, draws: meshes.length + gwMeshes.length, roles: { ...Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), ...(gwMeshes.length ? { washington: gwMeshes.length } : {}) }, parts: { people: placed.length, kit: !!kit }, group, meshes, placed: placedOut, kit: !!kit };
+  const keyRoles = {}; for (const p of gws) keyRoles[p.role] = (keyRoles[p.role] || 0) + 1;
+  const out = { count: placed.length, draws: meshes.length + gwMeshes.length, roles: { ...Object.fromEntries(Object.keys(byRole).map(r => [r, byRole[r].length])), ...keyRoles }, parts: { people: placed.length, kit: !!kit }, group, meshes, placed: placedOut, kit: !!kit };
   let t = 0, frozen = null;
   out.freeze = v => { frozen = (v === false || v == null) ? null : (typeof v === 'number' ? v : 10); };
   out.time = () => (frozen != null ? frozen : t);
@@ -589,11 +619,10 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     const cam = getCam && getCam(), f = getFocus && getFocus();
     const cx = cam && cam.position.x, cy = cam && cam.position.y, cz = cam && cam.position.z;
     const fx = f && f.x, fz = f && f.z;
-    for (const g of gwMeshes) {   // idle breath, a gentle sway, and the same near-lens shrink as the crowd
-      const r = g.rec, dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
-      let k = 1; if (dCam < NEAR_FADE + 0.4) k = Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE));
-      g.mesh.scale.set(r.s * k, r.s * k * (1 + 0.004 * Math.sin(T * 1.7)), r.s * k);
-      g.mesh.rotation.y = r.ry + 0.015 * Math.sin(T * 0.6); g.mesh.rotation.z = 0.006 * Math.sin(T * 0.9);
+    for (const g of gwMeshes) {   // the same near-lens shrink as the crowd, per figure
+      g.recs.forEach((r, i) => { const dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
+        g.uK[i] = dCam < NEAR_FADE + 0.4 ? Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE)) : 1; });
+      const sh = g.mesh.material.userData.shader; if (sh) sh.uniforms.uTime.value = T;
     }
     const dummy2 = dummy;
     for (const m of meshes) {
@@ -624,7 +653,7 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
   out.dispose = () => {
     group.removeFromParent();
     for (const m of meshes) { m.mesh.geometry.dispose(); }
-    for (const g of gwMeshes) g.mesh.geometry.dispose();
+    for (const g of gwMeshes) { g.mesh.geometry.dispose(); g.mesh.material.dispose(); }
     mat.dispose();
   };
   return out;

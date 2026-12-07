@@ -1,5 +1,9 @@
 # NEXT — American Beginnings RPG
 
+## v3.11.1 Level 9 video 5, Common Sense (2026-12-06)
+
+Branch `v3.11.1-common-sense` from main `6079901`. Only `s9-common-sense` is real now (mp4/srt/vtt, new cues and facts in `content/s9-videos.js`). Scrolls 6–7 (Lee's Resolution and the Committee of Five; the Declaration) are built but parked on `v3.11-videos-wip`, with their placeholders live. Narration rechecked with Whisper (only ASR quirks: "Paine" heard as "pain"). Limits: the title-page shot is nearly static. Build workspace: `/workspace/abrpg-videos/l9`. Test: `tests/s9-videos-test.js`.
+
 ## v3.11.0 review rounds (2026-12-06, ABRT-21)
 
 Branch `v3.11-review`, from main `e0feb9b` (v3.10.1). Save version 5 adds `reviewQ` {qid:{sid,n,at}}. Any miss (Trial, source quizzes, video checks, review, map/timeline) adds the question; any right answer clears it (single funnel `recordTopic`). Before she can start a never-started land, pending misses from earlier lands come back in batches of 8 (`reviewGate`, top of `enterSection`), and each repeats until answered right once. Coin rules unchanged (stars once per question); gear every 5 correct already counts retries. Old saves migrate by seeding missed-and-never-right questions. Report shows "saved misses N". Test: `tests/review-test.js`.

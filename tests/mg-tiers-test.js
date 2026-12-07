@@ -66,7 +66,7 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
     await open(sid, id); await p.keyboard.press('KeyE'); await sleep(400);
     r = await run(true, 200); await sleep(1500); const lc = await card(), lm = await p.evaluate(() => __mg.misses);
     check(r.ph === 'lost', id + ': a careless player loses (' + r.ph + ', ' + r.secs.toFixed(1) + ' s)'); check(/Coach/.test(lc), id + ': lose card shows tagged coach\'s notes (' + JSON.stringify(lm) + ')');
-    const EXPECT = { quadrant: 'wrongstar', letter: 'cold', heights: 'rock' }; if (EXPECT[id]) check(lm && lm[EXPECT[id]] > 0, id + ': the careless bot shows the new failure (' + EXPECT[id] + ')');
+    const EXPECT = { quadrant: 'wrongstar', letter: 'cold', heights: 'rock', canoe: 'arrow' }; if (EXPECT[id]) check(lm && lm[EXPECT[id]] > 0, id + ': the careless bot shows the new failure (' + EXPECT[id] + ')');
     if (id === 'quadrant') check(!/won/.test(r.ph), 'quadrant: sighting the wrong star never counts');
     await p.screenshot({ path: SHOTS + '/' + id + '-lose.png' });
     await p.keyboard.press('KeyE'); await sleep(500); await p.evaluate(() => __mg.cheatLose()); await sleep(1400);

@@ -26,7 +26,7 @@ export const REG = {
     { id: 'tradewinds', file: 'tradewinds', title: 'Sail the Trade Winds', icon: '⛵', station: 'pier', ring: [-31.5, 26.5], arena: [-38, 2, 1.31], water: true },
   ],
   s4: [
-    { id: 'canoe', file: 'canoe', title: 'Paddle the St. Lawrence', icon: '🛶', station: 'landing', ring: [-17, 39.5], arena: [-26, 48, -Math.PI / 2], water: true },
+    { id: 'canoe', file: 'canoe', title: 'Run the Rapids', icon: '🛶', station: 'landing', ring: [-17, 39.5], arena: [-26, 48, -Math.PI / 2], water: true },
     { id: 'adobe', file: 'adobe', title: 'Make Adobe Bricks', icon: '🧱', station: 'santafe', ring: [39.0, -22.6], arena: [35.5, -21.4, 2.3] },
   ],
   s5: [

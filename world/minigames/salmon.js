@@ -1,20 +1,26 @@
 // Mini-game s2 · Salmon Dip-Net. Stand on a wooden platform over a waterfall; salmon leap up the falls. Slide the long-handled
 // net with A / S and press E to scoop a fish while it is in the air. History: Columbia River peoples fished from platforms at
 // Celilo Falls for thousands of years; salmon was dried and smoked for winter; the First Salmon Ceremony.
+// v3.13: a winter quota. Big salmon fill the drying rack; small ones stand for the fish the people let swim on upriver,
+// so scooping one is a slip. Master: 50 s, a smaller net, and more small fish late in the run.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
 
 export default {
   title: 'Salmon Dip-Net', icon: '🐟', era: 'Pacific Northwest · long before 1492', act: 'Scoop the salmon',
   intro: 'Every year, huge runs of <b>salmon</b> swam up the rivers of the Pacific Northwest. At waterfalls like <b>Celilo Falls</b> on the Columbia River, fishers stood on <b>wooden platforms</b> and caught leaping salmon with long-handled <b>dip nets</b>.',
-  how: 'Slide the net with <kbd>A</kbd> / <kbd>S</kbd> (or ◀ ▶). When a salmon <b>leaps</b> into your net\'s glowing ring, press <kbd>E</kbd> to scoop!',
-  tryit: 'Move the net with <kbd>A</kbd> / <kbd>S</kbd>. Press <kbd>E</kbd> when a salmon leaps through the glowing ring.',
-  hint: 'Watch for the splash: a fish jumps from that spot a moment later. Move the net over the splash, then press E while the fish is up in the air.',
-  fact: 'People fished at Celilo Falls for more than 10,000 years. They dried and smoked salmon to eat all winter and traded it far and wide. Many peoples held a <b>First Salmon Ceremony</b> to give thanks, and they let plenty of fish swim on upriver so the salmon would return the next year.',
+  how: 'Slide the net with <kbd>A</kbd> / <kbd>S</kbd> (or ◀ ▶). When a <b>big red salmon</b> leaps into the glowing ring, press <kbd>E</kbd>. Fill the <b>winter drying rack</b>. Let the <b>small silver</b> fish swim on! (🐠 counts small ones scooped.)',
+  tryit: 'Move the net with <kbd>A</kbd> / <kbd>S</kbd>. Press <kbd>E</kbd> when a big red salmon leaps through the ring. Skip the small ones.',
+  hint: 'Watch for the splash: a fish jumps from that spot a moment later. Big red salmon only! Let the small silver ones go by, even when they leap right at your net.',
+  master: true,   // v3.13: has Master knobs
+  masterNote: 'less time, a smaller net, and more small fish late',
+  recap: { small: 'Scooped a small salmon. Let the little silver ones swim on.', whiff: 'Scooped at empty air. Wait until the fish is up in the ring.', slow: 'Ran out of time. Slide under the splash before the fish leaps.' },
+  fact: 'People fished at Celilo Falls for more than 10,000 years. They dried and smoked salmon to eat all winter and traded it far and wide. Many peoples held a <b>First Salmon Ceremony</b> to give thanks, and they let plenty of fish swim on upriver so the salmon would return the next year. (In this game, the small fish stand for the ones they let pass.)',
   build(ctx) {
-    const { kit, root, easy } = ctx, NEED = easy ? 6 : 8, TIME = easy ? 70 : 60, NR = easy ? 0.95 : 0.7, NETZ = 4.2;
+    const { kit, root, easy, master } = ctx, NEED = easy ? 6 : 8, TIME = easy ? 70 : master ? 50 : 60, NR = easy ? 0.95 : master ? 0.6 : 0.7, NETZ = 4.2;
+    const SPAWN = easy ? 1.6 : master ? 1.15 : 1.3, LEAP = easy ? 1.5 : master ? 1.15 : 1.25, SMALL0 = easy ? 0.25 : master ? 0.38 : 0.32, SMALL1 = easy ? 0.3 : master ? 0.55 : 0.42, KEEP = easy ? 4 : master ? 2 : 3;
     ctx.isolate();
     // river below the falls, the falls, basalt cliffs, the platform
-    const bed = -2.0, GL = bed + 2.6;   // river surface, ground level of the gorge rim
+    const bed = -2.0, GL = bed + 2.6, RX = -0.95, RZ = 0.42;   // RX/RZ: the drying rack on the near bank   // river surface, ground level of the gorge rim
     const gr = [P(BOX(80, 3, 30), '#5a8a3a', 0, GL - 1.5, -14.6), P(BOX(80, 3, 40), '#5a8a3a', 0, GL - 1.2, 30.5), P(BOX(30, 3, 10.4), '#5a8a3a', -23, GL - 1.5, 5.4), P(BOX(30, 3, 10.4), '#5a8a3a', 23, GL - 1.5, 5.4),
       P(BOX(80, 2.6, 0.6), '#5a5248', 0, GL - 1.3, 0.1), P(BOX(0.6, 2.6, 10.4), '#5a5248', 7.9, GL - 1.3, 5.4), P(BOX(0.6, 2.6, 10.4), '#5a5248', -7.9, GL - 1.3, 5.4)];
     for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, x = sd * (9.5 + ctx.rnd() * 18), z = -6 + ctx.rnd() * 34, h = 3 + ctx.rnd() * 3; if (z < 0 && Math.abs(x) < 12) continue;
@@ -32,32 +38,47 @@ export default {
     const plat = kit.mesh([P(BOX(3.4, 0.14, 2.4), '#8a6238', 0, bed + 2.0, 1.4), P(BOX(3.4, 0.08, 0.1), '#5a3a1e', 0, bed + 2.5, 2.55), ...[[-1.6, 0.3], [1.6, 0.3], [-1.6, 2.5], [1.6, 2.5]].map(([x, z]) => P(CYL(0.1, 0.12, 2.6, 6), '#5a3a1e', x, bed + 0.9, z)),
       P(BOX(0.06, 0.6, 0.06), '#5a3a1e', -1.6, bed + 2.3, 2.55), P(BOX(0.06, 0.6, 0.06), '#5a3a1e', 1.6, bed + 2.3, 2.55),
       // drying rack with salmon on the bank
-      P(CYL(0.05, 0.05, 1.8, 5), '#5a3a1e', 4.4, bed + 2.9, -0.5), P(CYL(0.05, 0.05, 1.8, 5), '#5a3a1e', 6.6, bed + 2.9, -0.5), P(CYL(0.04, 0.04, 2.4, 5), '#5a3a1e', 5.5, bed + 3.7, -0.5, 0, 0, Math.PI / 2),
-      ...[0, 1, 2, 3].map(i => P(BOX(0.12, 0.7, 0.04), '#d8603a', 4.8 + i * 0.45, bed + 3.3, -0.5))]);
+      P(CYL(0.04, 0.04, 1.1, 5), '#5a3a1e', RX - 0.7, bed + 2.62, RZ), P(CYL(0.04, 0.04, 1.1, 5), '#5a3a1e', RX + 0.7, bed + 2.62, RZ),
+      P(CYL(0.03, 0.03, 1.55, 5), '#5a3a1e', RX, bed + 3.12, RZ, 0, 0, Math.PI / 2)]);
     root.add(plat); kit.ink(plat);
+    // winter quota: one split salmon on the drying rack per big fish caught (all strips share one geometry and material)
+    const stripG = new THREE.BoxGeometry(0.12, 0.6, 0.04), stripM = kit.mat({ color: '#d8603a' }), strips = [];
+    for (let i = 0; i < NEED; i++) { const m = new THREE.Mesh(stripG, stripM); m.position.set(RX - 0.62 + i * (1.24 / (NEED - 1)), bed + 2.8, RZ); m.visible = false; root.add(m); strips.push(m); }
     // the net: handle + hoop + mesh bag, slides along x on the platform edge
     const net = new THREE.Group(); root.add(net);
     net.add(kit.mesh([P(CYL(0.035, 0.035, 3.2, 5), '#9a7040', 0, 0.8, -1.4, 1.05), P(new THREE.TorusGeometry(NR * 0.75, 0.04, 5, 16), '#7a5230', 0, 0, 0, Math.PI / 2)]));
     const bag = new THREE.Mesh(new THREE.ConeGeometry(NR * 0.72, 0.9, 12, 1, true), kit.mat({ color: '#d8cfa8', transparent: true, opacity: 0.75, side: THREE.DoubleSide })); bag.rotation.x = Math.PI; bag.position.y = -0.45; net.add(bag);
     const glow = new THREE.Mesh(new THREE.RingGeometry(NR - 0.12, NR, 24), kit.basic({ color: '#3ee0b0', transparent: true, opacity: 0.7, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05; net.add(glow);
-    const fishGeo = () => kit.mesh([P(SPH(0.22, 8, 6), '#c0504a', 0, 0, 0, 0, 0, 0, 0.7, 0.8, 2.2), P(SPH(0.2, 8, 6), '#9aa0a8', 0, 0.06, 0, 0, 0, 0, 0.68, 0.6, 2.1), P(CONE(0.2, 0.32, 4), '#7a3a34', 0, 0, -0.6, -Math.PI / 2, 0, 0, 0.3, 1, 1), P(BOX(0.04, 0.04, 0.04), '#111', 0.11, 0.08, 0.36)]);
-    let nx = 0, caught = 0, missed = 0, t = 0, sT = 1.2, ended = false, scoop = 0, pend = null, pendingScoop = false; const fish = [];
+    // big: a spawning chinook, deep red with a dark back; small: a little silver fish (one shared geometry each)
+    const bigG = kit.mesh([P(SPH(0.22, 8, 6), '#b8443c', 0, 0, 0, 0, 0, 0, 0.75, 0.85, 2.2), P(SPH(0.2, 8, 6), '#4a3a30', 0, 0.08, 0, 0, 0, 0, 0.6, 0.55, 2.0), P(CONE(0.2, 0.32, 4), '#6a2a24', 0, 0, -0.6, -Math.PI / 2, 0, 0, 0.3, 1, 1), P(CONE(0.07, 0.2, 4), '#4a3a30', 0, 0.2, 0, 0, 0, 0), P(BOX(0.04, 0.04, 0.04), '#111', 0.11, 0.08, 0.36)]).geometry;
+    const smallG = kit.mesh([P(SPH(0.22, 8, 6), '#eef3f8', 0, 0, 0, 0, 0, 0, 0.7, 0.75, 2.1), P(SPH(0.2, 8, 6), '#5a7a96', 0, 0.07, 0, 0, 0, 0, 0.6, 0.5, 1.9), P(CONE(0.2, 0.32, 4), '#8a98a8', 0, 0, -0.6, -Math.PI / 2, 0, 0, 0.3, 1, 1), P(BOX(0.04, 0.04, 0.04), '#111', 0.11, 0.08, 0.36)]).geometry;
+    const fishMat = kit.mat({ vertexColors: true });
+    for (const g of [bigG, smallG]) { const h = new THREE.Mesh(g, fishMat); h.visible = false; root.add(h); }   // holders, so dispose() frees the shared fish shapes
+    const fishGeo = big => { const m = new THREE.Mesh(big ? bigG : smallG, fishMat); m.scale.setScalar(big ? 1.3 : 0.82); m.castShadow = true; m.userData.shared = true; return m; };
+    let nx = 0, caught = 0, kept = 0, gated = false, missed = 0, t = 0, sT = 1.2, ended = false, scoop = 0, pend = null, pendingScoop = false; const fish = [];
     const NY = bed + 1.6;
-    const st = () => ctx.status('🐟 ' + caught + '/' + NEED + ' · ⏱ ' + Math.max(0, Math.ceil(TIME - t)));
+    const st = () => ctx.status('🐟 Rack ' + caught + '/' + NEED + ' · 🐠 ' + kept + '/' + KEEP + ' · ⏱ ' + Math.max(0, Math.ceil(TIME - t)));
+    const spawn = (x, big, delay) => { const m = fishGeo(big); m.visible = false; root.add(m); fish.push({ m, x, big, k: -0.7 - delay / LEAP, t0: t + delay, dur: LEAP, done: false }); kit.puff(new THREE.Vector3(x, bed + 0.1, NETZ), '#ffffff', big ? 7 : 4, { spread: big ? 0.45 : 0.25, up: big ? 1.1 : 0.7 }); };
+    // the fish in the net's ring nearest its centre (so a pair never scoops the wrong one by list order)
+    const pick = (lo, hi, rad) => { let best = null, bd = 1e9; for (const f of fish) { if (f.done || f.k <= lo || f.k >= hi) continue; const d = Math.abs(f.x - nx); if (d < rad && d < bd) { bd = d; best = f; } } return best; };
     ctx.placeHero(0.4, bed + 2.07, 1.0, 0);
     ctx.cam(-0.8, bed + 6.0, -2.6, 0, bed + 0.4, 7.2, true);
     return {
-      start() { st(); ctx.actLabel('Scoop the salmon'); ctx.prompt('Steer with A/S under the splash, then press E to scoop the leaping salmon.', 3.2); ctx.msg('Watch for leaping salmon!', 'info', 1.5); },
-      bot(lose) { if (lose) return {}; const f = fish.filter(f => !f.done).sort((a, b) => a.t0 - b.t0)[0]; if (!f) return {}; const dx = f.x - nx; const up = f.k > 0 && f.k < 1;
-        return { x: Math.abs(dx) < 0.15 ? 0 : (dx > 0 ? -1 : 1), press: up && Math.abs(dx) < NR * 0.6 && f.k > 0.25 && f.k < 0.75 && scoop <= 0 }; },
+      start() { st(); ctx.actLabel('Scoop the salmon'); ctx.prompt('Steer with A/S under the splash. Scoop only the BIG red salmon; let the small silver ones go.', 3.6); ctx.msg('Watch for leaping salmon!', 'info', 1.5); },
+      bot(lose) { const f = fish.filter(f => !f.done && f.big === !lose && f.k < 0.8).sort((a, b) => a.t0 - b.t0)[0]; if (!f) return {}; const dx = f.x - nx; const up = f.k > 0 && f.k < 1;
+        const near = pick(0.12, 0.9, NR); return { x: Math.abs(dx) < 0.15 ? 0 : (dx > 0 ? -1 : 1), press: up && near === f && Math.abs(dx) < NR * 0.6 && f.k > 0.25 && f.k < 0.75 && scoop <= 0 }; },
       action() { if (ended || scoop > 0) return;
-        const inWin = (f, lo, hi, rad) => !f.done && f.k > lo && f.k < hi && Math.abs(f.x - nx) < rad;
-        let got = fish.find(f => inWin(f, 0.12, 0.9, NR));
-        if (!got) got = fish.find(f => inWin(f, 0.05, 1.0, NR * 1.15));
-        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Salmon!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); st();
-          if (caught >= NEED) { ended = true; pend = { t: 0.8, f: () => ctx.win('You scooped ' + caught + ' salmon, and ' + missed + ' swam on upriver.') }; } }
+        let got = pick(0.12, 0.9, NR) || pick(0.05, 1.0, NR * 1.15);
+        if (got && !got.big) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; got.release = true; kept++; ctx.miss('small');
+          kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 8, { spread: 0.5, up: 1.2 });
+          if (ctx.grace('That was a small one! Let it go. Only big red salmon go on the rack. (This first one does not count.)')) kept--;
+          else { ctx.msg('🐠 A small one! You let it go, but that counts.', 'bad', 1.5); ctx.flash('bad'); ctx.sfx('miss'); }
+          st(); if (kept >= KEEP) { ended = true; pend = { t: 0.8, f: () => ctx.lose('Too many small salmon were scooped. The people let young fish swim on so the run would come back.') }; } return; }
+        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Big chinook!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); if (strips[caught - 1]) strips[caught - 1].visible = true; st();
+          if (caught >= NEED) { ended = true; pend = { t: 0.8, f: () => ctx.win('The drying rack is full: ' + caught + ' big salmon for winter, and ' + missed + ' fish swam on upriver to spawn.') }; }
+          else if (!gated && caught >= Math.ceil(NEED / 2)) { gated = true; ctx.gate({ q: 'Half the rack is full. Why did fishers at Celilo Falls let many salmon swim on upriver?', a: ['So enough would spawn and the run would come back', 'Because their nets could not hold any more', 'Because salmon was only eaten in summer'], why: 'Salmon swim upriver to lay their eggs. Letting plenty pass meant salmon returned year after year. Many peoples also held a First Salmon Ceremony to give thanks.', cost: 'A big salmon slipped past while you thought it over (−4 s).', done: ok => { if (!ok) t += 4; } }); } }
         else if (ctx.feel && ctx.feel.pressedWithin(0.15) && fish.some(f => !f.done && f.k > -0.15 && f.k < 1.05)) { pendingScoop = true; }
-        else { pendingScoop = false; scoop = 0.45; ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
+        else { pendingScoop = false; scoop = 0.45; ctx.miss('whiff'); ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
       },
       update(dt, inp) {
         t += dt; if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
@@ -68,20 +89,23 @@ export default {
         ctx.placeHero(clamp(nx * 0.25, -1.2, 1.2) + 1.0, bed + 2.07, 1.2, 0);
         fallsTex.offset.y = (fallsTex.offset.y + dt * 1.4) % 1; foam.forEach((f, i) => { const s = 1 + 0.15 * Math.sin(t * 5 + i); f.scale.set(s, s, 1); });
         sT -= dt;
-        if (sT <= 0 && t < TIME - 1.5) { sT = (easy ? 1.6 : 1.3) + ctx.rnd() * 0.9; const x = (ctx.rnd() - 0.5) * 9.6; const m = fishGeo(); m.visible = false; root.add(m);
-          fish.push({ m, x, k: -0.7, t0: t, dur: easy ? 1.5 : 1.25, done: false }); kit.puff(new THREE.Vector3(x, bed + 0.1, NETZ), '#ffffff', 6, { spread: 0.4, up: 1.0 }); }
+        if (sT <= 0 && t < TIME - 1.5) { sT = SPAWN + ctx.rnd() * 0.9; const late = t > TIME * 0.5, pS = late ? SMALL1 : SMALL0;
+          const x = (ctx.rnd() - 0.5) * 9.6, big = ctx.rnd() >= pS; spawn(x, big, 0);
+          // sometimes a pair leaps together, one of each size and far enough apart that only one fits the net
+          if (!easy && ctx.rnd() < (master ? 0.35 : 0.25)) { const x2 = clamp(x + (x > 0 ? -1 : 1) * (2.4 + ctx.rnd() * 1.6), -4.8, 4.8); spawn(x2, !big, 0.15); } }
         for (const f of fish) {
+          if (f.caught && f.release) { f.fade = (f.fade || 0) + dt; f.m.position.set(f.x, NY - f.fade * 3, NETZ + f.fade * 4); f.m.rotation.x = 0.6; if (f.fade > 0.6) { f.m.visible = false; f.gone = true; } continue; }
           if (f.caught) { f.m.position.lerp(new THREE.Vector3(nx, NY - 0.2, NETZ), Math.min(1, dt * 10)); f.fade = (f.fade || 0) + dt; if (f.fade > 0.5) { f.m.visible = false; f.gone = true; } continue; }
           f.k += dt / f.dur; if (f.k < 0) continue; f.m.visible = f.k <= 1.05;
           // leap: from the pool below the platform up toward the falls lip
           const k = Math.min(f.k, 1); f.m.position.set(f.x, bed + Math.sin(k * Math.PI) * 2.3 + k * 0.5, NETZ - 1.2 + k * 5.6); f.m.rotation.x = -Math.cos(k * Math.PI) * 0.9; f.m.rotation.z = Math.sin(t * 20) * 0.15;
-          if (f.k > 1 && !f.done) { f.done = true; missed++; kit.puff(new THREE.Vector3(f.x, bed + 2.6, 9.8), '#ffffff', 5, { spread: 0.3, up: 0.8 }); }
+          if (f.k > 1 && !f.done) { f.done = true; if (f.big) missed++; kit.puff(new THREE.Vector3(f.x, bed + 2.6, 9.8), '#ffffff', 5, { spread: 0.3, up: 0.8 }); }
           if (f.k > 1.1) { f.m.visible = false; f.gone = true; }
         }
-        for (let i = fish.length - 1; i >= 0; i--) if (fish[i].gone) { root.remove(fish[i].m); fish[i].m.geometry.dispose(); fish.splice(i, 1); }
+        for (let i = fish.length - 1; i >= 0; i--) if (fish[i].gone) { root.remove(fish[i].m); fish.splice(i, 1); }
         glow.material.opacity = 0.5 + 0.3 * Math.sin(t * 7); st();
         if (pendingScoop && !ended) this.action();
-        if (t >= TIME) { ended = true; return ctx.lose('Time is up! You caught ' + caught + ' of ' + NEED + ' salmon. Move the net under the splash before the fish jumps.'); }
+        if (t >= TIME) { ended = true; ctx.miss('slow'); return ctx.lose('Time is up! The rack holds ' + caught + ' of ' + NEED + ' big salmon. Move the net under the splash before the fish jumps.'); }
       },
     };
   }

@@ -191,7 +191,7 @@ function chromeEvent(e) {
   if (!t) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (S.phase === 'play') pause();
-  else if (S.phase === 'intro' || S.phase === 'won' || S.phase === 'lost' || S.phase === 'pause') { /* already on a card */ }
+  else if (S.phase === 'intro' || S.phase === 'won' || S.phase === 'lost' || S.phase === 'pause' || S.phase === 'gate') { /* already on a card */ }
 }
 function guardChrome(on) {
   if (on && !chromeOn) { chromeOn = true; document.addEventListener('click', chromeEvent, true); document.addEventListener('pointerdown', chromeEvent, true); }
@@ -211,6 +211,7 @@ function onKey(e) {
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   const go = e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space';
   if (!$('mg-card').hidden) {
+    if (S.phase === 'gate' && S.gateQ && /^Digit[1-4]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); const k = +e.code.slice(5) - 1; if (k < S.gateQ.order.length) S.gatePick(k); return; }
     if (go || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (go && t && t.tagName === 'BUTTON' && t.closest('#mg-card') && e.code !== 'KeyE') { t.click(); return; } (go ? S.cardPrimary : S.cardBack) && (go ? S.cardPrimary() : S.cardBack()); }
     else if (/^(Key[WASDZ]|Arrow)/.test(e.code)) { e.stopImmediatePropagation(); }
     return;
@@ -222,7 +223,7 @@ function onKey(e) {
 
 function startAttract() {
   if (!S || S.phase !== 'intro' || quiet()) return;
-  hideCard(); S.attract = true; S.phase = 'again'; build(); S.phase = 'attract'; S.t = 0; S.graced = true;
+  hideCard(); S.attract = true; setTier('journeyman'); S.phase = 'again'; build(); S.phase = 'attract'; S.t = 0; S.graced = true;
   $('mg-top').hidden = false; $('mg-act').hidden = true; const a = $('mg-attract'); if (a) a.hidden = false;
   status('Demo'); if (S.game && S.game.start) try { S.game.start(); } catch (e) { }
 }
@@ -233,11 +234,40 @@ function stopAttract(thenPlay) {
   if (thenPlay) { S.phase = 'again'; play(); } else { if (S.game) { try { S.game.dispose && S.game.dispose(); } catch (e) { } } intro(); }
 }
 
+// ---- v3.13 rails: tiers, history gate, recap ----
+// Apprentice = the old easy mode (ctx.easy stays a boolean alias); Journeyman = default; Master opens after the first win.
+// No tier changes pay: every win still goes through ABRPG.miniGame (10 ⭐ first, 2 ⭐ practice, 3 a day).
+function setTier(t) { if (!S) return; if (t === 'master' && !(masterOpen() && S.mod && S.mod.master)) t = 'journeyman'; S.tier = t; S.easy = t === 'apprentice'; }
+function masterOpen() { return !!(S && won(S.sid, S.g.id)); }
+function tierTitle() { if (!S) return; $('mg-title').textContent = S.mod.icon + ' ' + S.mod.title + (S.tier === 'master' ? ' · 🏅' : S.tier === 'apprentice' ? ' · 🐢' : ''); }
+function recapHtml(winCard) {
+  const r = S.mod.recap || {}, tags = Object.keys(S.misses || {}).filter(k => r[k]).sort((a, b) => S.misses[b] - S.misses[a]).slice(0, winCard ? 2 : 3);
+  if (!tags.length) return winCard && Object.keys(r).length ? '<p class="recap">📋 Clean run, no slips!</p>' : '';
+  return '<div class="recap"><b>📋 Coach\'s notes</b>' + tags.map(k => '<div>• ' + r[k] + (S.misses[k] > 1 ? ' <span>×' + S.misses[k] + '</span>' : '') + '</div>').join('') + '</div>';
+}
+// gate({ q, a: [right, wrong, wrong?], why, cost, done(ok) }): pauses play into a card once per run. Attract / quiet tests
+// auto-answer right (window.__mgGates = true forces it on for targeted tests). A wrong answer costs something, never a lock.
+function gate(q) {
+  if (!S || S.gated || S.phase !== 'play' && S.phase !== 'attract') return false; S.gated = true;
+  const auto = S.attract || (quiet() && !window.__mgGates);
+  if (auto) { try { q.done && q.done(true); } catch (e) { } return true; }
+  const order = q.a.map((t, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(S.ctx.rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  S.phase = 'gate'; prompt(null); A.clearHeld(); S.gateQ = { q, order };
+  const pick = k => { if (!S || S.phase !== 'gate') return; const ok = order[k] === 0; S.gateQ = null;
+    if (!ok) S.misses.gate = (S.misses.gate || 0) + 1;
+    card('<h3>' + (ok ? '✅ Right!' : '❌ Not quite') + '</h3><p>' + (ok ? '' : 'The answer: <b>' + q.a[0] + '</b>. ') + (q.why || '') + '</p>' + (!ok && q.cost ? '<p class="pay">' + q.cost + '</p>' : ''),
+      [{ t: '▶ Keep going <kbd>E</kbd>', f: () => { hideCard(); if (!S) return; S.phase = 'play'; $('mg-act').hidden = false; A.clearHeld(); try { q.done && q.done(ok); } catch (e) { console.error(e); } } }]);
+    playSfx(ok ? 'hit' : 'miss'); };
+  card('<h3>📜 History check</h3><p>' + q.q + '</p>', order.map((o, k) => ({ t: (k + 1) + '. ' + q.a[o], cls: 'alt gate', f: () => pick(k) })));
+  S.cardPrimary = S.cardBack = () => msg('Tap an answer (or press 1–' + order.length + ').', 'info', 1.4);
+  S.gatePick = pick; return true;
+}
+
 // ---- session ----
 async function open(sid, g, opts) {
   const L = A.L; if (S || L.phase !== 'active') return;
   if (opts && opts.fromClassic) returnClassic = sid;
-  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, graced: false, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
+  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
   try { S.mod = games[g.file] || (games[g.file] = (await import('./' + g.file + '.js')).default); }
@@ -253,7 +283,7 @@ function build() {
   const root = new THREE.Group(); root.name = 'mg-arena:' + g.id; root.position.set(ax, ay, az); root.rotation.y = yaw; L.lvl.scene.add(root); root.updateMatrixWorld(true);
   S.root = root; S.heroOn = true; S.heroSpeed = 0;
   const ctx = S.ctx = {
-    THREE, L, root, sid: S.sid, easy: S.easy, tries: S.fails, rnd: rng((Date.now() & 0xffff) + 7), water: !!g.water,
+    THREE, L, root, sid: S.sid, easy: S.easy, tries: S.fails, tier: S.tier, master: S.tier === 'master', rnd: rng((Date.now() & 0xffff) + 7), water: !!g.water,
     gy: (lx, lz) => { if (g.water) return 0; const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return A.supportY(w.x, w.z) - ay; },
     hero: L.hero,
     placeHero(lx, ly, lz, lyaw = 0, speed = 0) { const h = L.hero; if (!h) return; const w = root.localToWorld(new THREE.Vector3(lx, ly, lz)); h.root.position.copy(w); h.root.rotation.y = yaw + lyaw; S.heroSpeed = speed; },
@@ -278,6 +308,9 @@ function build() {
       }
     },
     status, meter, msg, actLabel, prompt, flash,
+    // v3.13 rails: tagged misses for the recap card, and one multiple-choice history gate per run
+    miss(tag) { if (!S || S.attract || !tag) return; S.misses[tag] = (S.misses[tag] || 0) + 1; },
+    gate(q) { return gate(q); },
     sfx: (n) => playSfx(n),
     portrait: () => window.innerWidth <= 500 || window.innerHeight > window.innerWidth * 1.05,
     tutorial: () => !!(S && S.tut && S.t < (S.tutT || 0)),
@@ -300,17 +333,21 @@ const payLine = () => { const r = window.ABRPG && window.ABRPG.miniGameRec ? win
   return r && r.won ? '✅ You won this one before. Replays pay ' + PAY.practice + ' ⭐ (' + r.practiceLeft + ' left today).' : 'Win it once for <b>' + PAY.first + ' ⭐</b>. Replays pay ' + PAY.practice + ' ⭐ (up to ' + PAY.perDay + ' a day).'; };
 function intro() {
   const m = S.mod; S.phase = 'intro'; $('mg-title').textContent = m.icon + ' ' + m.title;
-  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p><p class="pay">' + payLine() + '</p>',
-    [{ t: '▶ Play <kbd>E</kbd>', f: play }, { t: 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() }]);
+  const unl = masterOpen(), btns = [{ t: '▶ Play <kbd>E</kbd>', f: () => { setTier(S.easy ? 'apprentice' : 'journeyman'); play(); } }];
+  if (unl && m.master) btns.push({ t: '🏅 Master', cls: 'alt', f: () => { setTier('master'); S.phase = 'again'; play(); } });
+  btns.push({ t: 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+  const tl = !m.master ? '' : unl ? '<p class="tier">🏅 <b>Master</b> is open: ' + (m.masterNote || 'tighter and tougher') + '. Same stars.</p>' : '<p class="tier">🔒 Win once to open 🏅 <b>Master</b>.</p>';
+  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p>' + tl + '<p class="pay">' + payLine() + '</p>', btns);
 }
 function play() {
-  hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.graced = false;
+  hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false;
   $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); status(''); A.clearHeld();
   S.tut = !quiet() && firstPlay() && !S.easy; S.tutT = S.tut ? 4.8 : 0;
   if (S.game.start) S.game.start();
   if (S.tut && S.mod.tryit) prompt('👋 Try it: ' + S.mod.tryit, 4.8);
   else if (S.tut) prompt('👋 Try it: ' + (S.mod.how || 'Follow the hint on the screen.'), 4.8);
-  if (S.easy) msg('🐢 Easy mode', 'info', 1.6);
+  if (S.easy) msg('🐢 Easy mode', 'info', 1.6); else if (S.tier === 'master') msg('🏅 Master', 'info', 1.6);
+  tierTitle();
   if (sfx) sfx.unlock();
 }
 function pause() {
@@ -330,8 +367,9 @@ function win(summary) {
   const pay = !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'won') return;
-    card('<h3>🎉 ' + S.mod.title + ': you did it!</h3>' + (summary ? '<p>' + summary + '</p>' : '') + pay + '<p>📜 ' + S.mod.fact + '</p>',
-      [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }]); }, 1100);
+    const btns = [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
+    if (S.tier !== 'master' && S.mod.master) btns.push({ t: '🏅 Try Master', cls: 'alt', f: () => { setTier('master'); again(); } });
+    card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + (summary ? '<p>' + summary + '</p>' : '') + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
 }
 function fail(why) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
@@ -339,12 +377,13 @@ function fail(why) {
   msg('😅 So close!', 'bad', 1.2); flash('bad'); playSfx('lose'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'lost') return;
     const btns = [{ t: '🔁 Try again <kbd>E</kbd>', f: again }];
-    if (S.fails >= 2 && !S.easy) btns.push({ t: '🐢 Try easy mode', cls: 'alt', f: () => { S.easy = true; again(); } });
+    if (S.fails >= 2 && !S.easy) btns.push({ t: '🐢 Try easy mode', cls: 'alt', f: () => { setTier('apprentice'); again(); } });
+    if (S.tier === 'master') btns.push({ t: '⚒ Journeyman', cls: 'alt', f: () => { setTier('journeyman'); again(); } });
     btns.push({ t: 'Back to exploring <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
-    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
+    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
-function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract') exit(); }
+function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') exit(); }
 function exit(silent) {
   if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null;
   teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
@@ -359,7 +398,7 @@ function exit(silent) {
 // ---- test hook (tests/minigames-test.js) ----
 const hook = {
   get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; }, get attract() { return !!(S && S.attract); }, get feel() { return S && S.feel; }, needs3d: () => !!(S && (S.phase === 'play' || S.phase === 'attract')),
-  get easy() { return S ? S.easy : null; }, get fails() { return S ? S.fails : null; },
+  get easy() { return S ? S.easy : null; }, get tier() { return S ? S.tier : null; }, get misses() { return S ? Object.assign({}, S.misses) : null; }, get gate() { return S && S.gateQ ? S.gateQ.order.map(o => S.gateQ.q.a[o]) : null; }, answer: (right) => { if (!S || !S.gateQ) return false; const k = S.gateQ.order.indexOf(0); S.gatePick(right ? k : (k + 1) % S.gateQ.order.length); return true; }, setTier: t => setTier(t), masterOpen: () => masterOpen(), get fails() { return S ? S.fails : null; },
   reg: REG, L: () => A && A.L, ctx: () => S && S.ctx, game: () => S && S.game, live: LIVE,
   open: (sid, id, opts) => { const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id); return g && open(sid, g, opts); },
   play: () => S && S.phase === 'intro' && play(), press, quit, exit: () => exit(), pause, unpause,

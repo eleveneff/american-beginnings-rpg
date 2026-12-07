@@ -15,6 +15,7 @@
 // Nothing here touches the save.
 import * as THREE from 'three';
 import { vc, P, M, rng, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL, shipGeo } from './voyage.js';
+import { ship1770Geo, longboatGeo, bollardGeo, hogsheadGeo, baleGeo, ropeCoilGeo, handcartGeo } from './docks.js';   // v3.12 docks (ABRT-20)
 export { labelSprite, setRingState, RING_COL };
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -246,6 +247,18 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const poster = (title, lines, x, z, ry, y = 1.7) => { const m = broadsideTex(title, lines); m.position.set(x, gy(x, z) + y, z); m.rotation.y = ry; m.name = 'broadside'; scene.add(m); return m; };
   const REDCOAT = () => soldierGeo('#b22222', '#e8d27a');   // 29th Regiment of Foot (yellow facings)
   const TOWN = i => personGeo(['#4a3a2a', '#2a3a5a', '#5a2a2a', '#3a4a3a', '#6a5a44'][i % 5], '#2a2622', i % 3 === 1 ? ['#6a3a3a', '#3a4a6a', '#7a6a4a'][i % 3] : null);
+  // v3.12: dress a wharf (it runs west from the shore at sx, half-width hw, length len): bollards along both edges, cargo
+  // stacked at the landward end and along the south edge, rope coils by the bollards, a handcart. None of it is on land paths.
+  const wharfCargo = (sx, cz, hw, len, kind) => {
+    const r2 = rng(kind === 'long' ? 1768 : 1773);
+    for (let x = sx - 1.2; x > sx - len; x -= 2.6) for (const s of [-1, 1]) add(bollardGeo(), x, cz + s * (hw - 0.22), 0, 1, true, 0.17);
+    const long = kind === 'long', x0 = long ? sx - 15.2 : sx - 2.2, n = long ? 2 : 5;   // Long Wharf: past its warehouses
+    for (let i = 0; i < n; i++) { const x = x0 - i * 2.4 - r2() * 0.4, z = long ? cz + (i % 2 ? 0.6 : -0.6) : cz - hw + 0.75; const k = (i + (long ? 1 : 0)) % 3;
+      add(k === 0 ? hogsheadGeo() : k === 1 ? baleGeo() : crateGeo('#8a6a48'), x, z, r2() * 0.6, 0.9, true, 0.17);
+      if (k === 1) add(baleGeo(), x + 0.1, z, r2() * 0.4, 0.85, true, 0.17 + 0.55); }
+    for (let i = 0; i < 3; i++) add(ropeCoilGeo(), (long ? sx - 3.6 : sx - 2.4) - i * (long ? 4.2 : 5.2), long ? cz - hw + 0.4 : cz + hw - 0.55, 0, 1, true, 0.17);
+    add(handcartGeo(), long ? sx - 18.6 : sx - 1.5 - len * 0.55, long ? cz : cz + 0.2, 0.2, 0.9, true, 0.17);
+  };
   const wharf = (x0, x1, z0, z1) => { add(M([P(BOX(x1 - x0, 0.25, z1 - z0), '#7a6448', 0, 0, 0), ...Array.from({ length: Math.round((x1 - x0) / 2) }, (_, i) => P(CYL(0.15, 0.15, 3, 5), '#5a4632', -(x1 - x0) / 2 + 1 + i * 2, -1.4, (z1 - z0) / 2))]), (x0 + x1) / 2, (z0 + z1) / 2, 0, 1, true, 0.05); };
 
   // ===== 1 · The Liberty Tree, 1765: the great elm at Hanover Square, broadsides nailed to the trunk, houses around
@@ -262,8 +275,11 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   { const { x: cx, z: cz } = STATIONS.longwharf, sx = SHORE_X(cz);
     wharf(sx - 20, sx + 1.5, cz - 1.6, cz + 1.6);
     for (let i = 0; i < 4; i++) add(M([P(BOX(2.6, 2.2, 2.2), i % 2 ? '#9a4a32' : '#8a7a62', 0, 1.1, 0), ...roofGeo(2.6, 2.2, 0.9, '#3a3e48').map(p => p.translate(0, 2.2, 0))]), sx - 3 - i * 3.6, cz + 0.5, Math.PI / 2, 1, true, 0.15);   // warehouses on the wharf
-    add(shipGeo('nao', 'square', { flag: 'britain', furled: true }), sx - 12, cz + 6.5, -Math.PI / 2, 0.7, true, WATER_Y - 0.15); occBox(sx - 18, sx - 6, cz + 4, cz + 9, WATER_Y + 4.5);
-    add(shipGeo('caravel', 'square', { flag: 'britain', furled: true }), sx - 9, cz - 6.5, -Math.PI / 2 + 0.1, 0.6, true, WATER_Y - 0.15); occBox(sx - 14, sx - 4, cz - 9, cz - 4, WATER_Y + 4);
+    // v3.12: a troop transport (a three-masted merchant ship) moored along the north side, a Royal Navy warship off the wharf
+    add(ship1770Geo('ship'), sx - 12, cz + 4.2, -Math.PI / 2, 0.6, true, WATER_Y); occBox(sx - 19, sx - 5, cz + 2.4, cz + 6, WATER_Y + 4.5);
+    add(ship1770Geo('warship', { hull: '#1e1a18', strake: '#c09a40' }), sx - 13, cz - 9.5, -Math.PI / 2 + 0.06, 0.55, true, WATER_Y); occBox(sx - 22, sx - 4, cz - 12, cz - 7, WATER_Y + 5);
+    add(longboatGeo('#6a4a30'), sx - 4.5, cz - 2.9, -Math.PI / 2 + 0.15, 0.8, true, WATER_Y - 0.05);   // a ship's boat bringing troops ashore
+    wharfCargo(sx, cz, 1.6, 15.5, 'long');
     add(unionFlagGeo(6), cx - 6, cz + 3.5);
     line(() => REDCOAT(), cx - 8, cz - 2.5, cx - 3, cz - 2.5, 5, [cx + 10, cz]);
     building(brickHouseGeo(5, 3.6, 3.2, rnd, '#8a7a62'), cx + 6, cz + 6, Math.PI, 5, 3.6, 5.2);
@@ -295,8 +311,10 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   // ===== 5 · Griffin's Wharf: the Dartmouth, Eleanor, and Beaver; tea chests on the deck, the dock, and in the water
   { const { x: cx, z: cz } = STATIONS.griffins, sx = SHORE_X(cz);
     wharf(sx - 14, sx + 1.5, cz - 1.4, cz + 1.4);
-    const ships = [['nao', sx - 6, cz + 5.8, 'Dartmouth'], ['caravel', sx - 6, cz - 5.6, 'Eleanor'], ['caravel', sx - 15.5, cz + 6.2, 'Beaver']];
-    for (const [k, x, z, n] of ships) { add(shipGeo(k, 'square', { flag: 'britain', furled: true }), x, z, -Math.PI / 2, 0.6, true, WATER_Y - 0.15); occBox(x - 6, x + 6, z - 2.5, z + 2.5, WATER_Y + 4); const sp = labelSprite(n, 4); sp.position.set(x, 6.4, z); sp.name = 'ship-label'; scene.add(sp); }
+    // v3.12: the Dartmouth and the Eleanor (ships) tied up on either side of the wharf, the Beaver (a brig) beyond them
+    const ships = [['ship', sx - 7.5, cz + 3.6, 'Dartmouth'], ['ship', sx - 7.5, cz - 3.6, 'Eleanor'], ['brig', sx - 17.5, cz + 3.4, 'Beaver']];
+    for (const [k, x, z, n] of ships) { add(ship1770Geo(k, { upper: n === 'Eleanor' ? '#3a3a40' : '#4a3424' }), x, z, -Math.PI / 2, 0.55, true, WATER_Y); occBox(x - 6.5, x + 6.5, z - 2, z + 2, WATER_Y + 4); const sp = labelSprite(n, 4); sp.position.set(x, 8.2, z); sp.name = 'ship-label'; scene.add(sp); }
+    wharfCargo(sx, cz, 1.4, 12.5, 'griffin');
     for (let i = 0; i < 9; i++) add(teaChestGeo(), sx - 3 - rnd() * 14, cz + (rnd() - 0.5) * 9, rnd() * 3, 1, false, WATER_Y - 0.25);   // chests floating in the harbor
     for (let i = 0; i < 4; i++) add(teaChestGeo(), cx - 4.5 + (i % 2) * 0.8, cz + 2.8 + Math.floor(i / 2) * 0.62, 0.1); box(cx - 5, cx - 3.3, cz + 2.4, cz + 4.1);
     line(i => personGeo(['#5a4a3a', '#3a3a4a', '#6a4a2a'][i % 3], '#3a3026'), cx - 6, cz - 3, cx - 3, cz - 4.5, 3, [sx - 6, cz]);   // protesters (simplified; the disguises were rough blankets and soot)

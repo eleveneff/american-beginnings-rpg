@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hero hair x outfit audit (v3.12)</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/"}}</script>
+<style>body{margin:0;background:#cfe6f5;font:12px sans-serif}</style></head><body>
+<script src="../world/hero-spec.js"></script>
+<script type="module">
+/* v3.12 audit sheet: every hair option x every outfit, front / side / back / 3/4. ?hair=bun&zoom=head */
+import * as THREE from 'three';
+import { createHero } from '../world/hero3d.js';
+const q = new URLSearchParams(location.search);
+const HAIRS = ['', 'loose', 'ribbon', 'one-braid', 'tranzado', 'bun', 'pinned', 'center-part'];
+const OUTFITS0 = [['hide', []], ['wool', []], ['parka', [{ art: 'parka', color: '#c9a77c' }]], ['manta', [{ art: 'manta', color: '#f1ead8' }]],
+  ['quill-dress', [{ art: 'quill-dress', color: '#9b7448' }]], ['saya', [{ art: 'saya', color: '#7a2a2a' }]], ['jak', [{ art: 'jak', color: '#2b3a5a' }]],
+  ['waistcoat-dress', [{ art: 'waistcoat-dress', color: '#5a6a3a' }]], ['short-gown', [{ art: 'short-gown', color: '#e8dcc0' }]], ['gown', [{ art: 'gown', color: '#2b4a7a' }]],
+  ['plain-gown', [{ art: 'plain-gown', color: '#6a5a4a' }]], ['jerkin', [{ art: 'jerkin', color: '#7a4a24' }]], ['fur-cloak', [{ art: 'fur-cloak', color: '#8a5a32' }]],
+  ['hooded-cloak', [{ art: 'hooded-cloak', color: '#b3261e' }]], ['wool-cape', [{ art: 'wool-cape', color: '#1e3a6e' }]], ['buffalo-robe', [{ art: 'buffalo-robe', color: '#6e4a2a' }]],
+  ['huik', [{ art: 'huik', color: '#1a1a1a' }]], ['blanket-coat', [{ art: 'blanket-coat', color: '#2b4a8a' }]]];
+const OUTFITS = q.get('outfit') ? OUTFITS0.filter(o => q.get('outfit').split(',').includes(o[0])) : OUTFITS0;
+const hairs = q.get('hair') != null ? q.get('hair').split(',') : HAIRS;
+const head = q.get('zoom') === 'head';
+const VIEWS = [['front', 0], ['3/4', Math.PI / 4], ['side', Math.PI / 2], ['back', Math.PI]];
+const TW = +(q.get('tw') || (head ? 150 : 120)), TH = +(q.get('th') || (head ? 150 : 210)), cols = VIEWS.length * (q.get('cols') ? +q.get('cols') : 2);
+const tiles = []; for (const h of hairs) for (const [on, g] of OUTFITS) tiles.push([h, on, g]);
+const perRow = cols / VIEWS.length, rows = Math.ceil(tiles.length / perRow);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1);
+r.setSize(cols * TW, rows * (TH + 14)); r.setScissorTest(true); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe6f5');
+scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a60', 1.6)); const d = new THREE.DirectionalLight('#ffffff', 1.6); d.position.set(2, 4, 3); scene.add(d);
+const cam = new THREE.PerspectiveCamera(head ? 24 : 30, TW / TH, 0.05, 20);
+const labels = [];
+tiles.forEach(([h, on, g], i) => {
+  const art = [...g]; if (h) art.push({ art: h });
+  const hero = createHero({ gender: 'girl', gearArt: art, outfit: on === 'wool' ? 'wool' : 'hide' });
+  scene.add(hero.root);
+  const ry = Math.floor(i / 1) % 1;
+  VIEWS.forEach(([vn, a], v) => {
+    const cx = ((i % perRow) * VIEWS.length + v) * TW, cy = Math.floor(i / perRow) * (TH + 14);
+    const dist = head ? 1.15 : 3.6, ty = head ? 1.36 : 0.78;
+    cam.position.set(Math.sin(a) * dist, ty + (head ? 0.05 : 0.15), Math.cos(a) * dist); cam.lookAt(0, ty, 0);
+    const y = r.domElement.height - cy - TH;
+    r.setViewport(cx, y, TW, TH); r.setScissor(cx, y, TW, TH); r.render(scene, cam);
+    labels.push([cx, cy + TH, (h || 'braids') + ' / ' + on + ' / ' + vn]);
+  });
+  scene.remove(hero.root); hero.dispose();
+});
+const c2 = document.createElement('canvas'); c2.width = r.domElement.width; c2.height = r.domElement.height; const x = c2.getContext('2d');
+x.drawImage(r.domElement, 0, 0); x.font = '10px sans-serif'; x.fillStyle = '#123'; for (const [lx, ly, t] of labels) x.fillText(t, lx + 2, ly + 11);
+window.__shot = c2.toDataURL('image/png'); window.__done = true;
+</script></body></html>

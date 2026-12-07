@@ -205,7 +205,7 @@ export function buildWashington({ detail = 'world', variant = 'shared' } = {}) {
     const hatG = hp; const m = new THREE.Matrix4().compose(new THREE.Vector3(0, 1.678, -0.008), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.18, 0, 0)), new THREE.Vector3(1, 1, 1));
     for (const g of hatG) { g.applyMatrix4(m); parts.push(g); }
   }
-  { const HS = 1.16, hm = new THREE.Matrix4().makeTranslation(0, 1.5, 0).multiply(new THREE.Matrix4().makeScale(HS, HS, HS)).multiply(new THREE.Matrix4().makeTranslation(0, -1.5, 0));   // head, hair and hat: one scale about the neck
+  { const HS = 0.95, hm = new THREE.Matrix4().makeTranslation(0, 1.5, 0).multiply(new THREE.Matrix4().makeScale(HS, HS, HS)).multiply(new THREE.Matrix4().makeTranslation(0, -1.5, 0));   // head, hair and hat: one scale about the neck (v3.12: 1.16 -> 0.95, about 7.3 heads like the re-proportioned crowd)
     for (let i = headStart; i < parts.length; i++) parts[i].applyMatrix4(hm); }
   const partTris = parts.map(g => g.attributes.position.count / 3);
   const geo = mergeGeometries(parts, false);

@@ -123,22 +123,22 @@ function buildLegs(L, Ht, P) {
   const crotch = P.crotch * Ht, knee = 0.285 * Ht, ankle = 0.045 * Ht;
   for (const sx of [-1, 1]) {
     const x = sx * 0.082 * (Ht / 1.72);
-    const shoe = new THREE.SphereGeometry(0.05, 8, 6); shoe.scale(0.85, 0.5, 1.9); shoe.translate(x, 0.03, 0.035); add(shoe, L.shoe);
-    if (L.skirt != null) { if (L.legs != null) { const g = lathe([[0.001, ankle], [0.034, ankle], [0.044, knee * 0.55], [0.05, knee], [0.052, L.hem * Ht + 0.06], [0.001, L.hem * Ht + 0.08]]); g.translate(x, 0, 0); add(g, L.legs); }
-      else { const g = lathe([[0.001, 0.02], [0.034, 0.04], [0.036, 0.12], [0.001, 0.14]], 8); g.translate(x, 0, 0); add(g, 2); } continue; }
+    const shoe = new THREE.SphereGeometry(0.05, 6, 4); shoe.scale(0.85, 0.5, 1.9); shoe.translate(x, 0.03, 0.035); add(shoe, L.shoe);
+    if (L.skirt != null) { if (L.legs != null) { const g = lathe([[0.001, ankle], [0.034, ankle], [0.044, knee * 0.55], [0.05, knee], [0.052, L.hem * Ht + 0.06], [0.001, L.hem * Ht + 0.08]], 7); g.translate(x, 0, 0); add(g, L.legs); }
+      continue; }   // ankle-length petticoats hide the legs: shoes only (v3.12 budget)
     const w = L.wide ? 1.18 : 1;
     const thigh = lathe([[0.001, crotch + 0.05], [0.07 * w, crotch + 0.04], [0.074 * w, crotch - 0.06], [0.062 * w, knee + 0.08], [0.055 * w, L.wide ? ankle + 0.05 : knee - 0.01], [0.001, L.wide ? ankle + 0.04 : knee - 0.02]], 10);
     thigh.translate(x, 0, 0); add(thigh, L.thigh);
     if (!L.wide) { const r = L.gaiter ? 1.12 : 1; const shin = lathe([[0.001, knee + 0.02], [0.05 * r, knee + 0.01], [0.054 * r, knee - 0.1], [0.044 * r, knee - 0.26], [0.035 * r, ankle + 0.02], [0.036 * r, ankle], [0.001, ankle - 0.01]], 10); shin.translate(x, 0, 0); add(shin, L.shin);
-      if (L.gaiter) for (let k = 0; k < 5; k++) { const b = new THREE.SphereGeometry(0.007, 4, 3); b.translate(x + sx * 0.05, knee - 0.04 - k * 0.07, -0.01); add(b, 5); } }
+      if (L.gaiter) for (let k = 0; k < 5; k++) { const b = new THREE.BoxGeometry(0.012, 0.012, 0.012); b.translate(x + sx * 0.05, knee - 0.04 - k * 0.07, -0.01); add(b, 5); } }
   }
   if (L.skirt != null) {   // petticoat from the jacket hem to the ankle (or below the knee), a slightly fuller back, gentle folds
     const top = 0.58 * Ht, hem = L.hem * Ht, pts = [[0.001, top + 0.02], [0.13, top + 0.01], [0.16, top - 0.07], [0.19, top - 0.25], [0.215, (top + hem) * 0.4], [0.235, hem + 0.03], [0.232, hem], [0.001, hem]];
-    const g = lathe(pts, 22); const p = g.attributes.position;
+    const g = lathe(pts, 14); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.02) continue; const a = Math.atan2(x, z), k = Math.max(0, (top - y) / (top - hem));
-      const d = (1 - 0.04 * k * (0.5 + 0.5 * Math.cos(a * 9))) * (z < 0 ? 1.06 : 1); p.setXYZ(i, x * d * 0.95, y, z * d * 0.9); }
+      const d = (1 - 0.04 * k * (0.5 + 0.5 * Math.cos(a * 7))) * (z < 0 ? 1.06 : 1); p.setXYZ(i, x * d * 0.95, y, z * d * 0.9); }
     g.computeVertexNormals(); add(g, L.skirt, 1);
-    const band = new THREE.TorusGeometry(0.135, 0.012, 4, 18); band.rotateX(Math.PI / 2); band.scale(0.95, 1, 0.9); band.translate(0, top - 0.005, 0); add(band, 5, 1);
+    const band = new THREE.TorusGeometry(0.135, 0.012, 3, 12); band.rotateX(Math.PI / 2); band.scale(0.95, 1, 0.9); band.translate(0, top - 0.005, 0); add(band, 5, 1);
   }
   let n = 0; for (const q of parts) n += q.g.attributes.position.count;
   const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), index = [];

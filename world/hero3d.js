@@ -307,13 +307,13 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
     for (let k = 0; k < n; k++) { let d = L * k / (n - 1), i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; } const t = Math.min(1, d / segs[i]), a = pts[i], b = pts[i + 1];
       const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], r = r0 * (1 - 0.3 * k / (n - 1)), w = (k % 2 ? 1 : -1) * r * 0.32;
       const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 0, 1)).normalize();
-      const g = new THREE.SphereGeometry(r, 9, 7); g.scale(1, 1.25, 0.85); g.rotateZ(k % 2 ? 0.45 : -0.45); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+      const g = new THREE.SphereGeometry(r, 7, 5); g.scale(1, 1.25, 0.85); g.rotateZ(k % 2 ? 0.45 : -0.45); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
       g.translate(p[0] + side.x * w, p[1] + side.y * w, p[2] + side.z * w); body.push(part(g, k % 2 ? HC : HD)); last = { p, dir, r }; }
     const e = last.p, d = last.dir, r = last.r; tubeH([e[0] - d.x * 0.005, e[1] - d.y * 0.005, e[2] - d.z * 0.005], [e[0] + d.x * 0.02, e[1] + d.y * 0.02, e[2] + d.z * 0.02], r * 0.75, r * 0.75, tie);
     const tp = [e[0] + d.x * 0.055, e[1] + d.y * 0.055, e[2] + d.z * 0.055]; const tg = new THREE.ConeGeometry(r * 0.85, 0.06, 8); tg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d)); tg.translate(tp[0], tp[1], tp[2]); body.push(part(tg, HC)); };
   // the skull shell: a full sphere whose lower vertices are pulled up onto a hairline that runs from the forehead (front),
   // over the tops of the ears (sides) to the nape (back), so there is no bald patch from any side and no hard tilted rim
-  const shell = (rk, front, side, backL, col) => { const g = new THREE.SphereGeometry(1, 32, 24), P = g.attributes.position;
+  const shell = (rk, front, side, backL, col) => { const g = new THREE.SphereGeometry(1, 26, 18), P = g.attributes.position;
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), pol = Math.acos(Math.max(-1, Math.min(1, y))), az = Math.atan2(x, z), c = Math.cos(az);
       const lim = (c >= 0 ? side + (front - side) * c * c : side + (backL - side) * c * c) * D2R;
       if (pol > lim) { const r = Math.sin(lim); P.setXYZ(i, Math.sin(az) * r, Math.cos(lim), Math.cos(az) * r); } }
@@ -325,7 +325,7 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
     // centre part: a thin dark line lying on the shell from the crown to the hairline
     const pl = new THREE.TorusGeometry(HRZ * 1.003, 0.0028, 4, 18, 44 * D2R); pl.rotateZ(Math.PI / 2 + 4 * D2R); pl.rotateY(Math.PI / 2); pl.scale(1, HRY / HRZ, 1); pl.translate(HCX, HCY, HCZ); body.push(part(pl, shade(HC, -0.42)));
     // soft side-swept front sections lying flat on the shell either side of the part
-    for (const s of [-1, 1]) { const p = S(40, s * 30, -0.022); const g = new THREE.SphereGeometry(0.07, 14, 10); g.scale(1.0, 0.36, 0.7); g.rotateX(0.75); g.rotateY(s * 0.5); g.translate(p[0], p[1], p[2]); body.push(part(g, HC)); }
+    for (const s of [-1, 1]) { const p = S(40, s * 30, -0.022); const g = new THREE.SphereGeometry(0.07, 10, 7); g.scale(1.0, 0.36, 0.7); g.rotateX(0.75); g.rotateY(s * 0.5); g.translate(p[0], p[1], p[2]); body.push(part(g, HC)); }
   }
   if (long && !cover) {
     const back = (len, bottomR) => {   // long hair hanging down her back, never into the shoulders or arms (a two-sided curtain)

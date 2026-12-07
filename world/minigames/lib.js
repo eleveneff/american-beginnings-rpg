@@ -2,6 +2,10 @@
 // levels (MeshLambert + per-vertex colour jitter, merged per prop), canvas text boards, puff particles and the easing
 // bits the engines share. Every material/texture made here is tracked by the arena that made it, so dispose() frees all.
 import * as THREE from 'three';
+
+// Shared mini-game kit version. Bump when lib.js, feel.js, sfx.js, runner.js or the rails in index.js change in a way
+// another game (Princess Explorer, Captain Adventure) that copies this kit should know about. See CHANGELOG.md.
+export const KIT_VERSION = 1;
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 export { THREE };

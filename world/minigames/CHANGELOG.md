@@ -1,0 +1,29 @@
+# Mini-game kit changelog
+
+The shared mini-game kit is `lib.js`, `feel.js`, `sfx.js`, `runner.js`, the session rails in `index.js`, and `mg.css`. `KIT_VERSION` is exported from `lib.js`.
+
+## Kit v1 — ABRPG v3.13.0 and v3.14.0 (2026-12-07)
+
+### lib.js
+- No behavior change. Adds `export const KIT_VERSION = 1`.
+
+### feel.js
+- No change in v3.13 or v3.14. Still: input buffer 0.12 s, coyote 0.15 s, hit-stop 3 frames, shake 0.09 s, `chaseCam`, bounded `rubber`. Games call `ctx.feel.startHitStop()` and `ctx.feel.startShake()`.
+
+### sfx.js
+- No change. Still routes to `window.ABAudio` when ready, else the local beeps. Existing names used by the polish pass: hit, miss, star, ring, wind, snow, paddle, warn, door, grass, bad.
+
+### runner.js
+- No change.
+
+### index.js (session rails, v3.13)
+- Tiers on `ctx`: `ctx.tier` is `apprentice` | `journeyman` | `master`; `ctx.master`; `ctx.easy` kept as the Apprentice alias. Master is opt-in per module (`master: true`, optional `masterNote`) and opens after that game's first win.
+- History gate: `ctx.gate({ q, a: [right, ...wrong], why, cost, done(ok) })`. Once per run. Answers are shuffled; digits 1–4 pick. Attract and quiet tests auto-answer right unless `window.__mgGates = true`. A wrong answer is a cost, never a lock.
+- Recap: `ctx.miss(tag)` plus module `recap` map. Win card shows the top 2 notes (or "Clean run"); lose card shows 3.
+- Pay unchanged: 10 ⭐ first win, 2 ⭐ practice, 3 a day, then 0. No tier adds stars.
+
+### Input reset (world.js, v3.14)
+- `clearHeld()` now clears keys, the analog stick (`joy.x/y` and `joy.id`), camera drag, and the knob / floating-stick look. It runs on `blur`, `pagehide`, and `visibilitychange` when hidden. Mini-game open, close, gate open and gate resume already called `A.clearHeld()`.
+
+### Test hook additions (v3.13)
+- `__mg.tier`, `__mg.misses`, `__mg.gate` (answers in displayed order), `__mg.answer(right)`.

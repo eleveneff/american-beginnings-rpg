@@ -1,6 +1,6 @@
-/* v3.4.2 Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–4 (Lexington, Concord,
-   the Second Congress, and Bunker Hill) have files in assets/video/<key>.mp4, with sidecar
-   .srt/.vtt captions. Scrolls 5–7 stay timed fact tours until a verified file is there. */
+/* Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–4 (Lexington, Concord, the Second Congress, Bunker Hill) have files in
+   assets/video/<key>.mp4 with sidecar .srt/.vtt captions, and so does scroll 5 (Common Sense, v3.11.1). Scrolls 6–7 stay timed fact tours
+   until a verified file is there. cueTimes come from the build plan; narration starts 0.5 s after each cue. */
 (function () {
   var V = GAME_CONTENT.videos;
   V["s9-lexington"] = {
@@ -109,20 +109,20 @@
   };
   V["s9-common-sense"] = {
     title: "Common Sense",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 10.08, 19.7, 29.95, 39.73, 47.96], // narration starts 0.5 s after each cue
     cues: [
-      "In **January 1776**, a short pamphlet called **Common Sense** appears in Philadelphia.",
-      "Its author is **Thomas Paine**, an English immigrant who arrived only in 1774.",
-      "Paine writes in plain words: a hereditary king is absurd, and an island should not rule a continent.",
-      "He says the time has come to break with Britain and build an independent **republic**. He calls George III \"the royal brute.\"",
-      "**Common Sense** sells on the order of **100,000** copies in a few months and is read aloud in taverns, camps, and homes.",
-      "**Loyalists** call Paine a dangerous radical. But he has changed the question: not how to get English rights, but whether to be English at all."
+      "On **January 10, 1776**, a Philadelphia printer, **Robert Bell**, publishes a short pamphlet. Its title is **Common Sense**, and it carries no author's name.",
+      "Its author is **Thomas Paine**, an English immigrant who reached Philadelphia only in 1774, with a letter of introduction from **Benjamin Franklin**.",
+      "Paine writes in plain words that ordinary people can follow. A king who rules by birth, he says, is absurd. And a small island should not rule a whole continent.",
+      "He argues that it is time to break with Britain and form an independent **republic**, a government with no king. He calls the British king the **royal brute of Britain**.",
+      "**Common Sense** sells about **100,000** copies in its first three months, and is read aloud in taverns, camps, and homes.",
+      "**Loyalists** call Paine a dangerous radical. But Common Sense has changed the question. It is no longer how to win English rights, but whether to remain under the king at all."
     ],
     facts: [
       "Paine was not a delegate in Congress; his pamphlet moved **public opinion**.",
       "A **republic** is a government without a king, based on law and the people.",
       "Many colonists were still hoping for peace when the pamphlet appeared.",
-      "Paine's later writings also attacked **slavery** and defended a wide right to liberty."
+      "In 1775 Paine had already written an essay against **slavery** and the slave trade."
     ],
     check: [
       { q: "Who wrote Common Sense?",

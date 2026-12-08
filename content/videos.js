@@ -462,7 +462,7 @@ GAME_CONTENT.videos = {
       "**66 days** of autumn Atlantic storms; a cracked main beam is braced with a great **iron screw**.",
       "**Below deck:** **Separatist** families kept up daily **prayer and Bible reading** through the long, cramped crossing.",
       "**Nov 9, 1620:** land sighted at **Cape Cod**, far north of their Virginia grant.",
-      "**Nov 11:** still aboard ship off Cape Cod, **41 men sign the Mayflower Compact**, promising **\"just and equal laws\"** for the general good: a seed of **American self-government**.",
+      "**Nov 11:** still aboard ship off Cape Cod, the Compact opens **\"In the name of God, Amen,\"** and **41 men sign the Mayflower Compact**, promising **\"just and equal laws\"** for the general good: a seed of **American self-government**.",
       "They anchor in today's **Provincetown Harbor**, and the first men go ashore."
     ],
     facts: [

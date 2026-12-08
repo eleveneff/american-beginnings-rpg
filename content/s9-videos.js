@@ -165,7 +165,7 @@
     cues: [
       "On **July 4, 1776**, Congress adopts the **Declaration of Independence**. **John Hancock** signs first, in a large, clear hand.",
       "The printer **John Dunlap** works through the night to set the text as a **broadside** for the new nation to read.",
-      "The **preamble** says all men are **created equal**, with **unalienable rights** to **life, liberty, and the pursuit of happiness**.",
+      "The **preamble** says all men are **created equal** and **endowed by their Creator** with **unalienable rights**: **life, liberty, and the pursuit of happiness**.",
       "Governments, it says, derive their just powers from the **consent of the governed**.",
       "Hard truth: **Jefferson himself enslaved people**, and Congress **struck out** a clause blaming the king for the **slave trade**.",
       "The signers pledge \"our Lives, our Fortunes, and our sacred Honor.\" If the war is lost, they can be hanged as traitors."

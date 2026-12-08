@@ -31,7 +31,7 @@ GAME_CONTENT.sections.push({
       videoIdea: "Low-poly N64-style mission with adobe church and bell tower, farmers in the fields.",
       text: [
         "Under the **encomienda system**, Spanish colonists were given the right to demand labor or tribute from Native people. Many were treated harshly.",
-        "A priest named **Bartolomé de las Casas** spoke out against this mistreatment and urged the king to protect Native people.",
+        "A priest named **Bartolomé de las Casas** spoke out against this mistreatment and urged the king to protect Native people, arguing from Christian teaching that they were fully human and should be treated as neighbors.",
         "In 1680, a Pueblo leader named **Popé** led the **Pueblo Revolt**, driving the Spanish out of New Mexico for about twelve years.",
         "New Spain had a social order: **peninsulares** (born in Spain) at the top, then **creoles** (Spanish parents, born in America), then **mestizos** (mixed Spanish and Native ancestry), with Native and enslaved African people at the bottom."
       ] },

@@ -57,6 +57,7 @@ GAME_CONTENT.sections.push({
       text: [
         "By the winter of 1775–76, many colonists still hoped to make peace with the king. Then, in **January 1776**, a short pamphlet called **Common Sense** appeared in Philadelphia. Its author was **Thomas Paine**, an English immigrant who had arrived only in 1774.",
         "Paine wrote in plain words, not lawyer's Latin. He said a hereditary king was absurd, that an island should not rule a continent, and that the time had come to dissolve the connection with Britain and build an independent **republic**. He called George III \"the royal brute.\"",
+        "Paine also argued from the **Bible**. He pointed to Gideon, who told the Israelites \"the Lord shall rule over you,\" and to the Israelites' demand for a king in **1 Samuel 8**, to argue that rule by kings was wrong. Honest note: Paine was no churchman. In his later book *The Age of Reason* (1794–95) he attacked organized religion.",
         "**Common Sense** was a sensation. It sold on the order of **100,000** copies in a few months, an enormous number for the time, and was read aloud in taverns, camps, and homes. People who had never spoken the word **independence** out loud began to argue for it.",
         "Not everyone was convinced. **Loyalists**, colonists who stayed loyal to the king, called Paine a dangerous radical. Some moderate patriots still hoped for a settlement. But Paine had changed the question from \"How do we get our rights as Englishmen?\" to \"Should we be Englishmen at all?\"",
         "Paine's later writings would also attack slavery and defend a wide right to liberty. The argument he started in January 1776 helped make independence thinkable just as Congress was about to debate it."
@@ -73,6 +74,7 @@ GAME_CONTENT.sections.push({
       text: [
         "On **July 4, 1776**, Congress adopted the **Declaration of Independence**. (Most delegates signed the formal copy later, on **August 2**.) **John Hancock**, president of Congress, signed first, in a large, clear hand. The printer **John Dunlap** worked through the night to set the text as a **broadside** for the new nation to read.",
         "The Declaration's heart is its **preamble**. It says that all men are **created equal**, that they are endowed by their Creator with **unalienable rights**, including **life, liberty, and the pursuit of happiness**, and that governments are instituted to secure those rights, deriving their just powers from the **consent of the governed**.",
+        "Notice where the Declaration says rights come from: their **Creator**, God, not from a king or a government. **Unalienable** means they cannot be taken away, and because no government gave them, no government may rightly take them away. In the full text God is named four times: **\"Nature's God,\"** the **\"Creator,\"** the **\"Supreme Judge of the world,\"** and **\"divine Providence.\"**",
         "That promise is the American idea at its best. It has called Americans to live up to it ever since. Hard truth: in 1776 it was also a contradiction. **Jefferson himself enslaved people**. About **one in five** people in the colonies was enslaved. Jefferson's draft even blamed the king for the **slave trade**; Congress **struck that clause out**, because South Carolina, Georgia, and some New England merchants would not accept it.",
         "The rest of the Declaration is a list of **grievances**, formal complaints against **George III**: keeping standing armies in peacetime, taxing without consent, cutting off trade, denying trial by jury, and more. The signers pledged to each other \"our Lives, our Fortunes, and our sacred Honor.\"",
         "They knew the cost. If the war was lost, they could be hanged as traitors. About **56** men signed. Not every colonist agreed: many **Loyalists** still sided with the king, and some people just hoped to be left alone. But a new nation had been declared, and it would have to be made real."
@@ -190,6 +192,9 @@ GAME_CONTENT.sections.push({
       accept: ["john hancock", "hancock"], display: "John Hancock", explain: "Printer John Dunlap then set the text as a broadside." },
     { id: "s9q39", topic: "declaration", type: "fill", q: "Most delegates signed the formal copy of the Declaration on ____ 2, 1776, not on July 4.",
       accept: ["august"], display: "August", explain: "July 4 is the day Congress adopted the text." },
+    { id: "s9fl1", topic: "declaration", type: "mc", q: "According to the Declaration of Independence, where do people's unalienable rights come from?",
+      choices: ["Their Creator", "The king", "Parliament", "The colonial governors"],
+      explain: "The preamble says people \"are endowed by their Creator with certain unalienable Rights.\"" },
     { id: "s9q40", topic: "declaration", type: "mc", q: "Which of these hard truths belongs with the story of July 1776?",
       choices: ["Jefferson enslaved people, and about one in five people in the colonies was enslaved", "Every colonist signed the Declaration", "There were no Loyalists left in 1776", "The Declaration immediately ended slavery"],
       explain: "The promise of equality is the nation's standard, and 1776 did not yet live up to it." }
@@ -235,7 +240,7 @@ GAME_CONTENT.extend("s9", {
       url: "https://www.archives.gov/founding-docs/declaration-transcript"
     },
     text: [
-      "The **preamble** states the American idea: **equality**, **unalienable rights**, and government by **consent**. The rest of the paper lists **grievances** against **George III** and pledges the signers' lives, fortunes, and honor.",
+      "The **preamble** states the American idea: **equality**, **unalienable rights** given by the **Creator**, and government by **consent**. **Unalienable** means these rights cannot be taken away. The rest of the paper lists **grievances** against **George III** and pledges the signers' lives, fortunes, and honor.",
       "Hard truth: the promise did not yet include everyone. **Jefferson enslaved people**, and Congress **struck out** his clause blaming the king for the **slave trade**. The Declaration set a standard the nation would have to grow into."
     ]
   }],
@@ -248,6 +253,9 @@ GAME_CONTENT.extend("s9", {
       explain: "The march of April 18–19 was a raid on military stores, not a plan to burn the town." },
     { id: "s9s3", topic: "src9a", type: "short", q: "What did Gage tell the soldiers not to do to the inhabitants?",
       accept: ["plunder", "plunder the inhabitants", "hurt private property", "plunder or hurt private property", "not plunder", "do not plunder"], display: "plunder the inhabitants, or hurt private property", explain: "Gage wanted a quiet raid. It did not stay quiet." },
+    { id: "s9fl2", topic: "src9b", type: "mc", q: "Why would it matter that the Declaration says rights come from the Creator and not from the king?",
+      choices: ["A king who did not give those rights has no right to take them away", "The king could grant or cancel them whenever he liked", "Only ministers could have rights", "Only landowners could have rights"],
+      explain: "Rights that come from the Creator stand above any government's power." },
     { id: "s9s4", topic: "src9b", type: "mc", q: "According to the preamble, where do governments get their just powers?",
       choices: ["From the consent of the governed", "From the king's birth", "From the largest army", "From Parliament alone"],
       explain: "That sentence is the core of American self-government." },

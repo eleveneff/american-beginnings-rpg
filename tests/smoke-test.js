@@ -41,13 +41,13 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   await p.screenshot({ path: SHOTS + 'm-migrated-map.png' });
   await go(); s = await st();
   assert(s.stars.balance === 120, 'no double retro stars after second load');
-  assert(s.version === 4 && s.srcQ && s.skills, 'v1 save lands on save format v4 (srcQ + skills added, badge dyes owned)');
+  assert(s.version === 5 && s.srcQ && s.skills, 'v1 save lands on save format v5 (srcQ + skills added, badge dyes owned)');
 
   /* 1b. a v2.0 save (format 2: no srcQ / skills) loads in v2.1 with nothing lost */
   await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.version = 2; delete d.srcQ; delete d.skills; d.stars.balance = 77; d.owned.push('moccasins'); localStorage.setItem(k, JSON.stringify(d)); }, KEY);
   await go(); s = await st();
   console.log('v2.0 save:');
-  assert(s.version === 4 && typeof s.srcQ === 'object' && typeof s.skills === 'object', 'v2 save upgraded to format 4 with empty srcQ and skills');
+  assert(s.version === 5 && typeof s.srcQ === 'object' && typeof s.skills === 'object', 'v2 save upgraded to format 5 with empty srcQ and skills');
   assert(s.stars.balance === 77 && s.owned.includes('moccasins') && s.sections.s1.completed && s.badges.length === 2, 'v2 save keeps stars, items, progress and badges');
   assert(errs.length === 0, 'old saves load without page errors ' + JSON.stringify(errs));
 

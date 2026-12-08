@@ -42,7 +42,7 @@ GAME_CONTENT.extend("s6", {
         "**John Winthrop** (1630): \"we shall be as **a city upon a hill**, the eyes of all people are upon us.\"",
         "**William Penn** called Pennsylvania a **\"holy experiment\"**, a colony where people of different faiths could live in peace.",
         "**Poor Richard's Almanack** (1735): **\"Early to bed and early to rise, makes a man healthy, wealthy, and wise.\"**",
-        "**Germantown Protest (1688):** the writers argued that people should be treated as you would want to be treated, and that this applied to Africans as much as anyone. It was a voice against slavery more than 175 years before slavery ended in the United States.",
+        "**Germantown Protest (1688):** the writers argued that people should be treated as you would want to be treated (the Golden Rule, a rule Jesus taught), and that this applied to Africans as much as anyone. It was a voice against slavery more than 175 years before slavery ended in the United States.",
         "Remember that colonial life looked very different for a Puritan merchant, a Lenape family, an indentured servant, and an enslaved African. Good historians listen to all these voices."
       ] }
   ],

@@ -23,7 +23,7 @@ GAME_CONTENT.extend("s5", {
         "**Mayflower Compact, 1620.** Before landing, 41 men agreed to form a \"civil body politic\" and to make **\"just and equal laws\"** for \"the general good of the colony.\" The idea that the people agree to be governed by laws they make together is called **government by consent**.",
         "**Town meetings.** As New England grew, the voting men of each town met to discuss problems, choose officials, and vote, an early form of **direct democracy** (see Land 6).",
         "**Perseverance and ingenuity.** Jamestown survived the Starving Time and found a crop that could support it. At Plymouth, after two years of shared farming and hunger, Governor Bradford gave each family its own plot in **1623**. He wrote: **\"This had very good success, for it made all hands very industrious.\"**",
-        "**Faith.** Many settlers believed God guided their work. Bradford hoped their small colony would inspire others: **\"as one small candle may light a thousand, so the light here kindled hath shone unto many, yea in some sort to our whole nation.\"**",
+        "**Faith.** The Mayflower Compact begins \"In the name of God, Amen.\" Many settlers believed God guided their work. Bradford hoped their small colony would inspire others: **\"as one small candle may light a thousand, so the light here kindled hath shone unto many, yea in some sort to our whole nation.\"**",
         "**The full truth.** These freedoms did not include everyone. Women could not vote, enslaved Africans had no voice, and Native nations lost land as the colonies grew. Americans later worked to extend these ideals to more people."
       ] }
   ],
@@ -55,6 +55,16 @@ GAME_CONTENT.extend("s6", {
     ]
   },
   questions: [
+    { id: "s6fl1", topic: "newengland", type: "short", q: "In which Rhode Island city is the synagogue dedicated in 1763 that is now called Touro Synagogue?",
+      accept: ["newport", "newport rhode island", "newport, rhode island", "newport ri", "newport, ri"], display: "Newport", explain: "It is the oldest surviving synagogue building in North America." },
+    { id: "s6fl2", topic: "newengland", type: "short", q: "Winthrop's phrase \"a city upon a hill\" comes from a sermon by whom?",
+      accept: ["jesus", "jesus christ", "christ", "jesus of nazareth"], display: "Jesus", explain: "It comes from Jesus's Sermon on the Mount (Matthew 5:14)." },
+    { id: "s6fl3", topic: "dailylife", type: "mc", q: "Why did Massachusetts pass its 1647 school law?",
+      choices: ["So children could learn to read the Bible", "To train soldiers", "To teach navigation", "To teach farming"],
+      explain: "The law said Satan's \"chief project\" was to keep people from the knowledge of the Scriptures." },
+    { id: "s6fl4", topic: "ideas", type: "mc", q: "Which college was founded in 1746 during the Great Awakening?",
+      choices: ["Princeton", "Harvard", "Yale", "William & Mary"],
+      explain: "Revival leaders founded colleges to train ministers." },
     { id: "s6q40", topic: "newengland", type: "mc", q: "What was the Massachusetts Body of Liberties (1641)?",
       choices: ["An early written list of the colonists' rights", "A tax on tea", "A treaty with France", "A list of tobacco prices"],
       explain: "Like the Fundamental Orders of Connecticut, it put the rules and rights of the colony in writing." },

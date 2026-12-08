@@ -156,6 +156,7 @@ GAME_CONTENT.extend("s5", {
     },
     text: [
       "A **compact** is an agreement. To **covenant and combine** means to promise and join together. A **civil body politic** is a group of people organized under one government.",
+      "Notice how the Compact opens: **\"In the name of God, Amen.\"** The signers called their agreement a **covenant**, a solemn promise made \"in the Presence of God and one another.\" For the Pilgrims, forming a government was a sacred promise, not just a business deal.",
       "Here is the big idea: the settlers agreed to make laws **for the general good** and to obey them. This is **self-government** by the **consent of the governed**, and it became a building block of American liberty. They still called themselves loyal subjects of King James."
     ]
   }, {
@@ -178,6 +179,7 @@ GAME_CONTENT.extend("s5", {
     ]
   }],
   questions: [
+    { id: "s5fl2", type: "mc", topic: "src5a", q: "How does the Mayflower Compact begin?", choices: ["\"In the name of God, Amen\"", "\"We the People\"", "\"Join, or Die\"", "\"Give me liberty or give me death\""], explain: "The signers also said they had come \"for the Glory of God, and Advancement of the Christian Faith.\"" },
     { id: "s5srcA1", type: "mc", topic: "src5a", q: "The signers agreed to \"combine ourselves together into a civil Body Politick.\" What is a civil body politic?", choices: ["A group of people organized under one government and its laws", "A church choir", "A ship's crew", "A trading company's warehouse"], explain: "They formed a government that would make laws for the colony." },
     { id: "s5srcA2", type: "mc", topic: "src5a", q: "In the Mayflower Compact, what did the signers promise to the \"just and equal Laws\" they would make?", choices: ["All due submission and obedience", "To ignore them if they disagreed", "To send them to Spain for approval", "To pay a tax in tobacco"], explain: "They promised \"all due Submission and Obedience\" to the laws they agreed to make." },
     { id: "s5srcA3", type: "fill", topic: "src5a", q: "The Compact says the laws would be made \"for the general ____ of the Colony.\"", accept: ["Good"], display: "Good", explain: "The laws were meant to serve the common good of the whole colony." },

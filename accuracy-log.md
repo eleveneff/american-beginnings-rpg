@@ -183,3 +183,20 @@ Crowd figures (all levels) are re-proportioned to adult heights of about 7.3 hea
 | "Downstream V": smooth dark water between rocks marks the deepest, safest channel through a rapid. Paddling lore, shown as a gameplay cue. | Paddle Canada / American Canoe Association river-reading basics | ✅ |
 | Eddy patch: paddlers gummed canoe seams with spruce or pine gum to stop leaks. The game turns landing in an eddy into an instant patch. | Canadian Encyclopedia ("Canoe"); Canadian Museum of History | ✅ (simplified) |
 | History check: why portage around the Lachine Rapids (too wild and rocky to paddle safely). | as above | ✅ |
+
+## v3.16.0 faith-lens content pass (2026-12-08)
+
+| Claim | Source | Checked |
+| --- | --- | --- |
+| The Mayflower Compact begins "In the name of God, Amen" and says the signers came "for the Glory of God, and Advancement of the Christian Faith" and covenanted "in the Presence of God and one another". | Avalon Project, Mayflower Compact (avalon.law.yale.edu/17th_century/mayflower.asp) | ✅ |
+| The Declaration names God four times: "Nature's God", "Creator", "Supreme Judge of the world", "divine Providence". Rights are "endowed by their Creator". | National Archives transcript (archives.gov/founding-docs/declaration-transcript) | ✅ |
+| Bradford called Squanto "a special instrument sent of God"; Winslow (1621): "by the goodness of God, we are so far from want". The Pilgrims did not call the 1621 feast "Thanksgiving". | Of Plymouth Plantation; Winslow, Mourt's Relation | ✅ |
+| Winthrop's "city upon a hill" echoes Matthew 5:14 (KJV: "A city that is set on an hill cannot be hid"). | Hanover College text of "A Model of Christian Charity"; KJV | ✅ |
+| Massachusetts 1647 law: "one chief project of that old deluder, Satan, to keep men from the knowledge of the Scriptures"; towns of 50 households to appoint a teacher. Harvard founded 1636; 1650 charter: educating "English and Indian youth … in knowledge and godliness". | Records of Massachusetts Bay (1647); Harvard Charter of 1650 | ✅ |
+| Massachusetts hanged four Quakers 1659–1661 (Robinson, Stephenson, Dyer, Leddra). Rhode Island's 1663 charter: "full libertie in religious concernements". | Avalon Project, RI Charter 1663; Massachusetts Historical Society | ✅ |
+| Maryland's 1649 Act Concerning Religion protected Trinitarian Christians and set death for denying the Trinity; repealed 1654, restored 1657, repealed 1692; Church of England established 1702. | Archives of Maryland vol. 1 p. 244; Maryland State Archives | ✅ |
+| 23 Jewish refugees from Brazil reached New Amsterdam in Sept 1654; the Dutch West India Company allowed them to stay (letter of 26 April 1655). Touro Synagogue, Newport, dedicated 1763; Jewish families in Newport from the late 1650s. | NY State Archives (DWIC letter); Jewish Women's Archive; Rhode Island Historical Society | ✅ |
+| Great Awakening: Princeton (1746) founded by revival Presbyterians; Dartmouth (1769) grew from Wheelock's school for Native youth; Baptist growth. | Library of Congress, Religion and the Founding; EBSCO Research Starters | ✅ |
+| First Continental Congress opened with prayer by Rev. Jacob Duché, 7 Sept 1774 (Psalm 35). Adams to Abigail, 16 Sept 1774: "It seemed as if Heaven had ordained that Psalm to be read on that Morning." | Founders Online; Journals of the Continental Congress | ✅ |
+| Common Sense cites Gideon ("the Lord shall rule over you") and 1 Samuel 8 against monarchy; The Age of Reason (1794–95) attacked organized religion. | Paine, Common Sense (1776); Age of Reason | ✅ |
+| Germantown Protest (1688) appealed to the Golden Rule. Quakers' "Inner Light". Las Casas argued from Christian teaching for Native people's humanity. | Germantown Quaker Petition; standard Quaker histories; Las Casas, Short Account | ✅ |

@@ -13,8 +13,10 @@ GAME_CONTENT.sections.push({
       videoKey: "s6-newengland", videoTitle: "The New England Colonies",
       videoIdea: "Low-poly N64-style New England town: white meetinghouse, village green, fishing boats in a rocky harbor.",
       text: [
-        "**Puritans** wanted to \"purify\" the Church of England. In **1630**, **John Winthrop** led them to found the **Massachusetts Bay Colony** (Boston). He hoped it would be **\"a city upon a hill\"**, a model community for the world.",
+        "**Puritans** wanted to \"purify\" the Church of England. In **1630**, **John Winthrop** led them to found the **Massachusetts Bay Colony** (Boston). He hoped it would be **\"a city upon a hill\"**, a model community for the world. The phrase comes from **Jesus's Sermon on the Mount**: \"A city that is set on an hill cannot be hid\" (Matthew 5:14).",
         "**Roger Williams** was banished from Massachusetts for his ideas. In 1636 he founded **Rhode Island** (Providence), which offered **religious freedom** and **separation of church and state**. **Anne Hutchinson** was also banished for her religious teachings and moved to Rhode Island.",
+        "Massachusetts supported its Puritan church with public taxes and punished some who disagreed. Between **1659 and 1661** it hanged **four Quakers** who kept returning after being banished. Rhode Island's **1663 charter** promised \"full liberty in religious concernments\" to anyone who did not disturb the peace. Americans later built on experiments like Rhode Island's to win **religious liberty** for all.",
+        "Rhode Island's freedom drew others. By the late 1650s Jewish families had settled in **Newport**, and the city's synagogue, now called **Touro Synagogue**, was dedicated in **1763**. It is the oldest surviving synagogue building in North America.",
         "**Thomas Hooker** helped found **Connecticut**. Its **Fundamental Orders (1639)** are considered the **first written constitution** in the American colonies. New Hampshire was the fourth New England colony.",
         "New Englanders governed local matters at **town meetings**, where citizens discussed and voted on issues.",
         "With rocky soil and long winters, New Englanders lived by **small farms, fishing, whaling, shipbuilding, and trade**."
@@ -25,7 +27,7 @@ GAME_CONTENT.sections.push({
       text: [
         "The **Middle Colonies** were **New York, New Jersey, Pennsylvania, and Delaware**.",
         "Fertile soil and a mild climate let farmers grow so much **wheat** and other grains that these were called the **\"breadbasket colonies.\"**",
-        "**William Penn**, a **Quaker**, founded **Pennsylvania** in **1681** as a \"holy experiment\" with religious freedom and fair dealings with the Lenape. Its capital, **Philadelphia**, means \"city of brotherly love.\"",
+        "**William Penn**, a **Quaker**, founded **Pennsylvania** in **1681** as a \"holy experiment\" with religious freedom and fair dealings with the Lenape. Quakers believed God's **\"Inner Light\"** speaks to every person, which is one reason they respected each person's conscience. Its capital, **Philadelphia**, means \"city of brotherly love.\"",
         "The Middle Colonies were the most **diverse**, with Dutch, English, German, Swedish, Scots-Irish, and other settlers."
       ] },
     { topic: "southern", title: "Scroll 3: The Southern Colonies", video: null,
@@ -33,7 +35,7 @@ GAME_CONTENT.sections.push({
       videoIdea: "Low-poly N64-style: a Southern river plantation with rice fields and indigo dye vats, a ship loading barrels at the dock.",
       text: [
         "The **Southern Colonies** were **Maryland, Virginia, North Carolina, South Carolina, and Georgia**.",
-        "**Maryland** (1634) was founded by **Lord Baltimore** (the Calvert family) as a refuge for **Catholics**. Its **Toleration Act of 1649** protected the right of Christians to worship.",
+        "**Maryland** (1634) was founded by **Lord Baltimore** (the Calvert family) as a refuge for **Catholics**. Its **Toleration Act of 1649** protected the right of Christians who believed in the Trinity to worship, an early step toward religious liberty. But it was limited: it set the death penalty for denying the Trinity. It was repealed in 1654, restored in 1657, and ended in 1692. In **1702** the Church of England became Maryland's official church.",
         "**Georgia** (1732), founded by **James Oglethorpe**, was meant as a fresh start for debtors and a **buffer** between the Carolinas and Spanish Florida.",
         "A long growing season and rich soil supported large farms called **plantations**, which grew **cash crops**: **tobacco, rice, and indigo** (a plant used for blue dye). **Eliza Lucas Pinckney**, a teenager running her family's plantation, developed indigo as a major crop in South Carolina.",
         "Plantations relied more and more on the labor of **enslaved Africans**. Many were brought across the Atlantic on the brutal voyage called the **Middle Passage**, part of the **triangular trade** among the Americas, Europe, and Africa."
@@ -55,13 +57,13 @@ GAME_CONTENT.sections.push({
         "Most colonists lived on farms, and families made much of what they needed. Girls and women **spun wool and flax** into thread on spinning wheels, wove cloth, sewed, cooked, preserved food, and made **candles** by dipping wicks again and again into melted **tallow** (animal fat) or beeswax. They also made **soap** from fat and lye.",
         "Girls stitched **samplers**, embroidered cloths showing the alphabet, numbers, and patterns to practice and display their needlework skills. Families and neighbors worked together on **quilts**.",
         "Boys often became **apprentices**, learning a trade such as blacksmithing, printing, or **coopering** (barrel-making) from a master for several years.",
-        "New England valued reading so people could read the Bible. A **1647 Massachusetts law** required towns to set up schools, and children learned from the *New England Primer*. **Harvard College** was founded in **1636**."
+        "New England valued reading so people could read the Bible. A **1647 Massachusetts law**, often called the **\"Old Deluder Satan Act,\"** called it \"one chief project of that old deluder, Satan, to keep men from the knowledge of the Scriptures,\" and required towns of 50 or more families to hire a teacher. Children learned from the *New England Primer* (with rhymes like \"In Adam's Fall / We sinned all\"). **Harvard College**, founded in **1636**, was begun so the churches would have learned ministers; its 1650 charter speaks of educating youth \"in knowledge and godliness.\""
       ] },
     { topic: "ideas", title: "Scroll 6: The Great Awakening and the Enlightenment", video: null,
       videoKey: "s6-ideas", videoTitle: "The Great Awakening and the Enlightenment",
       videoIdea: "Low-poly N64-style: a preacher speaks to a huge outdoor crowd; then Ben Franklin flies a kite toward a stormy sky.",
       text: [
-        "The **Great Awakening** (1730s–1740s) was a **religious revival** that swept the colonies. Preachers **Jonathan Edwards** and **George Whitefield** drew huge crowds. People felt more free to choose their own churches, which encouraged ideas of equality and independence.",
+        "The **Great Awakening** (1730s–1740s) was a **religious revival** that swept the colonies. Preachers **Jonathan Edwards** and **George Whitefield** drew huge crowds. People felt more free to choose their own churches, which encouraged ideas of equality and independence. The revival gave colonists in every region a shared experience. It led to new colleges to train ministers, such as **Princeton (1746)**, to missionary work among Native Americans (**Dartmouth**, 1769, began as a school for Native youth), and to rapid growth of Baptist churches.",
         "The **Enlightenment** was a movement that used **reason and science** to understand the world. English thinker **John Locke** wrote that people have **natural rights** to life, liberty, and property.",
         "**Benjamin Franklin** of Philadelphia was the colonies' most famous Enlightenment figure. He published **Poor Richard's Almanack**, invented the lightning rod and bifocals, and in 1752 performed his famous **kite experiment** showing that lightning is electricity."
       ] }

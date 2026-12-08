@@ -69,6 +69,7 @@ GAME_CONTENT.sections.push({
         "In **September 1774**, **56 delegates** from **12 colonies** met at **Carpenters' Hall** in **Philadelphia**. Only **Georgia** did not send anyone. They called the meeting the **Continental Congress**.",
         "Massachusetts sent **Samuel Adams** and his cousin **John Adams**. Virginia sent **George Washington**, **Patrick Henry**, and **Richard Henry Lee**. New York sent **John Jay**.",
         "Patrick Henry declared: \"The distinctions between Virginians, Pennsylvanians, New Yorkers, and New Englanders, are no more. I am not a Virginian, but an American.\"",
+        "On **September 7, 1774**, the Congress opened with prayer. The Reverend **Jacob Duché**, an Episcopal minister of Philadelphia, read **Psalm 35** and prayed for the colonies. **John Adams** wrote to his wife Abigail that it \"seemed as if Heaven had ordained that Psalm to be read on that Morning,\" the day after a rumor that British guns were bombarding Boston.",
         "The delegates asked Parliament to repeal **13 acts** they said broke their rights. They voted to **boycott** all British trade. They also supported the **Suffolk Resolves**, from towns around Boston, which called the Coercive Acts illegal and told citizens to **arm** themselves. Colonies began training **militias**.",
         "Hard truth: patriots said Britain wanted to make them \"slaves,\" while about **one in five** people in the colonies was **enslaved**. **Phillis Wheatley**, a Boston poet who had been enslaved until 1773, wrote in 1774 that God put \"Love of Freedom\" in \"every human Breast.\" The fight for liberty would one day have to include everyone."
       ] }
@@ -214,6 +215,9 @@ GAME_CONTENT.sections.push({
     { id: "s8q47", topic: "congress", type: "mc", q: "What did the Suffolk Resolves call on citizens to do?",
       choices: ["Arm themselves against the British", "Pay their taxes", "Move west of the mountains", "Sell their farms"],
       explain: "They called the Coercive Acts illegal." },
+    { id: "s8fl1", topic: "congress", type: "mc", q: "Who opened the First Continental Congress with prayer in September 1774?",
+      choices: ["The Reverend Jacob Duché", "George Whitefield", "Jonathan Edwards", "Samuel Adams"],
+      explain: "Duché read Psalm 35 and prayed for the colonies, and Congress formally thanked him." },
     { id: "s8q48", topic: "congress", type: "mc", q: "Why was it a contradiction for patriots to say Britain was making them \"slaves\"?",
       choices: ["About one in five people in the colonies was actually enslaved", "No one in the colonies paid taxes", "Britain had already ended all slavery", "The patriots lived in Britain"],
       explain: "Phillis Wheatley, freed from slavery in 1773, pointed out that freedom belongs to everyone." }

@@ -35,7 +35,7 @@ GAME_CONTENT.extend("s5", {
       text: [
         "John Smith recorded Powhatan asking the English: **\"Why will you take by force what you may have quietly by love?\"** Remember that we only have Smith's version of Powhatan's words.",
         "The **Mayflower Compact** (1620) says the signers **\"covenant and combine ourselves together into a civil body politic\"** to make **\"just and equal laws\"** for the general good, promising **\"all due submission and obedience.\"** They still called themselves loyal subjects of King James. Only the men signed; women and children were not asked.",
-        "**William Bradford** called Squanto **\"a special instrument sent of God for their good beyond their expectation.\"**",
+        "**William Bradford** called Squanto **\"a special instrument sent of God for their good beyond their expectation.\"** Bradford saw God's **providence**, God's care and guiding hand, in Squanto's help.",
         "**Edward Winslow** wrote one of only two eyewitness accounts of the 1621 harvest feast. Massasoit came \"with some ninety men, whom for three days we entertained and feasted,\" and the Wampanoag \"killed five deer\" to share."
       ] }
   ],
@@ -58,6 +58,11 @@ GAME_CONTENT.extend("s5", {
     { id: "s5q25", topic: "pilgrims", type: "mc", q: "What did the Separatist Pilgrims call the other Mayflower passengers who were not part of their church?",
       choices: ["Strangers", "Burgesses", "Patroons", "Conquistadors"],
       explain: "They called themselves Saints." },
+    { id: "s5fl1", topic: "pilgrims", type: "fill", q: "The Mayflower Compact begins: \"In the name of ____, Amen.\"",
+      accept: ["god"], display: "God", explain: "The signers said they had come \"for the Glory of God, and Advancement of the Christian Faith.\"" },
+    { id: "s5fl3", topic: "voices5", type: "vocab", term: "providence",
+      choices: ["God's care and guidance over events", "A tax paid to the king", "A kind of ship's cargo", "A law made by Parliament"],
+      explain: "Bradford saw God's providence in Squanto's help. The Declaration of Independence also ends with \"a firm reliance on the protection of divine Providence.\"" },
     { id: "s5q26", topic: "pilgrims", type: "mc", q: "What was Myles Standish's job in Plymouth Colony?",
       choices: ["He led the colony's military defense", "He was the ship's cook", "He was the Wampanoag leader", "He printed newspapers"],
       explain: "Standish was a professional soldier hired by the Pilgrims." },

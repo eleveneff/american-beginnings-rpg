@@ -26,7 +26,7 @@ GAME_CONTENT.extend("s4", {
     ],
     dutch: [
       "The **Dutch West India Company** was created in **1621**. In 1624 it built **Fort Orange** (today's **Albany**) to trade for furs with the **Mohawk**, and soon after founded New Amsterdam. Lenape and Dutch probably understood the 1626 Manhattan deal differently: the Lenape may have thought they were agreeing to **share** the land, not give it up forever.",
-      "New Amsterdam's settlers built a defensive **wall** in 1653; the street beside it became **Wall Street**. Enslaved Africans were brought there from **1626**, and some later won a limited \"half-freedom.\" In **1657**, residents of Flushing signed the **Flushing Remonstrance**, protesting Governor Stuyvesant's persecution of Quakers, an early plea for religious freedom.",
+      "New Amsterdam's settlers built a defensive **wall** in 1653; the street beside it became **Wall Street**. Enslaved Africans were brought there from **1626**, and some later won a limited \"half-freedom.\" In **1657**, residents of Flushing signed the **Flushing Remonstrance**, protesting Governor Stuyvesant's persecution of Quakers, an early plea for religious freedom. In **September 1654**, **23 Jewish refugees** from Brazil arrived in New Amsterdam. Stuyvesant wanted them to leave, but in **1655** the Dutch West India Company told him they could stay and trade. It was the beginning of the first lasting Jewish community in what became the United States.",
       "Sweden also had a colony: **New Sweden** on the Delaware River (1638), which the Dutch captured in **1655**."
     ]
   },

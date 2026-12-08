@@ -59,7 +59,7 @@ GAME_CONTENT.sections.push({
       text: [
         "The **Pilgrims** were **Separatists**: they wanted to separate from the Church of England and worship in their own way. They first moved to the Netherlands, then decided to start a colony in America.",
         "In **1620**, about 100 passengers sailed on the **Mayflower**. Storms and rough seas brought them north to **Cape Cod**, outside the land of their Virginia charter.",
-        "Before going ashore, 41 men signed the **Mayflower Compact**. They agreed to make \"just and equal laws\" and obey them for the general good. It was an early example of **self-government** and **majority rule**.",
+        "Before going ashore, 41 men signed the **Mayflower Compact**. It begins **\"In the name of God, Amen.\"** The signers said they had come \"for the Glory of God, and Advancement of the Christian Faith,\" and they promised \"in the Presence of God and one another\" to make \"just and equal laws\" and obey them for the general good. It was an early example of **self-government** and **majority rule**.",
         "They founded **Plymouth Colony**. About half of them died during the first harsh winter."
       ] },
     { topic: "plymouth", title: "Scroll 6: Squanto, Massasoit, and the Harvest Feast", video: null,
@@ -70,7 +70,7 @@ GAME_CONTENT.sections.push({
         "In spring 1621, an Abenaki man named **Samoset** walked into Plymouth and greeted the settlers in English. He introduced them to **Squanto (Tisquantum)**, a Patuxet man who had learned English after being kidnapped and taken to Europe years earlier.",
         "Squanto taught the Pilgrims to **plant corn using fish as fertilizer**, where to fish, and how to find food in the forest.",
         "**Massasoit**, the leader of the **Wampanoag**, made a **peace treaty** with the Pilgrims in 1621 that lasted for many years.",
-        "In the fall of 1621, the Pilgrims and about 90 Wampanoag shared a **harvest feast**, remembered today as the first Thanksgiving.",
+        "In the fall of 1621, the Pilgrims and about 90 Wampanoag shared a **harvest feast**, remembered today as the first Thanksgiving. The Pilgrims believed their harvest was a gift from God and gave thanks. Edward Winslow wrote that \"by the goodness of God, we are so far from want.\" (The Pilgrims themselves did not call this feast \"Thanksgiving\"; to them a day of thanksgiving was a separate day of prayer.)",
         "**William Bradford** was Plymouth's longtime governor. He wrote the history *Of Plymouth Plantation*."
       ] }
   ],

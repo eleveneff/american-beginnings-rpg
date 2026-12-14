@@ -142,7 +142,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
       rc.far = 20; rc.set(new THREE.Vector3(-5, hy + 9.5, 150), new THREE.Vector3(-1, 0, 0)); const tl = rc.intersectObjects(objs, false).find(notHero); rc.set(new THREE.Vector3(-5, hy + 9.5, 150), new THREE.Vector3(1, 0, 0)); const tr = rc.intersectObjects(objs, false).find(notHero);
       const f = by('hide-flags'), a0 = Array.from(f.geometry.attributes.position.array);
       return { hits, tall: !!(tl && tr), floor: !!by('corridor-floor'), melt: !!by('meltwater'), flags: !!f, a0 }; });
-    assert(g.hits.every((x, i) => x !== null && (i < 3 ? Math.abs(x + 12) < 0.6 : Math.abs(x - 2) < 0.6)), 'the ice faces she sees sit on the wall colliders (hits at 1 m: ' + g.hits.join(', ') + ')');
+    assert(g.hits.every((x, i) => x !== null && (i < 3 ? x <= -12 + 0.3 && x >= -12 - 2.0 : x >= 2 - 0.3 && x <= 2 + 2.0)), 'the ice faces she sees stay on or outside the wall colliders, within the v3.7 sloped shoulder (hits at 1 m: ' + g.hits.join(', ') + ')');
     assert(g.tall, 'the ice walls stand taller than 9 m on both sides of the corridor');
     assert(g.floor && g.melt, 'the corridor has its gravel/tundra floor and a meltwater runnel');
     await tp(-5, 132); await sleep(900);

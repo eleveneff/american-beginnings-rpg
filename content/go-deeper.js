@@ -80,7 +80,7 @@
         p(
           "The Fundamental Orders of Connecticut",
           "January 14, 1639 (Old Style; January 24, 1639 New Style)",
-          "Fundamental Orders of Connecticut (1639), and Thomas Hooker's sermon notes (May 31, 1638, recorded by Henry Wolcott Jr.)",
+          "Quote: Thomas Hooker's sermon at Hartford, May 31, 1638, from the notes of Henry Wolcott Jr. (Collections of the Connecticut Historical Society, 1860). Also: Fundamental Orders of Connecticut (1639)",
           "the foundation of authority is laid, firstly, in the free consent of the people.",
           "Towns along the Connecticut River (Hartford, Windsor, and Wethersfield) adopted a written frame of government in January 1639 without citing a king, establishing elected magistrates and a General Court.",
           "Often called the world's first written constitution, though earlier charters and church covenants existed; its lasting significance is placing authority explicitly in the consent of the governed."
@@ -93,7 +93,7 @@
           "Two Lanterns & the Midnight Ride",
           "April 18–19, 1775 (Revere's account written 1798; deposition 1775)",
           "Paul Revere, Letter to Jeremy Belknap (1798), Massachusetts Historical Society",
-          "I agreed with a Col. Conant, & some other Gentlemen, that if the British went out by Water, we would shew two Lanthorns in the North Church Steeple; and if by Land, one, as a Signal",
+          "I agreed with a Col. Conant, and some other Gentlemen, that if the British went out by Water, we would shew two Lanthorns in the North Church Steeple; and if by Land, one, as a Signal",
           "Revere arranged the two lanterns himself to warn Charlestown that British troops were crossing the Charles River by boat; he was captured by a British patrol between Lexington and Concord, while William Dawes escaped and Dr. Samuel Prescott reached Concord.",
           "Henry Wadsworth Longfellow's 1861 poem \"Paul Revere's Ride\" popularized \"One if by land, and two if by sea\" and pictured Revere waiting for a signal and riding alone all the way to Concord."
         )

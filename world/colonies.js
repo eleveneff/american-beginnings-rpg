@@ -193,10 +193,8 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   // ===== 1 · Roanoke Island, 1587: the empty fort John White found in 1590, with CROATOAN carved on a post
   { const { x: cx, z: cz } = STATIONS.roanoke;
-    const rPosts = [];
     for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; if (a < 0.7 || a > 5.6) continue; const x = cx - 6 + Math.cos(a) * 4.5, z = cz + 2 + Math.sin(a) * 3.6; if (i % 4 === 2) continue;   // a broken ring of posts, open toward the trail
-      rPosts.push([x, z, 0.65 + rnd() * 0.75]); circ(x, z, 0.35); }
-    { const pg = M([P(CYL(0.2, 0.22, 2.0, 5), '#6e5236', 0, 1.0, 0, 0, 0, 0, 1, 1, 1, 0.1, rnd)]), pm = new THREE.InstancedMesh(pg, lam, rPosts.length), o = new THREE.Object3D(); rPosts.forEach(([x, z, sy], idx) => { o.position.set(x, gy(x, z), z); o.rotation.set((rnd() - 0.5) * 0.2, rnd() * 6.28, (rnd() - 0.5) * 0.2); o.scale.set(1, sy, 1); o.updateMatrix(); pm.setMatrixAt(idx, o.matrix); }); pm.castShadow = true; pm.receiveShadow = true; pm.userData.noMerge = true; pm.name = 'roanoke-posts'; scene.add(pm); }
+      const hh = 1.2 + rnd() * 1.6; add(M([P(CYL(0.2, 0.22, hh, 5), '#6e5236', 0, hh / 2, 0, (rnd() - 0.5) * 0.25, 0, (rnd() - 0.5) * 0.25, 1, 1, 1, 0.12, rnd)]), x, z); circ(x, z, 0.35); }
     const px = cx + 1, pz = cz + 3.5; add(M([P(BOX(0.5, 3.6, 0.5), '#8a6a46', 0, 1.8, 0, 0, 0, 0, 1, 1, 1, 0.08, rnd)]), px, pz); circ(px, pz, 0.45);
     const cp = carvedPost('CROATOAN'); cp.position.set(px, gy(px, pz) + 1.85, pz - 0.27); cp.rotation.y = Math.PI; cp.name = 'croatoan'; scene.add(cp);
     add(M([P(CYL(0.35, 0.45, 5, 7), '#5e4a34', 0, 2.5, 0), P(new THREE.IcosahedronGeometry(2.0, 1), '#4a6e36', 0, 5.4, 0, 0, 0, 0, 1.2, 0.8, 1.2, 0.2, rnd)]), cx - 9, cz + 9); circ(cx - 9, cz + 9, 0.6); occC(cx - 9, cz + 9, 2.2, gy(cx - 9, cz + 9) + 7, gy(cx - 9, cz + 9) + 3);

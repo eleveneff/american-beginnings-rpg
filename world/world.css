@@ -214,3 +214,5 @@ body.touch #w-sprint{right:max(114px, calc(1.2rem + 92px));bottom:max(24px, 1.8r
 #w-sprint[hidden],#w-sprint-ind[hidden]{display:none}
 .w-sprint-ind,#w-sprint-ind{display:inline-flex;align-items:center;padding:.12rem .48rem;margin-left:.35rem;border-radius:999px;background:var(--gold,#ffd84a);color:#000;font-size:.78em;font-weight:800;white-space:nowrap}
 @media (max-width:600px){body.touch #w-sprint{right:max(96px, calc(env(safe-area-inset-right, 0px) + 88px));bottom:max(24px, env(safe-area-inset-bottom, 0px));min-height:52px;min-width:84px;font-size:.86rem;padding:.4rem .65rem}}
+/* v4.3.0 review: on 9.7" iPad portrait the ring prompt reached the Sprint button; lift Sprint above it */
+@media (orientation: portrait) and (min-width: 700px) and (max-width: 800px) { body.touch #w-sprint{ bottom:max(104px, calc(env(safe-area-inset-bottom, 0px) + 104px)); } }

@@ -295,7 +295,7 @@
   }
   var toastT; function toast(msg) { var t = document.getElementById("toast"); t.innerHTML = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 3200); }
   var vidTimers = [];
-  function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); window.__abrpgCharSelect = false; }
   function vrec(key) { return S.videos[key] || (S.videos[key] = { views: 0, captions: 0, ended: 0, checked: 0, best: 0, right: 0, wrong: 0, stars: 0, firstAt: now(), lastAt: null }); }
   function wireVideos(root) {
     $all(".vslot", root).forEach(function (slot) {
@@ -476,6 +476,8 @@
       }
       h += '<br><button class="btn" id="b-go">Begin the adventure ▶</button></div>';
       show(h);
+      window.__abrpgCharSelect = !sndAsked;   // v4.3.0: hold back the separate Sound? prompt while the inline choice is shown
+      if (!sndAsked) { var askEl0 = document.getElementById("snd-ask"); if (askEl0) askEl0.remove(); }
       $all("#pg button").forEach(function (b) { b.onclick = function () { gender = b.getAttribute("data-g"); var nl = gender === "girl" ? C.girlNames : C.boyNames; name = nl && nl.length ? nl[0] : null; document.getElementById("hero").innerHTML = heroSVG({ gender: gender }); draw(); }; });
       $all("#pn button").forEach(function (b) { b.onclick = function () { name = b.getAttribute("data-n"); draw(); }; });
       if (!sndAsked) {

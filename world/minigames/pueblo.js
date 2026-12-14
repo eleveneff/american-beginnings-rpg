@@ -2,7 +2,7 @@
 // down on the course below. Land it mostly on top and it sticks; too far off and it tumbles (a gentle miss).
 // History: Ancestral Puebloans at Chaco Canyon (about 850–1150) built great houses like Pueblo Bonito: hundreds of rooms,
 // four to five stories, shaped sandstone set in mud mortar, roof beams carried by hand from distant mountain forests.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Build a Pueblo Wall', icon: '🧱', era: 'Ancestral Puebloans · Chaco Canyon, about 850–1150', act: 'Set the stone',
@@ -14,6 +14,9 @@ export default {
   build(ctx) {
     const { kit, root, easy } = ctx, N = 7, LIVES = easy ? 5 : 3, W = 2.6, H = 0.42, D = 0.7, TOL = W * (easy ? 0.42 : 0.35), WZ = 5;
     ctx.isolate();
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 11 && z > -8 && z < 24); kit.clutter(root, { geo: tuftGeo('#8a9a64', '#b8b484', 0.5), n: 70, box: [-32, 32, -22, 38], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#b89868', 4), n: 14, box: [-32, 32, -22, 38], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     const g = [];
     // canyon floor, the tall tan cliff behind, sage and rocks
     g.push(P(BOX(70, 0.4, 60), '#d6b07a', 0, -0.2, 10, 0, 0, 0, 1, 1, 1, 0.04));

@@ -5,8 +5,8 @@ import * as THREE from 'three';
 
 // Shared mini-game kit version. Bump when lib.js, feel.js, sfx.js, runner.js or the rails in index.js change in a way
 // another game (Princess Explorer, Captain Adventure) that copies this kit should know about. See CHANGELOG.md.
-export const KIT_VERSION = 1;
-import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+export const KIT_VERSION = 1.1;   // v1.1 (ABRPG v4.0): chasePose + camera roll (feel.js, ctx.roll), kit.clutter, ride.js (toboggan, spray, speed lines)
+import { mergeGeometries, mergeVertices } from 'three/addons/BufferGeometryUtils.js';
 
 export { THREE };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -59,6 +59,16 @@ export function makeKit(ctx) {
       for (const m of mats) m.dispose(); for (const t of texs) t.dispose(); mats.clear(); texs.clear();
     }
   };
+  // v1.1: instanced ground clutter (grass tufts, flowers, pebbles). One draw call per call; every instance gets +-jitter brightness via setColorAt; unused
+  // slots are parked at y=-100 (never scaled to 0). `ok(x, z)` keeps clutter off paths and the playfield; `y` may be a number or (x, z) => height.
+  kit.clutter = (parent, { geo, n = 60, box = [-10, 10, -10, 10], rnd = ctx.rnd || Math.random, ok = null, y = 0, scale = [0.8, 1.3], jitter = 0.06, cast = false } = {}) => {
+    const m = new THREE.InstancedMesh(geo, LAM, n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0;
+    for (let t = 0; t < n * 5 && k < n; t++) { const x = lerp(box[0], box[1], rnd()), z = lerp(box[2], box[3], rnd()); if (ok && !ok(x, z)) continue;
+      o.position.set(x, typeof y === 'function' ? y(x, z) : y, z); o.rotation.set((rnd() - 0.5) * 0.25, rnd() * 6.283, (rnd() - 0.5) * 0.25); o.scale.setScalar(lerp(scale[0], scale[1], rnd())); o.updateMatrix();
+      m.setMatrixAt(k, o.matrix); c.setScalar(1 + (rnd() - 0.5) * 2 * jitter); m.setColorAt(k, c); k++; }
+    for (; k < n; k++) { o.position.set(0, -100, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.setScalar(1)); }
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.castShadow = cast; m.receiveShadow = false; m.frustumCulled = false; m.userData.noMerge = true; parent.add(m); return m;
+  };
   // particle pool
   const dot = kit.canvasTex(32, 32, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); });
   const pool = [];
@@ -72,6 +82,20 @@ export function makeKit(ctx) {
   };
   kit.tickPuffs = dt => { for (const p of pool) { if (!p.alive) continue; p.t += dt; if (p.t >= p.life) { p.alive = false; p.s.visible = false; continue; } p.v.y -= p.grav * dt; p.s.position.addScaledVector(p.v, dt); const k = p.t / p.life; p.s.material.opacity = 1 - k; const sc = p.size * (0.6 + k); p.s.scale.set(sc, sc, 1); } };
   return kit;
+}
+
+// v1.1: a small tuft of grass / reeds / snow-grass: five crossed blades in two tones, ~40 triangles (use with kit.clutter)
+export function tuftGeo(base = '#4a6a34', tip = '#7aa04a', h = 0.42) {
+  const l = [];
+  for (let i = 0; i < 5; i++) { const a = i * 1.26, r = 0.05 + (i % 2) * 0.04, k = 0.75 + (i % 3) * 0.17;
+    l.push(P(CONE(0.045, h * k, 3), i % 2 ? base : tip, Math.cos(a) * r, h * k / 2, Math.sin(a) * r, Math.sin(a) * 0.18, a, -Math.cos(a) * 0.18, 1, 1, 0.6, 0.1)); }
+  return M(l);
+}
+// v1.1: a rounded boulder: an icosphere pushed around by a cheap hash so it is lumpy, flat-bottomed and smooth-shaded (no faceting)
+export function rockGeo(r = 0.6, color = '#7d7a74', seed = 1) {
+  let g = new THREE.IcosahedronGeometry(r, 2); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + 0.16 * Math.sin(x * 5.1 + seed) * Math.cos(z * 4.3 + y * 2) + 0.07 * Math.sin((x + y + z) * 9); p.setXYZ(i, x * n, Math.max(y * n * 0.7, -r * 0.25), z * n); }
+  g.computeVertexNormals(); return vc(g, color, 0.05);
 }
 
 // a little stylised person (no face detail) for helpers in the scene: villagers in the brigade, paddlers, settlers

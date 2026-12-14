@@ -27,7 +27,9 @@ const ERA = {
 export const SUN_DIR = new THREE.Vector3(...SUN_OFFSET).normalize();   // the one sun vector: gfx.js puts the shadow sun at this offset from Abigail (elevation about 42°)
 
 // one tileable cloud texture: periodic value noise, 4 octaves, soft threshold (white = cloud, alpha in the red channel)
+let _cloudTex = null;   // v4.0: built once and shared by all nine eras (it used to rebuild 4-octave noise on every level load)
 function cloudTex() {
+  if (_cloudTex) return _cloudTex;
   const W = 256, H = 128, N = new Float32Array(W * H); let s = 20261128; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const oct = (cells, amp) => { const gx = cells * 2, gy = cells, g = new Float32Array(gx * gy); for (let i = 0; i < g.length; i++) g[i] = r();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const fx = x / W * gx, fy = y / H * gy, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
@@ -36,7 +38,7 @@ function cloudTex() {
   oct(3, 0.5); oct(6, 0.28); oct(12, 0.15); oct(24, 0.07);
   const data = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(1, (N[i] - 0.5) / 0.28)), k = Math.round(v * v * (3 - 2 * v) * 255); data[i * 4] = k; data[i * 4 + 1] = k; data[i * 4 + 2] = k; data[i * 4 + 3] = 255; }
-  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; _cloudTex = t; return t;
 }
 const VERT = 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const FRAG = `varying vec3 vDir;

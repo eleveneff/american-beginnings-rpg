@@ -3,7 +3,7 @@
 // Celilo Falls for thousands of years; salmon was dried and smoked for winter; the First Salmon Ceremony.
 // v3.13: a winter quota. Big salmon fill the drying rack; small ones stand for the fish the people let swim on upriver,
 // so scooping one is a slip. Master: 50 s, a smaller net, and more small fish late in the run.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Salmon Dip-Net', icon: '🐟', era: 'Pacific Northwest · long before 1492', act: 'Scoop the salmon',
@@ -26,6 +26,12 @@ export default {
     for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, x = sd * (9.5 + ctx.rnd() * 18), z = -6 + ctx.rnd() * 34, h = 3 + ctx.rnd() * 3; if (z < 0 && Math.abs(x) < 12) continue;
       gr.push(P(CYL(0.15, 0.22, 1.2, 5), '#4a3220', x, GL + 0.6 + (z > 10.5 ? 0.3 : 0), z), P(CONE(0.9 + h * 0.12, h, 7), i % 3 ? '#1f4a2e' : '#2a5a36', x, GL + 1.2 + h / 2 + (z > 10.5 ? 0.3 : 0), z)); }
     root.add(kit.mesh(gr, { recv: true }));
+    // v4.0 graphics: grass tufts and rounded river stones on the gorge rims (instanced, own RNG stream)
+    const rim = (x, z) => !(Math.abs(x) < 8.2 && z > -1 && z < 11) && !(Math.abs(x + RX) < 1.6 && Math.abs(z - RZ) < 1.6);
+    kit.clutter(root, { geo: tuftGeo('#4a7a34', '#86aa4e', 0.5), n: 120, box: [-34, 34, -26, 40], ok: rim, y: GL, scale: [0.8, 1.6], rnd: rng(61) });
+    kit.clutter(root, { geo: tuftGeo('#4a7a34', '#a8c45a', 0.6), n: 90, box: [-14, 14, -12, -0.8], ok: rim, y: GL, scale: [1.1, 2.0], rnd: rng(63) });
+    kit.clutter(root, { geo: tuftGeo('#5a8a3a', '#f0d24a', 0.5), n: 36, box: [-12, 12, -10, -0.8], ok: rim, y: GL, scale: [1.0, 1.6], rnd: rng(64) });
+    kit.clutter(root, { geo: rockGeo(0.5, '#7d7a74', 8), n: 18, box: [-26, 26, -6, 8], ok: (x, z) => Math.abs(x) > 8.5, y: GL, scale: [0.6, 1.6], cast: true, rnd: rng(62) });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(15.4, 10.6), kit.mat({ color: '#3a7aa0' })); water.rotation.x = -Math.PI / 2; water.position.set(0, bed, 5); root.add(water);
     const fallsTex = kit.canvasTex(128, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d8f0fa'); gr.addColorStop(0.4, '#9fd0e8'); gr.addColorStop(1, '#eef8ff'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 70; i++) { x.lineWidth = 1.5 + Math.random() * 3; const a = Math.random() * w; x.beginPath(); x.moveTo(a, 0); x.quadraticCurveTo(a + (Math.random()-0.5)*14, h*0.5, a + (Math.random()-0.5)*8, h); x.stroke(); } });
     fallsTex.wrapT = THREE.RepeatWrapping; fallsTex.repeat.set(4, 1);

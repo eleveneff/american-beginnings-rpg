@@ -102,7 +102,7 @@ export function step(dt, raw) {
   if (S.kit && gdt > 0) S.kit.tickPuffs(gdt);
   if (L.hero && S.heroOn) L.hero.animate(dt, S.heroSpeed || 0);
   // camera: ease toward the game's target (damp ~0.12 s), then a short shake that never moves the HUD
-  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); if (L.camPos) L.camPos.copy(L.cam.position); }
+  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); S.roll = (S.roll || 0) + ((S.rollT || 0) - (S.roll || 0)) * Math.min(1, dt * 5); if (Math.abs(S.roll) > 1e-4) L.cam.rotateZ(S.roll); if (L.camPos) L.camPos.copy(L.cam.position); }
   if (S.fov != null && L.cam) { const cur = L.cam.fov, tgt = S.fov; if (Math.abs(cur - tgt) > 0.05) { L.cam.fov = cur + (tgt - cur) * Math.min(1, dt * 4); L.cam.updateProjectionMatrix(); } }
   if (inp) inp.act = false; return true;
 }
@@ -128,12 +128,12 @@ function signs(L) {
     box(0.14, 2.2, 0.14, '#6b4a2a', 0, 1.1, 0); box(1.7, 0.85, 0.08, '#8a6238', 0, 1.85, 0); box(1.84, 0.1, 0.12, '#5a3a1e', 0, 2.31, 0);
     const geo = mergeList(kit.list); const m = new THREE.Mesh(geo, mat); m.castShadow = true; root.add(m);
     const c = document.createElement('canvas'); c.width = 320; c.height = 160; const x = c.getContext('2d');
-    x.fillStyle = '#d9b27a'; x.fillRect(0, 0, 320, 160); x.strokeStyle = '#5a3a1e'; x.lineWidth = 8; x.strokeRect(4, 4, 312, 152);
+    x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, 320, 160); x.strokeStyle = '#5a3a1e'; x.lineWidth = 8; x.strokeRect(4, 4, 312, 152);
     x.fillStyle = '#2a7a5a'; x.font = 'bold 30px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.fillText('🎮 MINI-GAME', 160, 46);
     x.fillStyle = '#2a1d0e'; let fs = 34; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; while (x.measureText(g.title).width > 296 && fs > 18) { fs -= 2; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; } x.fillText(g.title, 160, 98);
     x.font = '34px serif'; x.fillText(g.icon, 160, 142);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t })); face.position.set(0, 1.85, 0.045); root.add(face);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.4 })); face.position.set(0, 1.85, 0.045); root.add(face);   // v4.0: lit from within a little so a board facing away from the sun still reads
     const back = face.clone(); back.position.z = -0.045; back.rotation.y = Math.PI; root.add(back);
     if (L.toon && L.toon.decorate) try { L.toon.decorate(root, { rim: false, width: 0.02 }); } catch (e) { }
     L.lvl.scene.add(root);
@@ -290,6 +290,7 @@ function build() {
     heroVisible(on) { if (L.hero) L.hero.root.visible = on; S.heroOn = on; },
     cam(px, py, pz, lx, ly, lz, snap) { const p = root.localToWorld(new THREE.Vector3(px, py, pz)), l = root.localToWorld(new THREE.Vector3(lx, ly, lz)); S.camT = { p, l }; if (snap) S.camSnap = true; },
     setFov(f) { S.fov = f; },
+    roll(r) { S.rollT = r || 0; },   // kit v1.1: camera roll target in radians; eased in the camera step and cleared on exit
     wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
     feel: S.feel,
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes

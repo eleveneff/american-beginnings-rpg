@@ -1,7 +1,7 @@
 // Mini-game s1 · Atlatl Dart Throw. Two taps per dart: stop the swinging aim line on the target, then stop the power
 // needle in the green. Three practice targets (8, 11, 14 m). History: Ice Age hunters in the Americas threw darts with an
 // atlatl (spear-thrower); the bow and arrow came into common use in most of North America thousands of years later.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Atlatl Dart Throw', icon: '🎯', era: 'Beringia & the first Americans · Ice Age', act: 'Throw the dart',
@@ -15,6 +15,9 @@ export default {
     const DARTS = easy ? 10 : 7, SWEEP = easy ? 3.4 : 2.5, PWR = easy ? 2.3 : 1.7, RAD = easy ? 1.25 : 0.9, TOL = easy ? 1.7 : 1.15;
     const HX = 0, HZ = -1.5, tgts = [];
     ctx.isolate();
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 12 && z > -6 && z < 34); kit.clutter(root, { geo: tuftGeo('#b09c5a', '#d8c888', 0.5), n: 120, box: [-42, 42, -30, 52], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#9a948a', 4), n: 16, box: [-42, 42, -30, 52], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     // own tundra floor + snow mountains so level props (and any leftover signs) cannot leak into the range
     const land = [];
     land.push(P(BOX(90, 0.5, 90), '#c8c29a', 0, -0.25, 10, 0, 0, 0, 1, 1, 1, 0.04));

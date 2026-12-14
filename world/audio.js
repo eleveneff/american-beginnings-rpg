@@ -98,8 +98,10 @@ const SFX = {
   water: () => noise(0.1, 0.2, 700, 'bandpass'),
 };
 
+const lastPlay = {};   // v4.0 (Gemini #32): the same cue within 50 ms is dropped, so a button mash cannot stack a dozen oscillators
 export function play(name) {
   if (silenced() || !name) return;
+  const tn = (typeof performance !== 'undefined' ? performance.now() : Date.now()); if (tn - (lastPlay[name] || -1e9) < 50) return; lastPlay[name] = tn;
   try { SFX[name] && SFX[name](); } catch (e) { }
 }
 

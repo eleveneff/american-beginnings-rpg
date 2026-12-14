@@ -4,7 +4,7 @@
 // History: June 17, 1775. The battle called Bunker Hill was fought on Breed's Hill. Tradition
 // gives "don't fire until you see the whites of their eyes" to Prescott or Putnam. The British
 // took the hill on the third attack, at a cost of about 1,000 killed or wounded.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Hold the Hill', icon: '⛰️', era: "Breed's Hill · June 17, 1775", act: 'Fire when the needle is green',
@@ -17,6 +17,9 @@ export default {
     const { kit, root, easy } = ctx;
     ctx.heroVisible(false);
     ctx.isolate([], ['sky']);
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 8 && z > -4 && z < 14); kit.clutter(root, { geo: tuftGeo('#4f7a36', '#86a850', 0.5), n: 90, box: [-24, 24, -24, 24], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#8a8478', 4), n: 10, box: [-24, 24, -24, 24], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), kit.mat({ color: '#6a8a46' })); ground.rotation.x = -Math.PI / 2; root.add(ground);
     const slope = kit.mesh([P(BOX(22, 0.4, 16), '#6a7a44', 0, 0.1, 6)], { cast: false }); root.add(slope);
     const earth = kit.mesh([P(BOX(10, 1.2, 1.4), '#6a5a3a', 0, 0.5, -1.2), P(BOX(1.4, 1.2, 6), '#6a5a3a', -5.2, 0.5, 1.4), P(BOX(1.4, 1.2, 6), '#6a5a3a', 5.2, 0.5, 1.4)]);

@@ -1,6 +1,6 @@
 // Mini-game s5 · Raise the Palisade. Carry an upright log along the trench (A/S); it sways when you start and stop.
 // Press E over the glowing gap while the log stands straight to drop it in. Six gaps. History: James Fort, Jamestown, 1607.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Raise the Palisade', icon: '🪵', era: 'Jamestown, Virginia · June 1607', act: 'Drop the log',
@@ -13,6 +13,9 @@ export default {
     const { kit, root, easy } = ctx, N = 6, MISS = easy ? 5 : 3, TIME = easy ? 120 : 90, TOL = easy ? 0.3 : 0.2, TILT = easy ? 0.3 : 0.2;
     const WZ = 3.2, HZ = WZ - 0.75, LH = 2.4, SP = easy ? 1.8 : 2.2, XMAX = 3.6;
     ctx.isolate();
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 13 && z > -4 && z < 17); kit.clutter(root, { geo: tuftGeo('#4f7a36', '#86a850', 0.5), n: 130, box: [-40, 40, -24, 17], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#8a8478', 4), n: 16, box: [-40, 40, -24, 17], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     const g = [];
     // ground, the James River behind, the woods beyond, sand bank
     g.push(P(BOX(90, 0.4, 70), '#6f8a46', 0, -0.2, 6, 0, 0, 0, 1, 1, 1, 0.05));

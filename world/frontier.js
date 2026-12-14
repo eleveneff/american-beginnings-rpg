@@ -16,6 +16,7 @@
 // the cliff at the Anse au Foulon and formed on the Plains of Abraham, west of the walled city of Quebec.
 // Nothing here touches the save.
 import * as THREE from 'three';
+import { jitterInst } from './inst-jitter.js';
 import { vc, P, M, rng, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL, shipGeo } from './voyage.js';
 export { labelSprite, setRingState, RING_COL };
 
@@ -378,7 +379,7 @@ export function buildFrontier({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 184, h = groundH(x, z);
       if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || keepOut(x, z) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
+  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); jitterInst(m); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const sc = () => 0.8 + rnd() * 0.45;
   const pines = spots(70, () => true).map(([x, z]) => [x, z, sc()]);
   const oaks = spots(55, (x, z) => z < 50).map(([x, z]) => [x, z, sc()]);

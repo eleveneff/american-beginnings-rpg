@@ -201,3 +201,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
 .snd-help{background:rgba(34,48,78,.08);border:2px solid #000;border-radius:12px;padding:.45rem .65rem;margin:0 0 .8rem}
 #w-mute,#btn-sound{white-space:nowrap}
 @media (max-width:600px){#w-mute{min-width:48px;padding:.28rem .5rem}}
+
+/* v4.0 (Gemini gameplay audit P1-1): readable HUD text over bright sky, grass and glowing rings */
+#w-era{background:rgba(15,23,42,.55);border-radius:999px;padding:2px 12px!important}
+#w-keys{background:rgba(15,23,42,.55);border-radius:999px;padding:2px 12px}

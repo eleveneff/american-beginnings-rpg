@@ -3,7 +3,7 @@
 // Virginia's cash crop, and the hard hand labour behind it: indentured servants and, from 1619, enslaved Africans.
 // v3.13: spread. A worm left until it chews a leaf does not vanish: it crawls to the next plant and keeps eating, so one
 // ignored worm can ruin a row. Triage the hungriest worm. Master: 3 leaves, 4 s worms, faster crawl-on, up to 3 at once.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Hornworm Patrol', icon: '🐛', era: 'Virginia tobacco fields · about 1620', act: 'Pick the hornworm',
@@ -30,6 +30,11 @@ export default {
     for (let i = 0; i < 7; i++) g.push(P(BOX(0.25, 0.7, 0.04), '#a88a3a', -11.4 + i * 0.6, 1.9, 14.25));
     for (let i = 0; i < 26; i++) { const x = -32 + i * 2.6 + (ctx.rnd() - 0.5), z = 24 + ctx.rnd() * 4, h = 4 + ctx.rnd() * 3; g.push(P(CYL(0.15, 0.2, h, 5), '#5a3e26', x, h / 2, z), P(SPH(1.6, 7, 5), ['#3a6a30', '#4a7a36', '#2f5a2a'][i % 3], x, h + 0.4, z)); }
     root.add(kit.mesh(g, { cast: false, recv: true }));
+    // v4.0 graphics: meadow grass and goldenrod round the field, and a few rounded stones by the fence (instanced, own RNG stream, jittered)
+    const free = (x, z) => !(Math.abs(x) < 13.5 && z > 0.6 && z < 14.2) && !(Math.abs(x) < 4.8 && z > -1.2 && z < 7.4) && !(x < -6.5 && x > -12.8 && z > 13 && z < 19.2);
+    kit.clutter(root, { geo: tuftGeo('#5a7a38', '#8aaa52', 0.5), n: 150, box: [-34, 34, -14, 22], ok: free, y: 0, scale: [0.8, 1.6], rnd: rng(51) });
+    kit.clutter(root, { geo: tuftGeo('#5a8a3a', '#e8c84a', 0.45), n: 40, box: [-30, 30, -10, 20], ok: free, y: 0, scale: [0.8, 1.3], rnd: rng(52) });
+    kit.clutter(root, { geo: rockGeo(0.4, '#8a8478', 5), n: 14, box: [-22, 22, -4.5, -2.4], ok: free, y: 0, scale: [0.6, 1.4], cast: true, rnd: rng(53) });
     // two other workers down the rows (servants in work clothes), bent over the plants
     const crew = [];
     for (const [x, z, c] of [[6.2, Z0 + 5.2, '#8a7a5a'], [-6.8, Z0 + 3.4, '#6a5a44']]) { const p = person(kit, { coat: c, pants: '#5a4a34', hat: 'brim', skin: x > 0 ? '#e2b48c' : '#7a4a2a' }); p.position.set(x, 0, z); p.rotation.y = Math.PI + (x > 0 ? 0.4 : -0.4); root.add(p); crew.push(p); }

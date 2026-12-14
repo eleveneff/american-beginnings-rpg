@@ -3,7 +3,7 @@
 // followed herds of caribou, bison and mammoths; they moved quietly, stayed downwind and worked as a team.
 // v3.13: the wind matters. An orange scent zone lies upwind of the herd (the wind carries her smell to them from there);
 // W/Z creep in and out, A/S circle around the herd to stay downwind. Master: the wind swings once mid-stalk.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
 
 function caribou(kit, big) {
   const g = new THREE.Group(), c = '#8a6a48', d = '#5a4430', w = '#e8e0cc';
@@ -42,6 +42,9 @@ export default {
     const STR = easy ? 5 : 3, TIME = easy ? 95 : master ? 70 : 80, WARN = easy ? 0.9 : master ? 0.5 : 0.65, RANGE = 8, SPD = 2.3;
     const HALF = (easy ? 20 : master ? 28 : 25) * D, LEN = easy ? 15 : master ? 20 : 18, SNIFF = easy ? 1.5 : master ? 0.6 : 0.9;
     ctx.isolate(['terrain', 'water', 'river', 'lake']);
+    // v4.0 graphics (kit v1.1): instanced tufts / rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots at y=-100)
+    { const okc = (x, z) => true; kit.clutter(root, { geo: tuftGeo('#8a9a5a', '#bcc880', 0.5), n: 70, box: [-16, 16, -6, 42], ok: okc, y: (x, z) => ctx.gy(x, z), scale: [0.8, 1.6], rnd: rng(93) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#8a867c', 6), n: 10, box: [-16, 16, -6, 42], ok: okc, y: (x, z) => ctx.gy(x, z), scale: [0.6, 1.6], cast: true, rnd: rng(94) }); }
     const FOV0 = ctx.L && ctx.L.cam ? ctx.L.cam.fov : null; let stepT = 0;   // v3.14 polish: focus zoom in range, soft steps
     let hx = 0, hz = 0, herdZ = 23, strikes = 0, t = 0, state = 'graze', sT = 3, ended = false, moving = false, spook = 0, sniff = 0;
     // wind: ax = direction (from the herd) of the upwind side, where her scent would blow onto them. Never straight down her start line.

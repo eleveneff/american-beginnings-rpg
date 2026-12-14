@@ -5,7 +5,7 @@
 // Britain's war debt and colonial officers like Washington were steps on the road to independence.
 // v3.14: near the cove a French sentry on the dark bank (a lantern; voice only, no new people) calls "Qui vive?". The
 // history gate: a Highland officer answers in French that they are provision boats (the attested ruse). Wrong = a miss.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Scale the Heights of Abraham', icon: '⛰️', era: 'Quebec · 12–13 September 1759', act: 'Steer to the cove',
@@ -20,6 +20,8 @@ export default {
   build(ctx) {
     const { kit, root, easy, master } = ctx, LEDGES = 6, MISS = easy ? 5 : 3, COVE = 22, ROW = easy ? 3.6 : master ? 4.8 : 4.4;
     ctx.isolate([], ['sky', 'sea', 'sea-floor']);
+    // v4.0 graphics (kit v1.1): instanced tufts / rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots at y=-100)
+    { const okc = (x, z) => true; kit.clutter(root, { geo: rockGeo(0.5, '#6a6a64', 6), n: 10, box: [-30, 30, 26.8, 34], ok: okc, y: -0.05, scale: [0.6, 1.6], cast: true, rnd: rng(94) }); }
     const g = [];
     // night sky dome + bright river water slightly above a thin bank lip
     g.push(P(SPH(70, 16, 10), '#0b1830', 0, 20, 20, 0, 0, 0, 1, 0.7, 1));

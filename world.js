@@ -946,7 +946,7 @@ function syncChips() {
   if (back.textContent !== BACK[L.sid]) back.textContent = BACK[L.sid];
   back.hidden = !(mode() === "walk" && L.phase !== "active" && (L.phase === "panel" || isLvlScreen()));
   const ban = document.getElementById("w-banner");
-  if (ban) { const show = mode() === "walk" && L.phase === "off" && !W.seenIntro && onMapScreen(); ban.hidden = !show;
+  if (ban) { const show = false; ban.hidden = true;   // v4.0: the stale "New in v3.1" banner covered the Map intro buttons (Gemini gameplay audit P0-3)
     if (show && !ban.innerHTML) { ban.innerHTML = '<b>New in v3.1:</b> walk the Road to Revolution in 3D: the Liberty Tree, Long Wharf, King Street, the Old South Meeting House, the tea ships and Carpenters’ Hall in Philadelphia (plus the French and Indian War, the Thirteen Colonies, Jamestown and Plymouth, the Three Empires, the Voyage of 1492, the Native Nations and Beringia)! <button class="btn small gold" id="w-ban-go">🚶 Walk Beringia</button><button class="btn small alt" id="w-ban-no">🗂️ Keep classic screens</button>'; document.getElementById("w-ban-go").onclick = () => { W.seenIntro = true; saveW(); ban.hidden = true; setMode("walk", true); }; document.getElementById("w-ban-no").onclick = () => { W.seenIntro = true; saveW(); ban.hidden = true; setMode("classic"); }; } }
 }
 const onMapScreen = () => !!document.querySelector("#screen .map");
@@ -1081,6 +1081,26 @@ window.addEventListener("palette", e => {
 // v2.4: each level is built once on first visit and kept (LV[sid]); useLevel() swaps its scene, rings, module,
 // graphics and sparks into L, so every function below works on whichever level she is in.
 const LV = {}, LVBUILD = {};
+// v4.0 (Gemini gameplay audit P0-1): levels used to stay in GPU memory forever (184 geometries in s1 grew to 613 by s9). Keep the
+// three most recently used sections; evict older ones (their geometry, materials and textures are freed, and the section is rebuilt
+// on the next visit exactly like a first visit). Saves and positions live in W/ST, so nothing is lost.
+const LV_KEEP = 3, LV_USED = [];
+function disposeScene(sc, skip) {
+  if (!sc) return; const seen = new Set();
+  sc.traverse(o => { if (skip && skip.has(o)) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+    for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { if (seen.has(m)) continue; seen.add(m);
+      for (const k in m) { const t = m[k]; if (t && t.isTexture) t.dispose(); } m.dispose(); }
+    if (o.isInstancedMesh && o.dispose) o.dispose(); });
+}
+function evictOldLevels(sid) {
+  const i = LV_USED.indexOf(sid); if (i >= 0) LV_USED.splice(i, 1); LV_USED.unshift(sid);
+  while (LV_USED.length > LV_KEEP) {
+    const old = LV_USED.pop(); if (old === L.sid || !LV[old]) continue; const v = LV[old]; const skip = new Set();
+    if (L.hero && L.hero.root) L.hero.root.traverse(o => skip.add(o));
+    try { disposeScene(v.lvl.scene, skip); if (v.cave && v.cave.scene) disposeScene(v.cave.scene, skip); if (v.sparks && v.sparks.dispose) v.sparks.dispose(); } catch (e) { console.warn("[world] evict", old, e); }
+    delete LV[old]; LVBUILD[old] = null;
+  }
+}
 function useLevel(sid) {
   const v = LV[sid]; if (!v) return;
   if (L.sid !== sid && SP.active) sortStop();
@@ -1213,7 +1233,7 @@ async function enterLevel(sid = L.sid) {
     else placeStart("out");
     L.camYaw = L.yaw; L.dz.snap(L.yaw); L.th.reset(); L.manualT = 0;
   }
-  buildHero(); moveHeroTo(L.pos.x, L.pos.z, L.zone); compassSetup(sid);
+  buildHero(); moveHeroTo(L.pos.x, L.pos.z, L.zone); compassSetup(sid); evictOldLevels(sid);
   document.getElementById("w-era").textContent = sid === "s9" ? "Section 9 · Independence Declared, 1775–1776 · Lexington and Concord April 19, Breed’s Hill June 17, Cambridge July 3, 1775; Philadelphia, July 1776" : sid === "s8" ? "Section 8 · The Road to Revolution, 1763–1775 · Boston: the Liberty Tree 1765, King Street 1770, the Tea Party 1773; Philadelphia 1774" : sid === "s7" ? "Section 7 · The French and Indian War, 1754–1763 · the Ohio frontier, Fort Necessity 1754, Albany 1754, Quebec 1759" : sid === "s6" ? "Section 6 · The Thirteen Colonies to 1754 · Charles Town, Williamsburg, the Great Awakening, Philadelphia, Boston, Albany 1754" : sid === "s5" ? "Section 5 · Jamestown and Plymouth · Roanoke 1587, James Fort 1607, the General Assembly 1619, the Mayflower Compact 1620" : sid === "s4" ? "Section 4 · Three Empires c. 1610 · St. Augustine 1565, Quebec 1608, Santa Fe about 1610, New Amsterdam 1624–26" : sid === "s3" ? "Section 3 · The Voyage of 1492 · Palos, Spain to the Caribbean, 1492–1493" : sid === "s2" ? "Section 2 · Native Nations of North America · about 1000 to the 1500s" : "Section 1 · Ice Age Beringia · more than 14,000 years ago";
   setPhase("active");
   if (pendingMg) setTimeout(() => { if (L.phase === "active") launchPendingMg(); }, 350);

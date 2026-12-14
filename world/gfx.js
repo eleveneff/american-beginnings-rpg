@@ -39,10 +39,10 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   function setShadows(on) { st.shadows = on; renderer.shadowMap.enabled = on; sun.castShadow = on; }
   let degMode = null;
   function apply() {
-    if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+    if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); renderer.shadowMap.type = THREE.PCFShadowMap; }
     else if (st.mode === 'low') { st.cap = 1; st.floor = Math.min(1, rawDPR) * 0.75; setShadows(true); setShadowSize(1024); renderer.shadowMap.type = THREE.PCFShadowMap; }   // v2.6: Low keeps one 1024 hard shadow (grounding); drops ink, extras, DPR
     else { st.cap = Math.min(rawDPR, 1.5); const tablet = !!(isTouch && isTouch()) && Math.min(window.innerWidth, window.innerHeight) >= 600; st.floor = Math.min(tablet ? 1.0 : 0.75, st.cap);   // v3.5.0: a standard iPad never drops below pixel ratio 1.0 (phones keep 0.75)
-    setShadows(true); setShadowSize(phone ? 1024 : 2048); renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; }
+    setShadows(true); setShadowSize(phone ? 1024 : 2048); renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFShadowMap; }
     // v2.3: a step-down sticks for this visit (coming back from a lesson panel used to reset it and re-run the slow ramp)
     st.dpr = renderer.getPixelRatio();   // the Classic background may have changed it behind our back
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);

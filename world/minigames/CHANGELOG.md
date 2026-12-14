@@ -3,6 +3,7 @@
 The shared mini-game kit is `lib.js`, `feel.js`, `sfx.js`, `runner.js`, the session rails in `index.js`, and `mg.css`. `KIT_VERSION` is exported from `lib.js`.
 
 ## Kit v1.2 — ABRPG v4.1.0 (2026-12-14)
+- lib.js vc, P, M, kit.clutter (now a wrapper over game-kit scatter), tuftGeo and rockGeo moved to eleveneff/game-kit minigame/clutter.js 0.3.0; world/inst-jitter.js moved to game-kit scene/inst-jitter.js. Same behaviour; lib.js re-exports, so games import as before.
 
 `KIT_VERSION = 1.2` (lib.js). Additive only: every v1.1 game runs unchanged.
 

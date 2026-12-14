@@ -12,6 +12,7 @@
 // homes were domed wetus covered with bark or mats, beside fields of corn, beans and squash planted in hills. No
 // Plymouth Rock landing scene, no buckled hats. English flags are the red cross of St. George. Nothing here touches the save.
 import * as THREE from 'three';
+import { jitterInst } from './inst-jitter.js';
 import { vc, P, M, rng, tube, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL, shipGeo } from './voyage.js';
 export { labelSprite, setRingState, RING_COL };
 
@@ -285,7 +286,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 184, h = groundH(x, z);
       if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || fieldZone(x, z) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
+  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); jitterInst(m); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const sc = () => 0.8 + rnd() * 0.45;
   const south = (x, z) => z < 2, nth = (x, z) => z >= 2;
   const pines = spots(80, (x, z, h) => south(x, z)).map(([x, z]) => [x, z, sc()]);

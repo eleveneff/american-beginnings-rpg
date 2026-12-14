@@ -13,6 +13,7 @@
 // 1828 rebuild). The State House bell is not labelled "Liberty Bell" — that name is from the 1830s.
 // Nothing here touches the save.
 import * as THREE from 'three';
+import { jitterInst } from './inst-jitter.js';
 import { vc, P, M, rng, CYL, BOX, roofGeo, houseGeo, makeRing, barrelGeo, crateGeo, labelSprite, setRingState, RING_COL } from './voyage.js';
 import { ship1770Geo, longboatGeo, bollardGeo, hogsheadGeo, baleGeo, ropeCoilGeo } from './docks.js';   // v3.12 Moulton's Point (ABRT-20)
 export { labelSprite, setRingState, RING_COL };
@@ -325,8 +326,8 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
   }
   function terrNormals(geo) { geo.computeVertexNormals(); }
   const terrain = new THREE.Group(); terrain.name = 'terrain'; scene.add(terrain);
-  for (let tx = 0; tx < 4; tx++) for (let tz = 0; tz < 5; tz++) {   // 5 tiles in z so the State House yard (BOUNDS.z1 = 112) is on land, not water
-    const W = 46, D = 46, geo = new THREE.PlaneGeometry(W, D, 40, 40); geo.rotateX(-Math.PI / 2); geo.translate(-92 + W * (tx + 0.5), 0, -92 + D * (tz + 0.5));
+  for (let tx = 0; tx < 4; tx++) for (let tz = 0; tz < 5; tz++) {   // v4.0: 32x32 cells (was 40x40) frees ~23k triangles of s9 headroom; 5 tiles in z so the State House yard (BOUNDS.z1 = 112) is on land, not water
+    const W = 46, D = 46, geo = new THREE.PlaneGeometry(W, D, 32, 32); geo.rotateX(-Math.PI / 2); geo.translate(-92 + W * (tx + 0.5), 0, -92 + D * (tz + 0.5));
     const p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3), c = new THREE.Color();
     for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, groundH(x, z)); terrColor(x, z, c); col.set([c.r, c.g, c.b], i * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); terrNormals(geo); geo.computeBoundingSphere();
@@ -454,7 +455,7 @@ export function buildIndependence({ mergeAO, rings: ringDefs, matLabels = {} }) 
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -92 + rnd() * 184, z = -92 + rnd() * 220, h = groundH(x, z);   // scatter covers the extended State House yard
       if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || moultonE(x, z) < 1.55 || blocked(x, z, pad) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length || 1), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
+  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length || 1), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); jitterInst(m); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const housesS = spots(18, (x, z) => z < RIVER_S - 3 && z > -70, 5.0, 2.8);
   const housesN = spots(22, (x, z) => z > RIVER_N + 2, 4.5, 2.6);
   const hA = brickHouseGeo(3.6, 3.2, 3.2, rnd, '#9a4a32'), hB = houseGeo(3.4, 3.0, 2.8, '#b8a888', '#4a4a50', rnd);

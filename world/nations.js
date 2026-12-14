@@ -12,6 +12,7 @@
 // Three Sisters; a flat-topped earthen platform mound with a thatched temple on top, a plaza, market shades and a
 // chunkey yard. No metal tools, wheels, glass, horses, sheep or log cabins. Nothing here reads or writes the progress save.
 import * as THREE from 'three';
+import { jitterInst } from './inst-jitter.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 export const WATER_Y = -0.55, CAVE_X = 4000;
@@ -493,7 +494,7 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
       let near = false; for (const k in STATIONS) { const s = STATIONS[k]; if (Math.hypot(x - s.x, z - s.z) < s.r + 2) near = true; } if (near) continue;
       if (Math.hypot(x - PALISADE.x, z - PALISADE.z) < PALISADE.r + 2.5 || (Math.abs(x - MOUND.x) < MOUND.hx + 3 && Math.abs(z - MOUND.z) < MOUND.hz + 3)) continue;
       if (FIELDS.some(f => inRect(x, z, f, 1.5)) || blocked(x, z, pad) || (ok && !ok(x, z, regionOf(x, z)))) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s, sy], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (sy || 1), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name || 'scatter'; scene.add(m); return m; };
+  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s, sy], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (sy || 1), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); jitterInst(m); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name || 'scatter'; scene.add(m); return m; };
   const inB = (x, z) => x > BOUNDS.x0 && x < BOUNDS.x1 && z > BOUNDS.z0 && z < BOUNDS.z1;
   const conifers = spots(110, (x, z, r) => r === 'nw' || (r === 'ew' && rnd() < 0.35) || (!inB(x, z) && z > 20), 4).map(([x, z]) => [x, z, 0.85 + rnd() * 0.5, 1]);
   const decids = spots(95, (x, z, r) => r === 'ew' || r === 'council' || r === 'mound' || (r === 'fire' && rnd() < 0.4) || (r === 'plaza' && rnd() < 0.5), 4).map(([x, z]) => [x, z, 0.85 + rnd() * 0.45, 1]);

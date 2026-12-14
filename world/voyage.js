@@ -8,6 +8,7 @@
 // Hispaniola only the Niña is afloat: the Santa María lies wrecked on the reef (December 25, 1492) and the Pinta was away
 // until January 6, 1493. La Navidad is a small timber stockade, not a castle. Nothing here reads or writes the save.
 import * as THREE from 'three';
+import { jitterInst } from './inst-jitter.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 export const WATER_Y = -0.4, CAVE_X = 4000;
@@ -438,7 +439,7 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const spots = (count, ok, minPath = 3, pad = 1.5) => { const out = []; let guard = 0; while (out.length < count && guard++ < count * 80) {
       const x = -125 + rnd() * 255, z = -110 + rnd() * 235, h = groundH(x, z);
       if (h < 0.15 || pathDist(x, z) < minPath || near(x, z, 2) || blocked(x, z, pad) || (x > PIER.x0 - 3 && x < PIER.x1 + 3 && z < 30 && z > 5) || !ok(x, z, h)) continue; out.push([x, z]); } return out; };
-  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
+  const inst = (geo, list, cast, name) => { const m = new THREE.InstancedMesh(geo, lam, list.length), o = new THREE.Object3D(); list.forEach(([x, z, s], i) => { o.position.set(x, groundH(x, z) - 0.05, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); jitterInst(m); m.castShadow = cast; m.receiveShadow = true; m.userData.noMerge = true; m.name = name; scene.add(m); return m; };
   const trop = (x, z) => x > 25, gom = (x, z) => x > -60 && x <= 25 && z < 10, spain = (x, z) => z >= 10 && x < -10;
   const palms = spots(120, (x, z, h) => trop(x, z) && h < 9 && Math.hypot(x - 56, z + 41) > 15 && Math.hypot(x - 58, z - 9) > 12, 3, 1.2).map(([x, z]) => [x, z, 0.8 + rnd() * 0.45]);
   const laurels = spots(70, (x, z, h) => gom(x, z) && h < 9 && Math.hypot(x + 26, z + 30) > 10, 3).map(([x, z]) => [x, z, 0.8 + rnd() * 0.5]);

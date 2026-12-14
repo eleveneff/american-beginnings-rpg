@@ -2,6 +2,27 @@
 
 The shared mini-game kit is `lib.js`, `feel.js`, `sfx.js`, `runner.js`, the session rails in `index.js`, and `mg.css`. `KIT_VERSION` is exported from `lib.js`.
 
+## Kit v1.1 — ABRPG v4.0.0 (2026-12-13)
+
+`KIT_VERSION = 1.1` (lib.js). Additive only: every v1 game runs unchanged.
+
+### feel.js
+- New `chasePose(opts)` returns the chase pose (`{ k, x, y, z, lx, ly, lz, fov }`) without touching the camera, so a game that owns its camera can add its own roll or sway. `chaseCam` is now `chasePose` + apply and takes an optional `roll`.
+- New `turnRoll(steer, k, max)`: a small camera lean into a corner (max about 4 degrees).
+
+### index.js (rails)
+- New `ctx.roll(rad)`: camera roll target, eased (about 0.2 s) in the camera step; it clears when the game closes. Signposts: a lighter parchment face, lit from within a little so boards that face away from the sun stay readable.
+
+### lib.js
+- New `kit.clutter(parent, { geo, n, box, ok, y, scale, jitter, rnd })`: one InstancedMesh with +-6% `setColorAt` variation, spare slots parked at y=-100 (never scaled to 0).
+- New geometry helpers `tuftGeo(base, tip, h)` (about 40 triangles) and `rockGeo(r, color, seed)` (lumpy, flat-bottomed, smooth-shaded rounded rock).
+
+### ride.js (new)
+- `makeSpring` (damped roll/pitch spring, k 40, c 8), `makeSpeedLines` (one pooled InstancedMesh, hidden below 60% speed), `makeSpray` (snow or water spray over `kit.puff`), `makeToboggan` (curled-front pack sled).
+
+### Games
+- Winter Mission (letter.js): longer trail and a toboggan run between the third creek and the fort (steer round stumps, camera roll, speed lines, spray), plus tufts and rounded rocks. Hornworm and Salmon: meadow and rim clutter.
+
 ## Kit v1 — ABRPG v3.13.0 and v3.14.0 (2026-12-07)
 
 ### lib.js

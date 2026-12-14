@@ -133,7 +133,7 @@ function signs(L) {
     x.fillStyle = '#2a1d0e'; let fs = 34; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; while (x.measureText(g.title).width > 296 && fs > 18) { fs -= 2; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; } x.fillText(g.title, 160, 98);
     x.font = '34px serif'; x.fillText(g.icon, 160, 142);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.4 })); face.position.set(0, 1.85, 0.045);   // v4.0: lit from within a little so a board facing away from the sun still reads root.add(face);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.4 })); face.position.set(0, 1.85, 0.045); root.add(face);   // v4.0: lit from within a little so a board facing away from the sun still reads
     const back = face.clone(); back.position.z = -0.045; back.rotation.y = Math.PI; root.add(back);
     if (L.toon && L.toon.decorate) try { L.toon.decorate(root, { rim: false, width: 0.02 }); } catch (e) { }
     L.lvl.scene.add(root);

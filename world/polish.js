@@ -45,7 +45,7 @@ export function enhancePolish({ lvl, sid, renderer, getCam, getFocus, groundH })
   const base = pos.slice();
   const motes = new THREE.Points(geo, new THREE.PointsMaterial({ color: G.mote, size: G.size, map: dotTex(), transparent: true, opacity: 0.75, depthWrite: false, sizeAttenuation: true, blending: THREE.AdditiveBlending }));
   motes.name = 'gfx-motes'; motes.frustumCulled = false; motes.userData.noMerge = true; motes.renderOrder = 3; scene.add(motes); out.motes = motes; out.parts.motes = N;
-  let t = 0, frozen = null; const cpos = new THREE.Vector3();
+  let t = 0, frozen = null, hudT = 0, hudR = []; const cpos = new THREE.Vector3(), PV = new THREE.Vector3();
   out.freeze = v => { frozen = (v === false || v == null) ? null : (typeof v === 'number' ? v : 10); };
   out.time = () => (frozen != null ? frozen : t);
   out.update = (dt) => {
@@ -53,8 +53,15 @@ export function enhancePolish({ lvl, sid, renderer, getCam, getFocus, groundH })
     // rings: soften the level's own pulse (the level sets the opacity fresh every frame just before this runs)
     for (const rg of (lvl.rings || [])) if (rg.beam && rg.beam.material) { rg.beam.material.opacity *= RING_GLOW; if (rg.disc) rg.disc.scale.setScalar(1 + 0.04 * Math.sin(T * 2.4 + rg.def.x)); }
     // labels fade near the camera
+    // v4.0: a label that would sit under the HUD buttons (Auto / Help / Mute, the top bar, the objective chip) fades out instead of
+    // being clipped by them (Gemini gameplay audit P0-2). The HUD rects are re-read about four times a second.
     const cam = getCam && getCam(); if (cam) { cpos.copy(cam.position);
-      for (const s of labels) { const d = s.getWorldPosition(TMP).distanceTo(cpos), k = Math.max(0, Math.min(1, (d - LABEL_FADE[0]) / (LABEL_FADE[1] - LABEL_FADE[0]))); s.material.opacity = k; } }
+      if (hudT-- <= 0 && typeof document !== 'undefined') { hudT = 15; hudR = ['w-tools', 'topbar', 'w-obj'].map(id => { const e = document.getElementById(id); return e && e.offsetParent !== null ? e.getBoundingClientRect() : null; }).filter(Boolean); }
+      const cv = renderer && renderer.domElement, cw = cv ? cv.clientWidth : 0, ch = cv ? cv.clientHeight : 0;
+      for (const s of labels) { const d = s.getWorldPosition(TMP).distanceTo(cpos); let k = Math.max(0, Math.min(1, (d - LABEL_FADE[0]) / (LABEL_FADE[1] - LABEL_FADE[0])));
+        if (k > 0 && cw && hudR.length) { PV.copy(TMP).project(cam); const sx = (PV.x * 0.5 + 0.5) * cw, sy = (-PV.y * 0.5 + 0.5) * ch, hw = Math.min(110, s.scale.x * 12);
+          for (const r of hudR) if (sx + hw > r.left && sx - hw < r.right && sy + 14 > r.top && sy - 14 < r.bottom) { k = 0; break; } }
+        s.material.opacity = k; } }
     // motes drift on a slow breeze and bob; the cloud of motes stays centred on her
     const f = getFocus && getFocus(); if (f) { const a = geo.attributes.position.array;
       for (let i = 0; i < N; i++) { const s = seed[i]; let x = base[i * 3] + Math.sin(T * 0.21 + s) * 1.6 + T * 0.35, z = base[i * 3 + 2] + Math.cos(T * 0.17 + s * 1.3) * 1.6 + T * 0.12;

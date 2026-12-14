@@ -321,6 +321,15 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
     // plaza well and a notice board (the royal order was read aloud here in May 1492)
     add(M([P(CYL(0.9, 1.0, 0.8, 12), '#b8ab94', 0, 0.4, 0), P(CYL(0.06, 0.06, 1.8, 5), '#5a3d24', -0.8, 1.3, 0), P(CYL(0.06, 0.06, 1.8, 5), '#5a3d24', 0.8, 1.3, 0), P(CYL(0.05, 0.05, 1.8, 5), '#5a3d24', 0, 2.2, 0, 0, 0, Math.PI / 2)]), cx + 3.5, cz - 3); circ(cx + 3.5, cz - 3, 1.1);
     add(M([P(CYL(0.08, 0.08, 2.2, 5), '#5a3d24', -0.7, 1.1, 0), P(CYL(0.08, 0.08, 2.2, 5), '#5a3d24', 0.7, 1.1, 0), P(BOX(1.8, 1.1, 0.08), '#e9dfc4', 0, 1.6, 0.05), P(BOX(1.9, 0.12, 0.2), '#5a3d24', 0, 2.25, 0)]), cx - 6.5, cz + 0.5, Math.PI); circ(cx - 6.5, cz + 0.5, 0.5);
+    { // v4.0 (Gemini gameplay audit P1-2): the notice board was a blank pale slab; it now carries the royal order (read aloud in Palos's church of San Jorge, May 1492)
+      const c = document.createElement('canvas'); c.width = 256; c.height = 160; const q = c.getContext('2d');
+      q.fillStyle = '#f1e6c8'; q.fillRect(0, 0, 256, 160); q.strokeStyle = '#7a5a36'; q.lineWidth = 6; q.strokeRect(5, 5, 246, 150);
+      q.fillStyle = '#7a1f1f'; q.font = 'bold 22px Georgia, serif'; q.textAlign = 'center'; q.fillText('ROYAL ORDER', 128, 36);
+      q.fillStyle = '#2a1d14'; q.font = '17px Georgia, serif'; q.fillText('King Ferdinand and', 128, 68); q.fillText('Queen Isabella command', 128, 92); q.fillText('Palos to supply two', 128, 116); q.fillText('caravels · May 1492', 128, 140);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+      const nb = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.06), new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.35 }));
+      nb.position.set(cx - 6.5, groundH(cx - 6.5, cz + 0.5) + 1.6, cz + 0.5 - 0.1); nb.rotation.y = Math.PI; nb.userData.noMerge = true; scene.add(nb);
+      const nb2 = nb.clone(); nb2.position.z = cz + 0.5 + 0.02; nb2.rotation.y = 0; nb2.userData.noMerge = true; scene.add(nb2); }
     // whitewashed houses with red tile roofs around the square and along the lanes
     for (const [x, z, ry, w, d] of [[-27, 54, -Math.PI / 2, 6, 4.5], [-27, 46.5, -Math.PI / 2, 5, 4.5], [-48.5, 49, Math.PI / 2, 5.5, 4.5], [-47, 57.5, Math.PI / 2, 5, 4.2], [-28, 39, -Math.PI / 2, 5, 4], [-44.5, 41, Math.PI / 2, 4.5, 4], [-30, 63, Math.PI, 6, 4.5], [-22, 50, -Math.PI / 2, 5, 4], [-41, 64, Math.PI * 0.75, 5, 4]])
       building(houseGeo(w, d, 3.2 + rnd() * 0.8, rnd() < 0.3 ? '#f2e3c4' : '#f3efe6', '#b5603a', rnd), x, z, ry, w, d, 4.2);

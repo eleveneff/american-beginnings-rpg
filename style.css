@@ -358,3 +358,10 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   body.walking #hud{ font-size:.78rem; }
   body.walking #topbar .chip{ font-size:.75rem; padding:.26rem .48rem; }
 }
+
+/* v4.0 (Gemini gameplay audit P0-4): at 1280x720 the hero panel's last line ("0 items · 0 badges") clipped; the portrait now
+   shrinks to fit the viewport height and the panel scrolls inside itself if a tall badge row still needs room */
+@media (min-width:601px){
+  #hero-panel{max-height:calc(100vh - 5.2rem);overflow-y:auto;padding-bottom:.7rem}
+  #hero svg{max-height:calc(100vh - 17rem);width:auto;max-width:100%;display:block;margin:0 auto}
+}

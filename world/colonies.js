@@ -125,11 +125,11 @@ function tobaccoGeo(rnd) {   // a tobacco plant: a stalk with big broad leaves
 }
 function carvedPost(text) {   // a post with letters cut into it (a canvas texture on its face)
   const c = document.createElement('canvas'); c.width = 64; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#9a7a52'; x.fillRect(0, 0, 64, 512); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(70,45,25,' + (0.08 + Math.random() * 0.1) + ')'; x.fillRect(Math.random() * 64, 0, 2, 512); }
+  x.fillStyle = '#b08a5c'; x.fillRect(0, 0, 64, 512); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(70,45,25,' + (0.08 + Math.random() * 0.1) + ')'; x.fillRect(Math.random() * 64, 0, 2, 512); }
   x.fillStyle = '#3a2412'; x.font = 'bold 50px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   [...text].forEach((ch, i) => x.fillText(ch, 32, 36 + i * 56));
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 3.4), new THREE.MeshLambertMaterial({ map: tex })); m.userData.noMerge = true; return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 3.4), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3 })); m.userData.noMerge = true; return m;   // v4.0: readable in shade
 }
 
 // ---------------- build ----------------

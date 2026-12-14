@@ -128,12 +128,12 @@ function signs(L) {
     box(0.14, 2.2, 0.14, '#6b4a2a', 0, 1.1, 0); box(1.7, 0.85, 0.08, '#8a6238', 0, 1.85, 0); box(1.84, 0.1, 0.12, '#5a3a1e', 0, 2.31, 0);
     const geo = mergeList(kit.list); const m = new THREE.Mesh(geo, mat); m.castShadow = true; root.add(m);
     const c = document.createElement('canvas'); c.width = 320; c.height = 160; const x = c.getContext('2d');
-    x.fillStyle = '#d9b27a'; x.fillRect(0, 0, 320, 160); x.strokeStyle = '#5a3a1e'; x.lineWidth = 8; x.strokeRect(4, 4, 312, 152);
+    x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, 320, 160); x.strokeStyle = '#5a3a1e'; x.lineWidth = 8; x.strokeRect(4, 4, 312, 152);
     x.fillStyle = '#2a7a5a'; x.font = 'bold 30px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.fillText('🎮 MINI-GAME', 160, 46);
     x.fillStyle = '#2a1d0e'; let fs = 34; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; while (x.measureText(g.title).width > 296 && fs > 18) { fs -= 2; x.font = 'bold ' + fs + 'px Trebuchet MS, sans-serif'; } x.fillText(g.title, 160, 98);
     x.font = '34px serif'; x.fillText(g.icon, 160, 142);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t })); face.position.set(0, 1.85, 0.045); root.add(face);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.78), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.4 })); face.position.set(0, 1.85, 0.045);   // v4.0: lit from within a little so a board facing away from the sun still reads root.add(face);
     const back = face.clone(); back.position.z = -0.045; back.rotation.y = Math.PI; root.add(back);
     if (L.toon && L.toon.decorate) try { L.toon.decorate(root, { rim: false, width: 0.02 }); } catch (e) { }
     L.lvl.scene.add(root);

@@ -3,7 +3,7 @@
    before every page load so the 2D screens are tested exactly as before.
    Usage: NODE_PATH=<dir with puppeteer-core> BASE=http://localhost:8765/ SHOTS=/tmp/shots/ node tests/smoke-test.js */
 const puppeteer = require('puppeteer-core') /* executablePath below: adjust to your Chrome */;
-const SHOTS = process.env.SHOTS || '/tmp/smoke/';
+const SHOTS = process.env.SHOTS || '/tmp/smoke/'; require('fs').mkdirSync(SHOTS, { recursive: true });   // v4.1: make the shot folder (a cleaned /tmp failed the run)
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const KEY = 'americanBeginningsRPG_v1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

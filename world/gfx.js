@@ -38,6 +38,10 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   function setDPR(d) { d = Math.round(Math.max(st.floor, Math.min(st.cap, d)) * 100) / 100; if (d === st.dpr) return; st.dpr = d; renderer.setPixelRatio(d); renderer.setSize(window.innerWidth, window.innerHeight, false); st.changes++; }
   function setShadows(on) { st.shadows = on; renderer.shadowMap.enabled = on; sun.castShadow = on; }
   let degMode = null;
+  // v4.1 (Gemini audit #7): materials only need a recompile when the shadow state they were built for changes (shadows on/off or the
+  // shadow type). Before, every apply() and every Auto step re-flagged every material in the scene, so each one recompiled for nothing.
+  let shadowKey = null;
+  function recompile() { renderer.shadowMap.needsUpdate = true; const k = renderer.shadowMap.enabled + '|' + renderer.shadowMap.type; if (k === shadowKey) return; shadowKey = k; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); }
   function apply() {
     if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); renderer.shadowMap.type = THREE.PCFShadowMap; }
     else if (st.mode === 'low') { st.cap = 1; st.floor = Math.min(1, rawDPR) * 0.75; setShadows(true); setShadowSize(1024); renderer.shadowMap.type = THREE.PCFShadowMap; }   // v2.6: Low keeps one 1024 hard shadow (grounding); drops ink, extras, DPR
@@ -46,18 +50,21 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     // v2.3: a step-down sticks for this visit (coming back from a lesson panel used to reset it and re-run the slow ramp)
     st.dpr = renderer.getPixelRatio();   // the Classic background may have changed it behind our back
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);
-    st.slowFor = 0; st.skip = 1;
-    renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+    st.slowFor = 0; st.skip = 1; fxCache = null;
+    recompile();
     setEffects();
     inkT = 0;
     const b = document.getElementById('gfx-mode'); if (b) b.textContent = '✨ ' + ({ auto: 'Auto', high: 'High', low: 'Low' })[st.mode];
     if (onApply) onApply(st);
   }
+  // v4.1 (audit #26): the motes and cloud roots are found once per apply() (a level build adds them) instead of a whole-scene traverse each step
+  let fxCache = null;
+  function fxRefs() { if (!fxCache || fxCache.some(o => !o.parent)) { fxCache = []; scene.traverse(o => { if (o.name === 'gfx-motes' || o.name === 'clouds') fxCache.push(o); }); } return fxCache; }
   function setEffects() {
     // v3.9.1: Auto also steps post effects (motes off at deg 1+) and can hide the cloud card at deg 3. Gameplay is unchanged.
     const motes = st.mode !== 'low' && !(st.deg >= 1);
     const clouds = !(st.deg >= 3);   // one merged card; only drop it at the last Auto step
-    scene.traverse(o => { if (o.name === 'gfx-motes') o.visible = motes; if (o.name === 'clouds') o.visible = clouds; });
+    for (const o of fxRefs()) { if (o.name === 'gfx-motes') o.visible = motes; else o.visible = clouds; }
   }
   function reDeg() {
     if (st.deg >= 1) { renderer.shadowMap.type = THREE.PCFShadowMap; setShadowSize(1024); }
@@ -66,7 +73,11 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     setEffects();
   }
   let inkT = 0; const inkOn = () => st.mode !== 'low' && !(st.deg >= 3);
-  function inkPass() { if (!toon || !chars) return; for (const c of chars()) { if (!c) continue; if (inkOn()) toon.decorate(c, { width: 0.012, rimMin: 0.18 }); toon.setVisible(c, inkOn()); } }
+  // v4.1 (audit #7): the 1 s ink pass skips a character whose ink state and child count are unchanged; a state change, a forced
+  // call (a rebuilt hero or new gear) or every 5th pass still does the full decorate, so new meshes always get their outline.
+  let inkLast = null, inkFull = 0; const inkSeen = new WeakMap();
+  function inkPass(force) { if (!toon || !chars) return; const on = inkOn(), full = force === true || on !== inkLast || --inkFull <= 0; if (full) { inkLast = on; inkFull = 5; }
+    for (const c of chars()) { if (!c) continue; const sig = c.children.length; if (!full && inkSeen.get(c) === sig) continue; inkSeen.set(c, sig); if (on) toon.decorate(c, { width: 0.012, rimMin: 0.18 }); toon.setVisible(c, on); } }
   function frame(dt) {
     follow(); if (sparks) sparks.step(dt || 0);
     inkT -= dt || 0; if (inkT <= 0) { inkT = 1; inkPass(); }
@@ -83,7 +94,7 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
       const need = [24, 13, 10][st.deg || 0];
       if ((st.deg || 0) < 3 && avg > 1 / need && st.dpr <= st.floor + 0.001) {
         st.deg = (st.deg || 0) + 1; reDeg(); st.skip = 1;
-        renderer.shadowMap.needsUpdate = true; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+        recompile();
         st.changes++;
       }
     }
@@ -94,5 +105,5 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   function setMode(m) { st.mode = m; try { localStorage.setItem(GFX_KEY, m); } catch (e) { } apply(); }
   function cycle() { setMode(({ auto: 'high', high: 'low', low: 'auto' })[st.mode]); }
   apply(); follow();
-  return { frame, inkPass, setMode, cycle, follow, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
+  return { frame, inkPass: () => inkPass(true), setMode, cycle, follow, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
 }

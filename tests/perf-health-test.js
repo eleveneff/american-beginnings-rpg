@@ -107,6 +107,15 @@ const H = require('./harness-lib');
   const after = await info();
   assert(after.calls > 20, 'leaving the mini-game restores the walking world (calls ' + after.calls + ')');
 
+  // v4.1 (Gemini audit #34): switching levels does not leak GPU memory. s1 -> s2 -> s1 builds both (each stays cached); a second
+  // s2 -> s1 round trip must reuse them, so geometries and textures on the third s1 visit are no higher than on the second.
+  const mem = () => p.evaluate(() => { const r = __world._dbg().renderer; return { g: r.info.memory.geometries, t: r.info.memory.textures }; });
+  const hop = async sid => { await p.evaluate(() => { const b = document.getElementById('btn-home'); if (b) b.click(); else ABRPG.home(); }); await sleep(800);
+    await p.evaluate(s => document.querySelector('.node[data-sid="' + s + '"]').click(), sid);
+    const t0 = Date.now(); while (Date.now() - t0 < 90000 && (await p.evaluate(() => __world.phase)) !== 'active') await sleep(250); await sleep(1200); await t.closeCards(); await frames(3); };
+  await hop('s2'); await hop('s1'); const m1 = await mem(); await hop('s2'); await hop('s1'); const m2 = await mem();
+  console.log('  memory on s1 (2nd visit) ' + JSON.stringify(m1) + ', (3rd visit) ' + JSON.stringify(m2));
+  assert(m2.g <= m1.g + 2 && m2.t <= m1.t, 'level switch s1 -> s2 -> s1 does not grow geometries or textures');
   assert(t.errs.length === 0, 'no page errors' + (t.errs.length ? ': ' + t.errs.slice(0, 3).join(' | ') : ''));
   await t.close();
   console.log('\nPERF HEALTH TEST PASSED');

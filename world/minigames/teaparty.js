@@ -4,6 +4,7 @@
 // A protest of principle — no taxation without representation — not a riot. Some, including Franklin,
 // thought the tea should be paid for; Britain was furious.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { swellRoll } from './ride.js';
 
 export default {
   title: 'The Boston Tea Party', icon: '🫖', era: "Griffin's Wharf, Boston · 16 December 1773", act: 'Dump the tea chest',
@@ -100,6 +101,8 @@ export default {
         const w = winW();
         if (inc && !ended) ctx.meter(clamp(0.5 - (inc.x - HX) / 3.4, 0, 1), { zone: [0.5 - w / 3.4, 0.5 + w / 3.4], label: '🫖 Dump the tea chest in the green' }); else ctx.meter(null);
         camSet(false);
+        // v4.1 (kit v1.1/1.2): the Dartmouth rocks gently at her moorings (camera roll under 1 degree) and the deck lantern flickers
+        ctx.roll(swellRoll(t, 0.012, 0.5)); glow.intensity = 1.3 + Math.sin(t * 11) * 0.1 + Math.sin(t * 6.7) * 0.08;
       },
     };
   }

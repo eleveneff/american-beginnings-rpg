@@ -45,7 +45,7 @@ export function createMergeAO(THREE, scene, { groundH, color = '#2b3a24', opacit
       });
       const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (!merged) continue;
       const mm = new THREE.Mesh(merged, list[0].material); mm.castShadow = list[0].castShadow; mm.receiveShadow = list[0].receiveShadow; mm.renderOrder = list[0].renderOrder;
-      mm.userData.merged = list.length; mm.name = 'v35-merged';
+      mm.userData.merged = list.length; mm.name = 'v35-merged'; mm.updateMatrix(); mm.matrixAutoUpdate = false;   // v4.1 (audit #12): merged statics never move
       root.add(mm); made++;
       list.forEach(o => victims.push(o));
     }
@@ -79,6 +79,7 @@ export function createMergeAO(THREE, scene, { groundH, color = '#2b3a24', opacit
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
     hits.forEach((h, i) => { s.set(h.r * 2, 1, h.r * 2); p.set(h.x, h.y, h.z); m4.compose(p, q, s); aoMesh.setMatrixAt(i, m4); c.copy(h.snow ? SNOW : EARTH).multiplyScalar(Math.max(0.4, Math.min(1.2, h.s))); aoMesh.setColorAt(i, c); });
     aoMesh.count = hits.length; aoMesh.renderOrder = 1; aoMesh.frustumCulled = false; scene.add(aoMesh);
+    aoMesh.updateMatrix(); aoMesh.matrixAutoUpdate = false;   // v4.1 (Gemini audit #12): static after the build, so no per-frame matrix recompose
     return hits.length;
   }
   return { decal, mergeStatic, addAO, buildAO, stats, canvasTex, get aoMesh() { return aoMesh; }, aoSpots };

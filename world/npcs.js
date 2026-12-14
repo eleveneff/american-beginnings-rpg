@@ -620,8 +620,8 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
     const cx = cam && cam.position.x, cy = cam && cam.position.y, cz = cam && cam.position.z;
     const fx = f && f.x, fz = f && f.z;
     for (const g of gwMeshes) {   // the same near-lens shrink as the crowd, per figure
-      g.recs.forEach((r, i) => { const dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
-        g.uK[i] = dCam < NEAR_FADE + 0.4 ? Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE)) : 1; });
+      g.recs.forEach((r, i) => { const ax = r.x - cx, ay = r.y + 1.2 - cy, az = r.z - cz, c2 = (cx != null) ? ax * ax + ay * ay + az * az : 9801, nf = NEAR_FADE + 0.4;   // v4.1 (audit #25)
+        g.uK[i] = c2 < nf * nf ? Math.max(0.02, Math.min(1, (Math.sqrt(c2) - 0.25) / NEAR_FADE)) : 1; });
       const sh = g.mesh.material.userData.shader; if (sh) sh.uniforms.uTime.value = T;
     }
     const dummy2 = dummy;
@@ -629,14 +629,15 @@ export async function enhancePeople({ lvl, B, sid, rings, getCam, getFocus, grou
       let dirty = false, walkDirty = false;
       for (let i = 0; i < m.n; i++) {
         const r = m.rec[i];
-        const dHero = (fx != null) ? Math.hypot(r.x - fx, r.z - fz) : 99;
-        const dCam = (cx != null) ? Math.hypot(r.x - cx, r.y + 1.2 - cy, r.z - cz) : 99;
-        const wantWalk = dHero < ANIM_R ? 0.55 : 0; // a gentle in-place walk when she is nearby; idle bob otherwise
+        // v4.1 (Gemini audit #25): squared distances in the per-frame crowd loop; a square root only when she is close enough to fade
+        const hx2 = r.x - fx, hz2 = r.z - fz, near = (fx != null) && hx2 * hx2 + hz2 * hz2 < ANIM_R * ANIM_R;
+        const ax = r.x - cx, ay = r.y + 1.2 - cy, az = r.z - cz, c2 = (cx != null) ? ax * ax + ay * ay + az * az : 9801, nf = NEAR_FADE + 0.4;
+        const wantWalk = near ? 0.55 : 0; // a gentle in-place walk when she is nearby; idle bob otherwise
         if (Math.abs(m.walk[i * 2] - wantWalk) > 0.05) { m.walk[i * 2] += (wantWalk - m.walk[i * 2]) * Math.min(1, (dt || 0.016) * 3); walkDirty = true; }
         let k = 1;
-        if (dCam < NEAR_FADE + 0.4) k = Math.max(0.02, Math.min(1, (dCam - 0.25) / NEAR_FADE));
-        const bob = (dHero < ANIM_R ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i * 2], 0.25) : 0);
-        if (Math.abs(k - m.scaleK[i]) > 0.01 || bob > 0.001 || dHero < ANIM_R) {
+        if (c2 < nf * nf) k = Math.max(0.02, Math.min(1, (Math.sqrt(c2) - 0.25) / NEAR_FADE));
+        const bob = (near ? Math.abs(Math.sin(T * 2.6 + m.phase[i])) * 0.03 * Math.max(m.walk[i * 2], 0.25) : 0);
+        if (Math.abs(k - m.scaleK[i]) > 0.01 || bob > 0.001 || near) {
           m.scaleK[i] = k;
           dummy2.position.set(r.x, r.y + bob, r.z);
           dummy2.rotation.set(0, r.ry, 0);

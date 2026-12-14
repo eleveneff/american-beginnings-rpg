@@ -295,7 +295,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
   // (x = -12 / x = 2 in the corridor, z = 120 on the south face) and only bulges outward, into the ice. Irregular
   // tops with serac teeth, deep-blue crevasses, dirty debris bands near the foot, a snow cap on top. Built in
   // ~20 m segments (each mesh centred on its segment) so the camera culls the ones out of view.
-  { const grnd = rng(1200), lamIce = lam;
+  { const grnd = rng(1200), lamIce = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x34404c });   // v4.1 (Gemini audit #3): a cool sheen on the ice faces
     const C = { dirt: new THREE.Color('#8e9aa3'), ice: new THREE.Color('#bcd6ea'), pale: new THREE.Color('#dbe9f4'), blue: new THREE.Color('#6fa8d8'), deep: new THREE.Color('#2f6aa3'), band: new THREE.Color('#9aa3a6'), snow: new THREE.Color('#f1f5f9') };
     const n1 = (u, s) => Math.sin(u * 0.11 + s) * 0.5 + Math.sin(u * 0.27 + s * 2.1) * 0.3 + Math.sin(u * 0.63 + s * 0.7) * 0.2;
     function wall({ a0, a1, along, face, out, hMin, hMax, capW, step, seed, cornerA, segLen = 20 }) {

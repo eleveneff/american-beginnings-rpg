@@ -5,7 +5,8 @@ import * as THREE from 'three';
 
 // Shared mini-game kit version. Bump when lib.js, feel.js, sfx.js, runner.js or the rails in index.js change in a way
 // another game (Princess Explorer, Captain Adventure) that copies this kit should know about. See CHANGELOG.md.
-export const KIT_VERSION = 1.1;   // v1.1 (ABRPG v4.0): chasePose + camera roll (feel.js, ctx.roll), kit.clutter, ride.js (toboggan, spray, speed lines)
+export const KIT_VERSION = 1.2;   // v1.1 (ABRPG v4.0): chasePose + camera roll (feel.js, ctx.roll), kit.clutter, ride.js (toboggan, spray, speed lines)
+// v1.2 (ABRPG v4.1): chasePose minY (camera floor over water), ride.js swellRoll + makeRipples. Additive; v1.1 games run unchanged.
 import { mergeGeometries, mergeVertices } from 'three/addons/BufferGeometryUtils.js';
 
 export { THREE };

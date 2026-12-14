@@ -4,6 +4,7 @@
 // Dr. Samuel Prescott joined them. Revere was captured in Lincoln; Prescott reached Concord.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
+import { chaseCam, turnRoll } from './feel.js';
 
 export default {
   title: 'The Midnight Ride', icon: '🐎', era: 'April 18–19, 1775', act: 'Steer past the patrol',
@@ -96,6 +97,8 @@ export default {
       update(dt, inp) {
         if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
+        // v4.1 (kit v1.1): the chase camera follows her across the road and leans into the steer (it was a fixed camera)
+        { const top = easy ? 8.2 : 9.6; chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.2, fov0: 58, fovKick: 10, roll: turnRoll(clamp(-R.vx / 5.0, -1, 1), R.speed / top) }); }
         if (!toldCapture && R.t > LEN * 0.45) { toldCapture = true; ctx.msg('A patrol has taken Revere! Ride on with Prescott toward Concord.', 'info', 2.0); }
         if (bumps >= LIVES) { ended = true; return ctx.lose('Too many patrols! The alarm did not get through. You woke ' + got + ' houses.'); }
         if (R.t >= LEN) { ended = true; return got >= NEED ? ctx.win('Prescott got through! You woke ' + got + ' houses, and Concord is warned.') : ctx.lose('You reached Concord, but only ' + got + ' houses were warned. You need ' + NEED + '.'); }

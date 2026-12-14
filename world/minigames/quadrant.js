@@ -5,6 +5,7 @@
 // v3.14: drifting night clouds pause a reading (never undo it); the history gate (pointer stars) comes when she first
 // sights Polaris; after two readings the quadrant shows a labeled latitude reading she reports. Master: 80 s, smaller ring, bigger roll, longer cloud cover.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { makeSpring } from './ride.js';
 
 const D2R = Math.PI / 180;
 // [az, el] in degrees as seen from the deck facing north (az > 0 = to the left on screen)
@@ -98,6 +99,7 @@ export default {
     const qMesh = kit.mesh(qFrame); quad.add(qMesh);
     const bob = kit.mesh([P(CYL(0.01, 0.01, 0.55, 5), '#c8b060', 0, -0.28, 0), P(SPH(0.05, 6, 4), '#c8b060', 0, -0.58, 0)]); quad.add(bob);
     quad.position.set(1.05, 1.55, 0.15); quad.scale.setScalar(0.85); ship.add(quad); kit.ink(quad);
+    const plumb = makeSpring(26, 5);
     let saz = -6, sel = 12, phase = 'find', t = 0, wrong = 0, hold = 0, readings = 0, need = 2, ended = false, pend = null, hinted = false, drifted = false;
     const polW = new THREE.Vector3(), tmp = new THREE.Vector3(), q = new THREE.Quaternion();
     const polAzEl = () => { tmp.copy(dir(POL[0], POL[1])).applyQuaternion(skyG.quaternion); return [Math.atan2(tmp.x, tmp.z) / D2R, Math.asin(tmp.y / tmp.length()) / D2R]; };
@@ -129,7 +131,8 @@ export default {
         covered = false; for (const c of clouds) { if (!c.on) continue; c.az -= CLOUD_SPD * dt; c.s.position.copy(dir(c.az, c.el, R - 3)); if (c.az < -50) { c.on = false; c.s.visible = false; } else if (Math.hypot(c.az - POL[0], c.el - POL[1]) < CLOUD_R) covered = true; }
         brightP.material.size = 5.5 + Math.sin(t * 3.1) * 0.5;   // a slow twinkle
         lglow.scale.setScalar(1.3 + Math.sin(t * 13) * 0.06 + Math.sin(t * 7.3) * 0.05); lamp.intensity = 1.1 + Math.sin(t * 11) * 0.12;   // lantern flicker
-        if (bob) bob.rotation.z = -skyG.rotation.z; // plumb hangs true while the ship rolls
+        // v4.1 (kit v1.1 makeSpring): the plumb still settles true, but swings a little behind the roll like a real weight on a string
+        if (bob) bob.rotation.z = plumb.step(dt, -skyG.rotation.z);
         if (phase === 'find' && !easy && t > 14 && guideK < 0.75) guideK = Math.max(guideK, Math.min(0.75, (t - 14) / 18));
         if (phase === 'find' && t > 14 && !hinted) { hinted = true; ctx.msg('Follow the two stars at the end of the Dipper\'s cup, straight up to Polaris.', 'info', 3.2); }
         guide.geometry.setDrawRange(0, Math.round(guideK * 21));

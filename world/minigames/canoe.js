@@ -9,7 +9,8 @@
 // Haudenosaunee war parties ambushed fur convoys (worst in the 1640s). The game squeezes the raids into one trip (fact text says so).
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
-import { chaseCam } from './feel.js';
+import { chaseCam, turnRoll } from './feel.js';
+import { makeSpring, makeSpray, makeSpeedLines, makeRipples, swellRoll } from './ride.js';
 
 export default {
   title: 'Run the Rapids', icon: '🛶', era: 'New France · 1610s–1640s', act: 'Duck / Portage',
@@ -52,6 +53,9 @@ export default {
     const pads = []; for (const [z, c] of [[1.75, '#7a4a2a'], [-1.75, '#4a5a3a']]) { const p = person(kit, { coat: c, skin: '#a8724a', hair: '#1a120a', pants: '#5a3a24' }); p.position.set(0, -0.08, z); p.scale.setScalar(0.92); const pd = kit.mesh([P(CYL(0.025, 0.025, 1.4, 5), '#8a6238', 0, 0, 0), P(BOX(0.16, 0.42, 0.03), '#8a6238', 0, -0.8, 0)]); pd.position.set(0, 0.95, 0.25); p.add(pd); p.userData.pd = pd; hull.add(p); pads.push(p); }
     root.add(canoe); kit.ink(canoe);
     const wake = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 3), kit.basic({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(i ? 0.5 : -0.5, 0.1, -3.8); m.rotation.z = i ? -0.2 : 0.2; canoe.add(m); wake.push(m); }
+    // v4.1 ride feel (three-vehicle-ride-feel + three-water-and-sky skills): stroke ripples (one pooled InstancedMesh), bow spray in white
+    // water, speed streaks only in the rapids, and a damped wobble on the hull after a rock or log (k 40, c 8).
+    const ripples = makeRipples(kit, root, { n: 12, life: 1.2, opacity: 0.5 }), spray = makeSpray(kit, { color: '#f4fbff', gap: 0.06, n: 2 }), streaks = makeSpeedLines(kit, root, { n: 28, spread: 4.5, reach: 12 }), wob = makeSpring(40, 8);
     const stuck = new THREE.Group(); hull.add(stuck);   // arrows that thudded into packs or bark stay there (max 8)
     const arrowGeo = () => kit.mesh([P(CYL(0.018, 0.018, 0.95, 4), '#8a6a3a', 0, 0, 0, Math.PI / 2), P(CONE(0.04, 0.12, 4), '#5a5a5a', 0, 0, 0.52, Math.PI / 2), P(BOX(0.01, 0.08, 0.16), '#e8e0d0', 0, 0.03, -0.42), P(BOX(0.08, 0.01, 0.16), '#c84a2a', 0, 0.03, -0.42)]);
     // props
@@ -95,7 +99,7 @@ export default {
         if (eT <= 0 && inRapAhead < 0 && !quiet) { eT = 6 + ctx.rnd() * 3; const sd = ctx.rnd() < 0.5 ? 1 : -1; R.add(geoEddy(), { x: sd * (W - 0.4), z: 33, r: 0.75, kind: 'good', what: 'eddy' }); R.add(geoRock(0.8), { x: sd * (W + 1.4), z: 34.4, kind: 'deco' }); }
         if (dT <= 0) { dT = 0.55 + ctx.rnd() * 0.5; const side = ctx.rnd() < 0.5 ? 1 : -1; R.add(geoBank(), { x: side * 6.8, z: 35, y: 0.2, kind: 'deco' }); R.add(geoSpruce(0.8 + ctx.rnd() * 0.6), { x: side * (7.0 + ctx.rnd() * 1.5), z: 35, y: 0.3, kind: 'deco' }); }
       },
-      onBad(it) { kit.puff(new THREE.Vector3(it.x, 0.3, 0.6), '#ffffff', 12, { spread: 0.9, up: 1.6 }); R.vx += (R.px >= it.x ? -1 : 1) * 3; if (ctx.feel) ctx.feel.startShake(0.12, 0.07); ctx.sfx('splash');
+      onBad(it) { kit.puff(new THREE.Vector3(it.x, 0.3, 0.6), '#ffffff', 12, { spread: 0.9, up: 1.6 }); R.vx += (R.px >= it.x ? -1 : 1) * 3; wob.v += (R.px >= it.x ? 1 : -1) * 2.4; if (ctx.feel) ctx.feel.startShake(0.12, 0.07); ctx.sfx('splash');
         if (ctx.grace((it.what === 'log' ? 'Thunk! A log.' : 'Scrape! A rock.') + ' Steer for open water. This first one does not count.')) { st(); return; }
         hullN--; ctx.miss('rock'); ctx.msg(it.what === 'log' ? 'Thunk! A log dents the bark.' : 'Scrape! The rock tears the bark.', 'bad', 1.1); ctx.flash('bad'); },
       onGood(it) { if (it.what === 'eddy') { const was = hullN; hullN = Math.min(hull0, hullN + 1); ctx.msg(was < hullN ? '🌀 Eddy! Gum the seams with spruce gum (+1 🛶).' : '🌀 Eddy! A calm spot to catch your breath.', 'good', 1.6); ctx.sfx('ok'); kit.puff(new THREE.Vector3(R.px, 0.3, 0.4), '#bff4ff', 10, { spread: 0.8, up: 1 }); if (ctx.feel) ctx.feel.markOk(0.2); } },
@@ -152,7 +156,7 @@ export default {
         if (ended) return;
         pt += dt; if (duckT > 0) duckT -= dt; if (duckCD > 0) duckCD -= dt;
         const inRap = RAPS.some(([a, b]) => R.dist > a * DIST - 2 && R.dist < b * DIST + 4); rapK = lerp(rapK, inRap ? 1 : 0, Math.min(1, dt * 2.5));
-        R.speed = SPEED * (1 + 0.3 * rapK) * (duckT > 0 ? 0.7 : 1) * (portT > 0 ? 0.55 : 1);
+        R.speed = SPEED * (1 + 0.3 * rapK) * (duckT > 0 ? 0.7 : 1) * (portT > 0 ? 0.55 : 1) * (portT > 0 || duckT > 0 ? 1 : 1 + 0.05 * Math.sin(pt * (5 + 3 * rapK) - 0.6));   // v4.1: a zero-mean surge with each stroke
         const d0 = R.dist; R.update(dt, portT > 0 || duckT > 0 ? { x: 0, y: 0 } : inp); const sp = (R.dist - d0) / Math.max(dt, 1e-4);
         river.tick(R.dist); banks.forEach(b => b.tick(R.dist)); foam.tick(R.dist * 1.15); foam.mesh.material.opacity = 0.7 * rapK; st();
         for (const it of R.objs) if (!it.dead && it.what === 'eddy') it.obj.userData.swirl.rotation.z += dt * 2.2;
@@ -160,15 +164,20 @@ export default {
         // portage: canoe flipped overhead, walked along the bank trail; then back in the water
         let k = 0; if (portT > 0) { portT -= dt; k = clamp(Math.min(portT, PORT - portT) * 2, 0, 1); }
         hull.position.x = k * (carryX * 6.4 - R.px);
-        hull.rotation.z = k * Math.PI; pads.forEach((p, i) => { p.position.y = -0.08 + k * 1.23; p.rotation.z = -k * Math.PI; if (k > 0) { p.userData.armL.rotation.x = p.userData.armR.rotation.x = -k * 2.6; p.userData.pd.visible = k < 0.5; } else p.userData.pd.visible = true; });
+        hull.rotation.z = k * Math.PI + (k > 0 ? 0 : wob.step(dt, 0)); pads.forEach((p, i) => { p.position.y = -0.08 + k * 1.23; p.rotation.z = -k * Math.PI; if (k > 0) { p.userData.armL.rotation.x = p.userData.armR.rotation.x = -k * 2.6; p.userData.pd.visible = k < 0.5; } else p.userData.pd.visible = true; });
         if (k <= 0) pads.forEach((p, i) => { const a = pt * (5 + 3 * rapK) + i * 1.3, sd = (Math.floor(pt * (5 + 3 * rapK) / Math.PI / 2) % 2) ? 1 : -1; const crouch = duckT > 0 ? 1 : 0;
           p.userData.pd.position.x = 0.35 * sd; p.userData.pd.rotation.x = crouch ? 1.2 : Math.sin(a) * 0.7; p.userData.armR.rotation.x = p.userData.armL.rotation.x = crouch ? -0.3 : -0.6 + Math.sin(a) * 0.5; p.position.y = -0.08 - crouch * 0.45; p.rotation.x = crouch * 0.5; });
         const bob = ctx.wave(R.px, 0, 'fresh') + rapK * 0.12 * Math.sin(pt * 9);
         hull.position.y = k > 0 ? k * 1.4 : bob; hull.rotation.x = k > 0 ? 0 : rapK * 0.07 * Math.sin(pt * 7);
         ctx.placeHero(R.px + hull.position.x, (k > 0 ? 0.24 * k + (bob - 0.2) * (1 - k) : bob - 0.2) - (duckT > 0 ? 0.55 : 0), k > 0 ? 0.2 : -0.55, 0, k > 0 ? 2.5 : 0);
         wake.forEach(w => w.material.opacity = k > 0 ? 0 : 0.22 + 0.2 * (R.speed / SPEED) + 0.25 * rapK + 0.08 * Math.sin(pt * 6));
-        { const port = ctx.portrait(); chaseCam(ctx, { x: (R.px + hull.position.x) * (port ? 0.45 : 0.8), y: bob, speed: R.speed, top: SPEED * 1.3, behind: port ? 10.5 : 7.4, height: port ? 5.4 : 3.8, look: 12, lookY: 0.9, fov0: port ? 66 : 58, fovKick: 12 }); }
-        { const hit = k <= 0 && duckT <= 0 && Math.sin(pt * (5 + 3 * rapK)) > 0.92; if (hit && !paddled) ctx.sfx('paddle'); paddled = hit; }
+        // v4.1: lean into the steer, a swell roll that grows in white water (+-1.3 deg calm, about +-2.5 in rapids), and a floor 1.6 m over the water
+        { const port = ctx.portrait(); chaseCam(ctx, { x: (R.px + hull.position.x) * (port ? 0.45 : 0.8), y: bob, speed: R.speed, top: SPEED * 1.3, behind: port ? 10.5 : 7.4, height: port ? 5.4 : 3.8, look: 12, lookY: 0.9, fov0: port ? 66 : 58, fovKick: 12, minY: 1.6,
+          roll: k > 0 ? 0 : turnRoll(clamp(-R.vx / 4.6, -1, 1), R.speed / SPEED, 0.06) + swellRoll(pt, 0.02 + 0.022 * rapK, 0.9 + 0.8 * rapK) }); }
+        { const hit = k <= 0 && duckT <= 0 && Math.sin(pt * (5 + 3 * rapK)) > 0.92; if (hit && !paddled) { ctx.sfx('paddle'); const sd = (Math.floor(pt * (5 + 3 * rapK) / Math.PI / 2) % 2) ? 1 : -1; for (const z of [1.75, -1.75]) ripples.spawn(R.px + sd * 0.75, 0.12, z + 0.2, 0.9 + 0.4 * rapK); } paddled = hit; }
+        ripples.step(dt, -sp * dt);   // rings drift back with the river
+        if (k <= 0 && rapK > 0.4) spray.step(dt, R.px, 0.35, 2.4, sp);
+        streaks.update(R.px, 0.1, 0, rapK > 0.3 && k <= 0 ? 0.6 + 0.4 * rapK : 0, pt);
         if (fallsIt && !fallsIt.dead && !fallsIt.passed && fallsIt.z < 1.2) { fallsIt.passed = true;
           if (portW) { portW = false; ctx.actLabel('Duck', 'E'); kit.puff(new THREE.Vector3(R.px, 0.3, 0.6), '#fff', 16, { spread: 1.2, up: 2.2 }); ctx.sfx('splash'); if (ctx.feel) ctx.feel.startShake(0.2, 0.12);
             if (ctx.grace('Whoa! The Lachine Rapids nearly swamp the canoe. Next time press E at the yellow sign. This one does not count.')) st();

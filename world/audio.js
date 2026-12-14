@@ -7,7 +7,7 @@ const KEY = 'americanBeginningsRPG_sound';
 const MG_KEY = 'abrpg-mg-mute'; // pre-v3.6 mini-game mute; migrated once
 
 let ac = null, master = null, sfxG = null, ambG = null, duckG = null;
-let unlocked = false, asked = false, on = true, vol = 0.8;
+let unlocked = false, asked = false, on = true, vol = 0.8, held = false;
 let amb = null, ambSid = null, ducking = false, footT = 0, lastUi = 0, askTimer = 0, inited = false;
 
 function quiet() { return !!(window.__world && window.__world.quiet); }
@@ -256,7 +256,10 @@ export function showPrompt() {
 export function maybeAsk() {
   if (quiet() || asked) return;
   if (askTimer) return;
-  askTimer = setTimeout(() => { askTimer = 0; if (!quiet() && !asked) showPrompt(); }, 2500);
+  // v4.1: never pop the sound prompt while a finger or mouse button is held (a drag-and-drop card in flight would land on the
+  // prompt's full-screen backdrop and be lost); wait for the release, then ask.
+  const fire = () => { askTimer = 0; if (quiet() || asked) return; if (held) { askTimer = setTimeout(fire, 700); return; } showPrompt(); };
+  askTimer = setTimeout(fire, 2500);
 }
 
 export function helpHtml() {
@@ -296,6 +299,8 @@ export function init() {
   inited = true; load();
   const gest = () => { unlock(); maybeAsk(); };
   window.addEventListener('pointerdown', gest, { capture: true });
+  window.addEventListener('pointerdown', () => { held = true; }, { capture: true });
+  for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, () => { held = false; }, { capture: true });
   window.addEventListener('keydown', gest, { capture: true });
   window.addEventListener('touchstart', gest, { capture: true, passive: true });
   document.addEventListener('click', onUiClick, true);

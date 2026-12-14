@@ -112,7 +112,10 @@ function backdrop(look, fog) {   // v2: real geometry (one opaque strip per laye
 }
 
 // ---------- toon clouds
-function cloudTex(col) {
+const TEXC = new Map();   // v4.1 (Gemini audit #31): one canvas per look, shared by every level; userData.shared keeps disposeScene off it
+const shared = (key, make) => { let t = TEXC.get(key); if (!t) { t = make(); t.userData.shared = true; TEXC.set(key, t); } return t; };
+function cloudTex(col) { return shared('cloud|' + col, () => cloudTex0(col)); }
+function cloudTex0(col) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'), r = rng(7);
   const base = C(col), shade = base.clone().lerp(C('#b8c4d2'), 0.45);
   const puffs = []; for (let i = 0; i < 7; i++) puffs.push([40 + i * 28 + r() * 10, 78 - Math.sin(i / 6 * Math.PI) * 26 - r() * 8, 22 + Math.sin(i / 6 * Math.PI) * 18 + r() * 6]);
@@ -131,7 +134,8 @@ function clouds(look) {   // v2: all clouds in ONE mesh (flat cards facing the m
 }
 
 // ---------- water ripples (a drifting texture on the existing water; no extra layer)
-function rippleTex() {
+function rippleTex() { return shared('ripple', rippleTex0); }
+function rippleTex0() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), r = rng(5);
   g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 46; i++) { const x = r() * 128, y = r() * 128, w = 6 + r() * 16; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,0.95)' : 'rgba(190,190,190,0.7)'; g.lineWidth = 1.2 + r() * 1.3;
@@ -190,7 +194,7 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
   if (lvl.waterfx) { out.parts.water = 0; }
   else { const waters = [lvl.water, scene.getObjectByName('meltwater')].filter(Boolean), rip = rippleTex();
     for (const w of waters) { if (!w.material || w.material.map) continue; w.geometry.computeBoundingBox(); const bb = w.geometry.boundingBox, sx = (bb.max.x - bb.min.x) / 7, sz = (bb.max.z - bb.min.z || bb.max.y - bb.min.y) / 7;
-      const t = rip.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, sx), Math.max(1, sz)); w.material.map = t; w.material.color.multiplyScalar(1.06); w.material.needsUpdate = true; out.water.push(t); }
+      const t = rip.clone(); t.userData = {}; t.needsUpdate = true; t.repeat.set(Math.max(1, sx), Math.max(1, sz)); w.material.map = t; w.material.color.multiplyScalar(1.06); w.material.needsUpdate = true; out.water.push(t); }
     out.parts.water = out.water.length; }
   // 4 · walk-through ground detail
   const rnd = rng(sid.charCodeAt(1) * 977), bounds = B.BOUNDS || { x0: -60, x1: 60, z0: -60, z1: 60 };

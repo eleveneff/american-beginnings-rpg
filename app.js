@@ -5,7 +5,7 @@
   var C = window.GAME_CONTENT;
   var SAVE_KEY = "americanBeginningsRPG_v1";
   var DEFAULT_TUNIC = "#a68a64"; /* undyed homespun until the first badge */
-  var GAME_VERSION = "v4.2.0";
+  var GAME_VERSION = "v4.3.0";
   var $screen = document.getElementById("screen");
 
   /* ---------------- utilities ---------------- */
@@ -295,7 +295,7 @@
   }
   var toastT; function toast(msg) { var t = document.getElementById("toast"); t.innerHTML = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 3200); }
   var vidTimers = [];
-  function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); window.__abrpgCharSelect = false; }
   function vrec(key) { return S.videos[key] || (S.videos[key] = { views: 0, captions: 0, ended: 0, checked: 0, best: 0, right: 0, wrong: 0, stars: 0, firstAt: now(), lastAt: null }); }
   function wireVideos(root) {
     $all(".vslot", root).forEach(function (slot) {
@@ -457,20 +457,43 @@
     if (!S.players[sid]) charSelect(sid); else sectionIntro(sid);
   }
   function charSelect(sid) {
-    var s = sectionById(sid), gender = currentPlayer().gender === "boy" ? "boy" : "girl", name = null;
+    var s = sectionById(sid), gender = currentPlayer().gender === "boy" ? "boy" : "girl";
+    var initNames = gender === "girl" ? C.girlNames : C.boyNames;
+    var name = initNames && initNames.length ? initNames[0] : null;
+    var sndSaved = null;
+    try { sndSaved = JSON.parse(localStorage.getItem("americanBeginningsRPG_sound") || "null"); } catch (e) { }
+    var sndAsked = !!(sndSaved && sndSaved.asked);
+    var sndOn = sndSaved && typeof sndSaved.on === "boolean" ? sndSaved.on : true;
     function draw() {
       var names = gender === "girl" ? C.girlNames : C.boyNames;
-      var h = '<div class="panel"><h2>' + s.icon + " " + esc(s.title) + " · Who are you?</h2><p>You live in this time and place. Choose your hero for this land.</p>" +
+      if (!name && names && names.length) name = names[0];
+      var h = '<div class="panel"><h2>' + s.icon + " " + esc(s.title) + " · Who are you?</h2><p>Ready to go! Tap <b>Begin</b> right away, or customize your hero" + (!sndAsked ? " and sound" : "") + " below.</p>" +
         '<div class="pick" id="pg"><button data-g="girl" class="' + (gender === "girl" ? "sel" : "") + '">👧 Girl</button><button data-g="boy" class="' + (gender === "boy" ? "sel" : "") + '">👦 Boy</button></div><p><b>Pick a name:</b></p><div class="pick" id="pn">';
       names.forEach(function (n) { h += '<button data-n="' + esc(n) + '" class="' + (name === n ? "sel" : "") + '">' + esc(n) + "</button>"; });
-      h += '</div><p><b>…or type your own:</b></p><input class="answer" id="custom" maxlength="20" placeholder="Custom name" value="' + (name && names.indexOf(name) < 0 ? esc(name) : "") + '"><br><br><button class="btn" id="b-go">Begin the adventure ▶</button></div>';
+      h += '</div><p><b>…or type your own:</b></p><input class="answer" id="custom" maxlength="20" placeholder="Custom name" value="' + (name && names.indexOf(name) < 0 ? esc(name) : "") + '">';
+      if (!sndAsked) {
+        h += '<div class="pick-sound"><b>Sound:</b> <button type="button" class="chip' + (sndOn ? " sel" : "") + '" id="cs-snd-on">🔊 Sound on</button><button type="button" class="chip' + (!sndOn ? " sel" : "") + '" id="cs-snd-off">🔇 Sound off</button></div>';
+      }
+      h += '<br><button class="btn" id="b-go">Begin the adventure ▶</button></div>';
       show(h);
-      $all("#pg button").forEach(function (b) { b.onclick = function () { gender = b.getAttribute("data-g"); name = null; document.getElementById("hero").innerHTML = heroSVG({ gender: gender }); draw(); }; });
+      window.__abrpgCharSelect = !sndAsked;   // v4.3.0: hold back the separate Sound? prompt while the inline choice is shown
+      if (!sndAsked) { var askEl0 = document.getElementById("snd-ask"); if (askEl0) askEl0.remove(); }
+      $all("#pg button").forEach(function (b) { b.onclick = function () { gender = b.getAttribute("data-g"); var nl = gender === "girl" ? C.girlNames : C.boyNames; name = nl && nl.length ? nl[0] : null; document.getElementById("hero").innerHTML = heroSVG({ gender: gender }); draw(); }; });
       $all("#pn button").forEach(function (b) { b.onclick = function () { name = b.getAttribute("data-n"); draw(); }; });
+      if (!sndAsked) {
+        on("cs-snd-on", function () { sndOn = true; draw(); });
+        on("cs-snd-off", function () { sndOn = false; draw(); });
+      }
       document.getElementById("hero").innerHTML = heroSVG({ gender: gender });
       on("b-go", function () {
         var c = document.getElementById("custom").value.trim();
         var nm = c || name; if (!nm) { toast("Pick a name or type your own!"); return; }
+        if (!sndAsked && !(window.__world && window.__world.quiet)) {
+          try {
+            if (window.ABAudio && typeof window.ABAudio.setOn === "function") window.ABAudio.setOn(sndOn);
+            var askEl = document.getElementById("snd-ask"); if (askEl) askEl.remove();
+          } catch (e) { }
+        }
         S.players[sid] = { gender: gender, name: nm.slice(0, 20), at: now() }; save(); renderHero(); sectionIntro(sid);
       });
     }
@@ -562,17 +585,39 @@
   }
   /* v3.10: optional YouTube "Go deeper" videos. They play in a modal at 1.25x
      (the viewer can change the speed), never pay stars, and never gate a scroll. */
+  function goDeeperNotesList(sid, l) {
+    var map = C.goDeeperNotes && C.goDeeperNotes[sid];
+    var list = (map && l && l.topic && map[l.topic]) ? map[l.topic].slice() : [];
+    if (l && l.goDeeperNotes && l.goDeeperNotes.length) list = list.concat(l.goDeeperNotes);
+    return list;
+  }
   function goDeeperBlock(sid, l) {
-    var list = goDeeperList(sid, l); if (!list.length) return "";
-    var h = '<div class="go-deeper"><div class="go-deeper-h">🎥 Go deeper <small>(optional · watch here · no stars)</small></div>';
-    list.forEach(function (v) {
-      var id = String(v.yt || v.id || "");
-      h += '<button type="button" class="btn alt small go-deeper-btn" data-yt="' + esc(id) + '" data-title="' + esc(v.title || "Watch") + '" data-source="' + esc(v.source || "") + '" data-note="' + esc(v.note || "") + '">▶ ' + esc(v.title || "Watch");
-      if (v.source) h += ' <span class="go-deeper-src">(' + esc(v.source) + ")</span>";
-      h += "</button>";
-      if (v.note) h += '<span class="go-deeper-note">' + esc(v.note) + "</span>";
-    });
-    return h + "</div>";
+    var list = goDeeperList(sid, l), notes = goDeeperNotesList(sid, l);
+    if (!list.length && !notes.length) return "";
+    var h = "";
+    if (notes.length) {
+      h += '<div class="go-deeper go-deeper-notes"><div class="go-deeper-h">📜 Go deeper: Primary-Source Notes <small>(exact records vs. later folklore)</small></div>';
+      notes.forEach(function (n) {
+        h += '<details class="gd-note-card" open><summary><b>' + esc(n.title) + '</b> <span class="gd-date">(' + esc(n.date) + ')</span></summary>' +
+          '<div class="gd-src"><b>Source:</b> ' + esc(n.source) + '</div>' +
+          '<blockquote class="gd-quote">“' + esc(n.quote) + '”</blockquote>' +
+          '<p class="gd-rec"><b>Recorded at the time:</b> ' + esc(n.recorded) + '</p>' +
+          '<p class="gd-folk"><b>Later folklore:</b> ' + esc(n.folklore) + '</p></details>';
+      });
+      h += "</div>";
+    }
+    if (list.length) {
+      h += '<div class="go-deeper"><div class="go-deeper-h">🎥 Go deeper <small>(optional · watch here · no stars)</small></div>';
+      list.forEach(function (v) {
+        var id = String(v.yt || v.id || "");
+        h += '<button type="button" class="btn alt small go-deeper-btn" data-yt="' + esc(id) + '" data-title="' + esc(v.title || "Watch") + '" data-source="' + esc(v.source || "") + '" data-note="' + esc(v.note || "") + '">▶ ' + esc(v.title || "Watch");
+        if (v.source) h += ' <span class="go-deeper-src">(' + esc(v.source) + ")</span>";
+        h += "</button>";
+        if (v.note) h += '<span class="go-deeper-note">' + esc(v.note) + "</span>";
+      });
+      h += "</div>";
+    }
+    return h;
   }
   function scrollBody(l) {
     var h = l.source ? sourceBlock(l) : videoBlock(l);

@@ -890,17 +890,18 @@ function ui() {
   const mb = document.createElement("button"); mb.id = "w-mode"; mb.className = "chip"; mb.title = "Switch between walking the 3D world and the classic screens"; mb.onclick = () => { mb.blur(); setMode(mode() === "walk" ? "classic" : "walk", true); };
   tb.insertBefore(back, document.getElementById("btn-inv")); tb.appendChild(mb);
   const h = document.createElement("div"); h.id = "w-hud"; h.hidden = true;
-  h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span></div><div id="w-era"></div>' +
+  h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span><span id="w-sprint-ind" hidden>🏃 Sprinting</span></div><div id="w-era"></div>' +
     '<button id="w-prompt" hidden></button>' +
-    '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-use" aria-label="Use">✋ Use</button>' +
+    '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-sprint" aria-label="Sprint to marker" aria-pressed="false" title="Sprint toward next marker (Shift)">🏃 Sprint</button><button id="w-use" aria-label="Use">✋ Use</button>' +
     '<div id="w-tools"><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button><button id="w-mute" class="chip" title="Sound on/off">🔊 Sound</button></div>' +
-    '<div id="w-keys">W forward · Z back · A left · S right (or arrows) to walk · drag to look · <b>E</b> to use</div>';
+    '<div id="w-keys">W forward · Z back · A left · S right (or arrows) to walk · <b>Shift</b> to sprint · drag to look · <b>E</b> to use</div>';
   document.body.appendChild(h);
   const c = document.createElement("div"); c.id = "w-card"; c.hidden = true; document.body.appendChild(c);
   const f = document.createElement("div"); f.id = "w-fade"; document.body.appendChild(f);
   const ban = document.createElement("div"); ban.id = "w-banner"; ban.hidden = true; document.body.appendChild(ban);
   document.getElementById("w-prompt").onclick = e => { e.currentTarget.blur(); useRing(); };
   document.getElementById("w-use").onclick = e => { e.currentTarget.blur(); useRing(); };
+  document.getElementById("w-sprint").onclick = e => { e.currentTarget.blur(); toggleSprint(); };
   document.getElementById("w-help").onclick = e => { e.currentTarget.blur(); helpCard(); };
   document.getElementById("gfx-mode").onclick = e => { e.currentTarget.blur(); if (L.gfx) L.gfx.cycle(); };
   const obj = document.getElementById("w-obj");
@@ -1332,10 +1333,11 @@ window.addEventListener("keydown", e => {
   if (L.phase !== "active") return;
   if (L.cardOpen) { if (e.key === "Escape") closeCard(); return; }
   const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-  if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") { shiftHeld = true; }
+  if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); sprintAuto = false; e.preventDefault(); }
   if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") { if (!e.repeat) useRing(); e.preventDefault(); }
 });
-window.addEventListener("keyup", e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
+window.addEventListener("keyup", e => { if (e.code === "ShiftLeft" || e.code === "ShiftRight") shiftHeld = false; if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
 // v3.14.0: reset keys, stick and Use on hide / blur / pagehide (iOS) so a held input never walks her after a tab switch
 window.addEventListener("blur", () => clearHeld());
 window.addEventListener("pagehide", () => clearHeld());
@@ -1348,9 +1350,20 @@ function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
 function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
-let useArmed = 0, nearHold = 0, lastNear = null;   // v3.5.3: 120 ms Use buffer + 140 ms coyote after leaving a ring
+let useArmed = 0, nearHold = 0, lastNear = null, shiftHeld = false, sprintAuto = false, sprintingNow = false, sprintStuckT = 0;   // v3.5.3 + v4.3.0 sprint
+function syncSprintUI() {
+  const b = document.getElementById("w-sprint"), ind = document.getElementById("w-sprint-ind");
+  if (b) { b.classList.toggle("on", !!sprintingNow); b.setAttribute("aria-pressed", sprintingNow ? "true" : "false"); }
+  if (ind) ind.hidden = !sprintingNow;
+}
+function toggleSprint() {
+  if (L.phase !== "active" || L.cardOpen || L.frozen || (MGM && MGM.active())) return false;
+  sprintAuto = !sprintAuto; sprintStuckT = 0;
+  sprintingNow = sprintAuto; syncSprintUI();
+  return sprintAuto;
+}
 function clearHeld() {   // hoisted; only called from events / phase changes after init
-  keys.clear(); useArmed = 0;
+  keys.clear(); useArmed = 0; shiftHeld = false; sprintAuto = false; sprintingNow = false; sprintStuckT = 0; syncSprintUI();
   if (typeof joy !== "undefined") { joy.x = joy.y = 0; joy.id = null; }
   if (typeof drag !== "undefined") drag.id = null;
   const knob = document.getElementById("w-knob"), j = document.getElementById("w-joy");
@@ -1598,23 +1611,39 @@ function step(dt, raw) {
   const B = L.mods.B;
   let sx = 0, sf = 0;
   if (!L.cardOpen && !L.frozen) { if (keys.has("f")) sf += 1; if (keys.has("b")) sf -= 1; if (keys.has("r")) sx += 1; if (keys.has("l")) sx -= 1; sx += joy.x; sf += joy.y; }
+  if (Math.hypot(joy.x, joy.y) > 0.15) sprintAuto = false;
   const m = Math.min(1, Math.hypot(sx, sf));
-  let vx = 0, vz = 0, speed = 0;
+  const wantSprint = !L.cardOpen && !L.frozen && (shiftHeld || sprintAuto);
+  let vx = 0, vz = 0, speed = 0, autoMove = false;
+  const tgNow = L.target || nextTarget();
   if (m > 0.01) {
     const camFwdTarget = { x: L.pos.x, z: L.pos.z };
     const dir = camRelative(THREE, { position: { x: L.pos.x - Math.sin(L.camYaw), z: L.pos.z - Math.cos(L.camYaw) } }, camFwdTarget, sx / (Math.hypot(sx, sf) || 1), sf / (Math.hypot(sx, sf) || 1));
-    const wading = inWater(L.pos.x, L.pos.z); speed = (wading ? 1.6 : 4.4) * m;
+    const wading = inWater(L.pos.x, L.pos.z); speed = (wading ? 1.6 : 4.4) * m * (wantSprint ? 1.85 : 1);
     vx = dir.x * speed; vz = dir.z * speed;
     L.yaw = followAngle(L.yaw, Math.atan2(vx, vz), dt, { k: 14, maxRate: 11, snapAbove: 9 });
+  } else if (wantSprint && tgNow && tgNow.def) {
+    const tdx = tgNow.def.x - L.pos.x, tdz = tgNow.def.z - L.pos.z, td = Math.hypot(tdx, tdz);
+    if (td <= 1.35) { sprintAuto = false; }
+    else {
+      autoMove = true;
+      const wading = inWater(L.pos.x, L.pos.z); speed = (wading ? 2.4 : 4.4 * 1.85);
+      vx = (tdx / td) * speed; vz = (tdz / td) * speed;
+      L.yaw = followAngle(L.yaw, Math.atan2(vx, vz), dt, { k: 14, maxRate: 11, snapAbove: 9 });
+      sf = 1;
+    }
   }
+  sprintingNow = wantSprint && (m > 0.01 || autoMove);
+  syncSprintUI();
   const { n, h } = subSteps(dt);
   const p = { x: L.pos.x, z: L.pos.z, blocked: null };
   for (let i = 0; i < n; i++) {
     const ox = p.x, oz = p.z; p.x += vx * h; p.z += vz * h; resolve(p);
-    if (solidAt(p.x, p.z)) { if (!solidAt(p.x, oz)) p.z = oz; else if (!solidAt(ox, p.z)) p.x = ox; else { p.x = ox; p.z = oz; } }   // slide along the shore
+    if (solidAt(p.x, p.z) || (autoMove && inWater(p.x, p.z))) { if (!solidAt(p.x, oz) && !(autoMove && inWater(p.x, oz))) p.z = oz; else if (!solidAt(ox, p.z) && !(autoMove && inWater(ox, p.z))) p.x = ox; else { p.x = ox; p.z = oz; } }   // slide along the shore
   }
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { placeStart(L.zone); p.x = L.pos.x; p.z = L.pos.z; }   // stuck / NaN watchdog
   const moved = Math.hypot(p.x - L.pos.x, p.z - L.pos.z);
+  if (autoMove) { if (moved < 0.01) { sprintStuckT += dt; if (sprintStuckT > 0.45) { sprintAuto = false; sprintingNow = false; syncSprintUI(); } } else sprintStuckT = 0; }
   L.pos.x = p.x; L.pos.z = p.z; L.pos.y += (supportY(p.x, p.z) - L.pos.y) * Math.min(1, dt * 14);
   L.vel = dt > 0 ? moved / dt : 0;
   // camera: travel heading → deadzone yaw (kit F3); a manual drag holds for 2.5 s
@@ -1714,6 +1743,7 @@ window.__world = {
   qc: (t = 10) => { freezeFx(t); clearTransients(); return true; },   // v2.6.2: one call before every QC shot
   polish: () => (L.built && L.lvl.polish ? { parts: L.lvl.polish.parts, exposure: L.lvl.polish.exposure, frozen: FX.frozen, labels: L.lvl.polish.labels.map(s => +s.material.opacity.toFixed(2)) } : null),
   get joy() { const j = document.getElementById("w-joy"); return { id: joy.id, x: joy.x, y: joy.y, float: j.classList.contains("float"), held: j.classList.contains("held"), left: j.style.left, top: j.style.top }; },
+  get sprinting() { return sprintingNow; }, toggleSprint: () => toggleSprint(),
   get useBuf() { return { armed: useArmed, coyote: nearHold, near: !!(near && near.def), last: lastNear && lastNear.def && lastNear.def.id }; },
   layoutHud: () => layoutHud(),
   bgStats, quiet: false

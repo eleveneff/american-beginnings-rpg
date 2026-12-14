@@ -249,6 +249,7 @@ function promptHtml() {
     '<button type="button" class="btn alt" data-snd="off">Sound off</button></div></div></div>';
 }
 export function showPrompt() {
+  if (window.__abrpgCharSelect) return;   // v4.3.0: the character screen has its own inline Sound On/Off choice
   if (quiet() || asked || document.getElementById('snd-ask')) return;
   const w = document.createElement('div'); w.innerHTML = promptHtml(); const el = w.firstChild; document.body.appendChild(el);
   const choose = (v) => { const sl = document.getElementById('snd-vol-ask'); if (sl) vol = Math.max(0, Math.min(1, sl.value / 100)); el.remove(); setOn(v); };
@@ -261,7 +262,7 @@ export function maybeAsk() {
   if (askTimer) return;
   // v4.1: never pop the sound prompt while a finger or mouse button is held (a drag-and-drop card in flight would land on the
   // prompt's full-screen backdrop and be lost); wait for the release, then ask.
-  const fire = () => { askTimer = 0; if (quiet() || asked) return; if (held) { askTimer = setTimeout(fire, 700); return; } showPrompt(); };
+  const fire = () => { askTimer = 0; if (quiet() || asked) return; if (window.__abrpgCharSelect) { askTimer = setTimeout(fire, 700); return; } if (held) { askTimer = setTimeout(fire, 700); return; } showPrompt(); };
   askTimer = setTimeout(fire, 2500);
 }
 

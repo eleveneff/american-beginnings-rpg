@@ -250,9 +250,10 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const TOWN = i => personGeo(['#4a3a2a', '#2a3a5a', '#5a2a2a', '#3a4a3a', '#6a5a44'][i % 5], '#2a2622', i % 3 === 1 ? ['#6a3a3a', '#3a4a6a', '#7a6a4a'][i % 3] : null);
   // v3.12: dress a wharf (it runs west from the shore at sx, half-width hw, length len): bollards along both edges, cargo
   // stacked at the landward end and along the south edge, rope coils by the bollards, a handcart. None of it is on land paths.
+  const bollardSpots = [];
   const wharfCargo = (sx, cz, hw, len, kind) => {
     const r2 = rng(kind === 'long' ? 1768 : 1773);
-    for (let x = sx - 1.2; x > sx - len; x -= 2.6) for (const s of [-1, 1]) add(bollardGeo(), x, cz + s * (hw - 0.22), 0, 1, true, 0.17);
+    for (let x = sx - 1.2; x > sx - len; x -= 2.6) for (const s of [-1, 1]) bollardSpots.push([x, cz + s * (hw - 0.22)]);
     const long = kind === 'long', x0 = long ? sx - 15.2 : sx - 2.2, n = long ? 2 : 5;   // Long Wharf: past its warehouses
     for (let i = 0; i < n; i++) { const x = x0 - i * 2.4 - r2() * 0.4, z = long ? cz + (i % 2 ? 0.6 : -0.6) : cz - hw + 0.75; const k = (i + (long ? 1 : 0)) % 3;
       add(k === 0 ? hogsheadGeo() : k === 1 ? baleGeo() : crateGeo('#8a6a48'), x, z, r2() * 0.6, 0.9, true, 0.17);
@@ -282,6 +283,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(longboatGeo('#6a4a30'), sx - 4.5, cz - 2.9, -Math.PI / 2 + 0.15, 0.8, true, WATER_Y - 0.05);   // a ship's boat bringing troops ashore
     wharfCargo(sx, cz, 1.6, 15.5, 'long');
     add(unionFlagGeo(6), cx - 6, cz + 3.5);
+    add(M([P(CYL(0.08, 0.11, 11.5, 6), '#5a3d24', 0, 5.75, 0), P(BOX(2.0, 0.7, 0.06), '#b82424', 1.0, 11.0, 0)]), sx - 1.5, cz + 2.4);
     line(() => REDCOAT(), cx - 8, cz - 2.5, cx - 3, cz - 2.5, 5, [cx + 10, cz]);
     building(brickHouseGeo(5, 3.6, 3.2, rnd, '#8a7a62'), cx + 6, cz + 6, Math.PI, 5, 3.6, 5.2);
     building(brickHouseGeo(4, 3.4, 3.2, rnd, '#9a4a32'), cx + 7.5, cz - 4, -Math.PI / 2, 4, 3.4, 5.2);
@@ -299,6 +301,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     line(() => REDCOAT(), cx - 6.0, cz + 0.5, cx - 6.15, cz + 2.7, 5, [cx + 6, cz + 3]);
     for (const [hx, hz, ry] of [[cx + 11, cz - 2, -Math.PI / 2], [cx + 11, cz - 9, -Math.PI / 2], [cx - 9, cz - 8, Math.PI / 2]]) building(brickHouseGeo(4, 3.4, 3.4, rnd, rnd() > 0.5 ? '#9a4a32' : '#b8a888'), hx, hz, ry, 4, 3.4, 5.4);
     add(M([P(BOX(1.4, 0.06, 1.0), '#f2f2f0', 0, 0.03, 0)]), cx - 1.5, cz + 3.6, 0.4, 1, false);   // a snow drift
+    add(M([P(CYL(0.07, 0.09, 12.5, 6), '#5a3d24', 0, 6.25, 0), P(BOX(1.8, 0.65, 0.06), '#c99a27', 0.9, 12.0, 0)]), cx + 7.2, cz + 9.2);
     labels.push([STATIONS.kingstreet, '3 · King Street, March 5, 1770', 'the Old State House · the Boston Massacre']);
   }
   // ===== 4 · The Old South Meeting House, December 16, 1773: brick, with its tall white steeple; a crowd at the doors
@@ -316,15 +319,19 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     const ships = [['ship', sx - 7.5, cz + 3.6, 'Dartmouth'], ['ship', sx - 7.5, cz - 3.6, 'Eleanor'], ['brig', sx - 17.5, cz + 3.4, 'Beaver']];
     for (const [k, x, z, n] of ships) { add(ship1770Geo(k, { upper: n === 'Eleanor' ? '#3a3a40' : '#4a3424' }), x, z, -Math.PI / 2, 0.55, true, WATER_Y); occBox(x - 6.5, x + 6.5, z - 2, z + 2, WATER_Y + 4); const sp = labelSprite(n, 4); sp.position.set(x, 8.2, z); sp.name = 'ship-label'; scene.add(sp); }
     wharfCargo(sx, cz, 1.4, 12.5, 'griffin');
-    for (let i = 0; i < 9; i++) add(teaChestGeo(), sx - 3 - rnd() * 14, cz + (rnd() - 0.5) * 9, rnd() * 3, 1, false, WATER_Y - 0.25);   // chests floating in the harbor
-    for (let i = 0; i < 4; i++) add(teaChestGeo(), cx - 4.5 + (i % 2) * 0.8, cz + 2.8 + Math.floor(i / 2) * 0.62, 0.1); box(cx - 5, cx - 3.3, cz + 2.4, cz + 4.1);
+    { const tcg = teaChestGeo(), fList = []; for (let i = 0; i < 9; i++) fList.push([sx - 3 - rnd() * 14, WATER_Y - 0.25, cz + (rnd() - 0.5) * 9, rnd() * 3]);
+      for (let i = 0; i < 4; i++) { const tx = cx - 4.5 + (i % 2) * 0.8, tz = cz + 2.8 + Math.floor(i / 2) * 0.62; fList.push([tx, gy(tx, tz), tz, 0.1]); }
+      const tcm = new THREE.InstancedMesh(tcg, lam, fList.length), o = new THREE.Object3D(); fList.forEach(([x, y, z, ry], idx) => { o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(1); o.updateMatrix(); tcm.setMatrixAt(idx, o.matrix); }); tcm.receiveShadow = true; tcm.userData.noMerge = true; tcm.name = 'tea-chests'; scene.add(tcm); }
+    box(cx - 5, cx - 3.3, cz + 2.4, cz + 4.1);
+    add(M([P(CYL(0.08, 0.11, 12.0, 6), '#5a3d24', 0, 6.0, 0), P(BOX(2.2, 0.08, 0.08), '#5a3d24', 0, 10.2, 0), P(BOX(1.8, 0.65, 0.06), '#2a5a8a', 0.9, 11.4, 0)]), sx - 1.5, cz - 2.4);
     line(i => personGeo(['#5a4a3a', '#3a3a4a', '#6a4a2a'][i % 3], '#3a3026'), cx - 6, cz - 3, cx - 3, cz - 4.5, 3, [sx - 6, cz]);   // protesters (simplified; the disguises were rough blankets and soot)
     labels.push([STATIONS.griffins, "5 · Griffin's Wharf, 1773", 'the Boston Tea Party']);
   }
   // ===== 6 · Faneuil Hall, 1774: the market hall with its grasshopper vane; sheep and rice barrels sent for the closed port
   { const { x: cx, z: cz } = STATIONS.faneuil;
     building(faneuilGeo(rnd), cx - 1, cz + 7.5, Math.PI, 7.4, 4.4, 9.2);
-    for (let i = 0; i < 5; i++) add(sheepGeo(), cx + 6 + (i % 3) * 1.2, cz - 4 + Math.floor(i / 3) * 1.4, rnd() * 6);   // sheep driven from Connecticut towns
+    { const sg = sheepGeo(), sm = new THREE.InstancedMesh(sg, lam, 5), o = new THREE.Object3D(); for (let i = 0; i < 5; i++) { const sx2 = cx + 6 + (i % 3) * 1.2, sz2 = cz - 4 + Math.floor(i / 3) * 1.4; o.position.set(sx2, gy(sx2, sz2), sz2); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(1); o.updateMatrix(); sm.setMatrixAt(i, o.matrix); } sm.castShadow = true; sm.receiveShadow = true; sm.userData.noMerge = true; sm.name = 'sheep'; scene.add(sm); }
+    add(M([P(CYL(0.07, 0.09, 12.0, 6), '#5a3d24', 0, 6.0, 0), P(BOX(1.8, 0.65, 0.06), '#c99a27', 0.9, 11.5, 0)]), cx + 4.8, cz + 7.5);
     box(cx + 5.2, cx + 9.4, cz - 4.8, cz - 1.8);
     for (let i = 0; i < 3; i++) add(barrelGeo(), cx - 7 + i * 0.8, cz - 3); box(cx - 7.6, cx - 4.8, cz - 3.6, cz - 2.4);   // rice from South Carolina
     add(M([P(BOX(1.6, 0.9, 2.4), '#7a5a3a', 0, 0.9, 0), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', 0.85, 0.45, 0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', -0.85, 0.45, 0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', 0.85, 0.45, -0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', -0.85, 0.45, -0.8, 0, 0, Math.PI / 2)]), cx + 11, cz + 6.5, 0.1); box(cx + 10, cx + 12, cz + 5.1, cz + 7.9);   // the post rider's wagon (the post road south)
@@ -378,7 +385,8 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   const rings = ringDefs.map(d => makeRing(scene, d, walkY(d.x, d.z)));
   mergeAO.buildAO();
-  mergeAO.mergeStatic(statics, { cell: 40 });
+  if (bollardSpots.length) { const bg = bollardGeo(), bm = new THREE.InstancedMesh(bg, lam, bollardSpots.length), o = new THREE.Object3D(); bollardSpots.forEach(([x, z], idx) => { o.position.set(x, 0.17, z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); bm.setMatrixAt(idx, o.matrix); }); bm.castShadow = true; bm.receiveShadow = true; bm.userData.noMerge = true; bm.name = 'wharf-bollards'; scene.add(bm); }
+  mergeAO.mergeStatic(statics, { cell: 70 });
 
   let t = 0;
   function update(dt, hero) {

@@ -205,6 +205,7 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M(por), px, pz - D / 2 - 1.2); occBox(px - W / 2, px + W / 2, pz - D / 2 - 2.4, pz - D / 2, gy(px, pz) + 3.2);
     building(adobeGeo(5, 4, 2.8, rnd), cx + 10, cz - 4, -Math.PI / 2, 5, 4, 2.8); building(adobeGeo(4, 4, 2.6, rnd), cx - 9, cz - 3, Math.PI / 2, 4, 4, 2.6);
     add(flagGeo('spain'), cx - 1.5, cz + 2.5);
+    add(M([P(BOX(1.4, 7.5, 1.2), '#d4a678', 0, 3.75, 0), P(BOX(1.6, 0.35, 1.4), '#9a7048', 0, 7.6, 0), P(CYL(0.06, 0.08, 4.2, 5), '#5a3d24', 0, 9.7, 0), P(BOX(1.8, 0.75, 0.06), '#b82424', 0.9, 11.2, 0), P(BOX(1.8, 0.3, 0.07), '#e8b838', 0.9, 11.2, 0)]), cx + 9.2, cz + 7.2);
     const bricks = [P(BOX(1.0, 0.1, 0.5), '#6b4a2c', 0, 0.25, 0.9)]; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) bricks.push(P(BOX(0.45, 0.16, 0.24), j === 2 ? '#8a6a48' : '#a98058', -0.75 + i * 0.5, 0.08, -0.4 + j * 0.32));
     add(M(bricks), cx + 6.5, cz - 4.6, 0.2, 1.3);
     labels.push([STATIONS.santafe, '2 · Santa Fe, about 1610', 'Spain · the Palace of the Governors · the Pueblo peoples']);
@@ -232,6 +233,7 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     g.push(P(BOX(0.9, 1.7, 0.08), '#4a3420', 0, 0.85, -0.7));
     building(M(g), hx, hz, Math.PI, 10, 4.6, 6.5);
     add(flagGeo('france'), hx - 6.4, hz - 1.6);
+    add(M([P(BOX(1.6, 6.2, 1.6), '#8a7a62', 0, 3.1, 0), P(new THREE.ConeGeometry(1.4, 3.4, 4), '#3a424c', 0, 7.9, 0, 0, Math.PI / 4, 0), P(CYL(0.05, 0.07, 3.2, 5), '#5a3d24', 0, 10.6, 0), P(BOX(1.8, 0.75, 0.06), '#2a569a', 0.9, 11.8, 0), P(BOX(0.45, 0.45, 0.07), '#f0c448', 0.9, 11.8, 0)]), hx + 5.8, hz + 1.2);
     // v3.4.3: the dovecote and the flagpole stand just outside the building's footprint, so the camera used to pass through them (a big brown pillar and a dark post filled the view at the Quebec scroll). Now they are solid and the camera stops short of them.
     circ(hx - 5.6, hz - 1.4, 0.9); occC(hx - 5.6, hz - 1.4, 0.8, gy(hx, hz) + 6.4); occC(hx - 6.4, hz - 1.6, 0.2, gy(hx, hz) + 7);
     occBox(hx - 4.8, hx + 4.8, hz + 1.9, hz + 2.6, gy(hx, hz) + 2.9);   // the gallery rail along the south side
@@ -262,6 +264,7 @@ export function buildEmpires({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.push(P(CYL(1.6, 1.9, 1.7, 4), '#7a8a4a', a * S, 0.85, b * S, 0, Math.PI / 4, 0));
     add(M(g), fx, fz); box(fx - S - 1.6, fx + S + 1.6, fz - S - 1.6, fz + S + 0.6); occBox(fx - S - 1.6, fx + S + 1.6, fz - S - 1.6, fz + S + 0.6, gy(fx, fz) + 2.2);
     add(houseGeo(2.6, 2.2, 2.0, '#b0603e', '#5a4a44', rnd), fx, fz - 0.8); add(flagGeo('dutch'), fx + 1.8, fz + 1.4);
+    add(M([P(CYL(0.07, 0.1, 10.5, 6), '#5a3d24', 0, 5.25, 0), P(BOX(1.8, 0.3, 0.06), '#d86a24', 0.9, 10.1, 0), P(BOX(1.8, 0.3, 0.06), '#f2efe8', 0.9, 9.8, 0), P(BOX(1.8, 0.3, 0.06), '#284a8a', 0.9, 9.5, 0)]), fx + 3.4, fz + 2.2);
     labels.push([STATIONS.fort, '6 · Fort Amsterdam', 'begun 1625 · Manhattan, 1626']);
     add(canoeBirchGeo(), -67, 8, 0.3, 1, true, gy(-67, 8) + 0.02);
   }

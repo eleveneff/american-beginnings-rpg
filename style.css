@@ -365,3 +365,17 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   #hero-panel{max-height:calc(100vh - 5.2rem);overflow-y:auto;padding-bottom:.7rem}
   #hero svg{max-height:calc(100vh - 17rem);width:auto;max-width:100%;display:block;margin:0 auto}
 }
+
+/* v4.3.0 primary-source Go Deeper notes & inline sound choice */
+.go-deeper-notes{background:#f9f4e8;border-color:#7a5428}
+.gd-note-card{margin:.45rem 0;padding:.45rem .65rem;background:#fffdf8;border:2px solid #cbb692;border-radius:10px}
+.gd-note-card summary{cursor:pointer;color:#3a2a1c;list-style:none}
+.gd-note-card summary::-webkit-details-marker{display:none}
+.gd-note-card summary::before{content:"▸ ";color:#7a5428;font-weight:700}
+.gd-note-card[open] summary::before{content:"▾ "}
+.gd-date{font-weight:600;color:#6b5340;font-size:.9em}
+.gd-src{margin:.35rem 0 .2rem;font-size:.9em;color:#5b3a1a}
+.gd-quote{margin:.35rem 0;padding:.35rem .65rem;border-left:4px solid #c99a1a;background:#fbf6e9;font-style:italic;color:#2e2217}
+.gd-rec,.gd-folk{margin:.28rem 0;font-size:.93em;line-height:1.4}
+.pick-sound{display:flex;align-items:center;gap:.45rem;margin-top:.8rem;flex-wrap:wrap}
+.pick-sound .chip.sel{background:var(--gold,#ffd84a);color:#000;border-color:#000;font-weight:700}

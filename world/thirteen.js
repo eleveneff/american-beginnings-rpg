@@ -260,6 +260,7 @@ export function buildThirteen({ mergeAO, rings: ringDefs, matLabels = {} }) {
   { const { x: cx, z: cz } = STATIONS.williamsburg;
     building(capitolGeo(rnd), cx - 2, cz + 8, 0, 10.8, 7.2, 8.2);
     add(unionFlagGeo(), cx + 4.5, cz + 4.4);
+    add(M([P(BOX(1.5, 6.8, 1.5), '#9a4a32', 0, 3.4, 0), P(CYL(0.65, 0.75, 2.2, 8), '#f4efe2', 0, 7.9, 0), P(new THREE.ConeGeometry(0.75, 2.2, 8), '#3a3e48', 0, 10.1, 0), P(BOX(1.4, 0.55, 0.06), '#a82828', 0.7, 10.7, 0)]), cx + 6.5, cz - 4.5);
     building(brickHouseGeo(3.6, 3, 4, rnd), cx + 7, cz - 6, Math.PI / 2, 3.6, 3, 5.5);
     add(M([P(CYL(0.07, 0.07, 1.3, 5), '#5a3d24', -1.2, 0.65, 0), P(CYL(0.07, 0.07, 1.3, 5), '#5a3d24', 1.2, 0.65, 0), P(BOX(2.6, 0.08, 0.08), '#5a3d24', 0, 1.15, 0)]), cx + 3.2, cz + 3.6, 0.2);   // a hitching rail, clear of the rings to the south
     labels.push([STATIONS.williamsburg, '2 · Williamsburg, Virginia', 'the House of Burgesses · trade']);
@@ -280,6 +281,7 @@ export function buildThirteen({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M([P(BOX(1.4, 0.8, 0.7), '#6b4f36', 0, 0.4, 0), P(BOX(1.2, 0.05, 0.5), '#e8e0c8', 0, 0.82, 0)]), -36.5, 2.6, 0.2);   // a table of printed sheets
     building(M([P(BOX(5, 2.6, 3.6), '#a8553a', 0, 1.3, 0, 0, 0, 0, 1, 1, 1, 0.04, rnd), ...roofGeo(5, 3.6, 1.1, '#5a4a44').map(p => { p.translate(0, 2.6, 0); return p; }), P(BOX(0.9, 1.6, 0.06), '#5a3d24', -1.2, 0.8, 1.82), P(BOX(0.9, 1.6, 0.06), '#5a3d24', 1.2, 0.8, 1.82)]), -38, 12, Math.PI / 2, 5, 3.6, 3.7);   // the plain Quaker meetinghouse
     add(unionFlagGeo(), cx + 5, cz - 3);
+    add(M([P(BOX(1.6, 7.5, 1.6), '#9a4a32', 0, 3.75, 0), P(BOX(1.2, 2.2, 1.2), '#f2ece0', 0, 8.6, 0), P(new THREE.ConeGeometry(0.95, 2.6, 4), '#3a3e48', 0, 11.0, 0, 0, Math.PI / 4, 0), P(BOX(1.5, 0.55, 0.06), '#2a5a9a', 0.75, 11.8, 0)]), cx - 6.5, cz + 10.5);
     labels.push([STATIONS.philadelphia, '4 · Philadelphia, 1740s', 'the Middle Colonies · Penn · Franklin']);
   }
   // ===== 5 · A colonial village lane: the chandler's shop, a smithy, the schoolhouse, a garden
@@ -302,6 +304,7 @@ export function buildThirteen({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [hx, hz, ry] of [[-36, 52, Math.PI], [-30, 52, Math.PI], [-50, 37, 0]]) building(houseGeo(3.8, 3.2, 2.6, '#9a8a70', '#5a4a3a', rnd), hx, hz, ry, 3.8, 3.2, 4.4);
     for (let i = 0; i < 3; i++) add(M([P(BOX(2.2, 0.05, 0.05), '#5a3d24', 0, 1.2, 0), P(CYL(0.04, 0.04, 1.2, 4), '#5a3d24', -1, 0.6, 0), P(CYL(0.04, 0.04, 1.2, 4), '#5a3d24', 1, 0.6, 0), ...[-0.6, 0, 0.6].map(x => P(BOX(0.12, 0.45, 0.04), '#c8c0a8', x, 0.95, 0))]), -49, cz - 4 + i * 1.4, 0.1);   // cod drying on a flake
     add(unionFlagGeo(), -50.5, cz + 2);
+    add(M([P(BOX(1.6, 7.2, 1.6), '#f2ece0', 0, 3.6, 0), P(CYL(0.6, 0.75, 2.4, 8), '#f2ece0', 0, 8.4, 0), P(new THREE.ConeGeometry(0.75, 4.4, 8), '#e8e2d4', 0, 11.8, 0), P(BOX(1.4, 0.5, 0.06), '#c99a2a', 0.7, 13.4, 0)]), cx - 6.8, cz + 11.2);
     labels.push([STATIONS.boston, '6 · Boston, 1740s', 'New England · the town meeting']);
   }
   // ===== 7 · Albany, 1754: the Albany Congress met in the Stadt Huys (city hall) beside the Hudson, with Haudenosaunee leaders
@@ -313,6 +316,7 @@ export function buildThirteen({ mergeAO, rings: ringDefs, matLabels = {} }) {
     const jd = joinOrDieTex(); jd.position.set(cx + 3.5, gy(cx + 3.5, cz - 1.6) + 1.9, cz - 1.6); jd.rotation.y = Math.PI; jd.name = 'join-or-die'; scene.add(jd);
     add(M([P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', -1.6, 1.3, 0), P(CYL(0.06, 0.06, 2.6, 5), '#5a3d24', 1.6, 1.3, 0)]), cx + 3.5, cz - 1.5, 0);
     add(unionFlagGeo(), cx - 4, cz + 4);
+    add(M([P(BOX(1.6, 7.6, 1.4), '#8a4a32', 0, 3.8, 0), P(CYL(0.55, 0.65, 2.2, 8), '#e8e0cf', 0, 8.7, 0), P(new THREE.ConeGeometry(0.7, 2.5, 8), '#3a3e48', 0, 11.0, 0), P(BOX(1.5, 0.55, 0.06), '#d87a24', 0.75, 11.7, 0)]), cx + 5.8, cz + 7.5);
     add(M([P(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#8a6a42', 0, 0.38, 0, Math.PI, 0, 0, 0.55, 0.3, 2.8)]), 37.5, 50, 0.15, 1, true, WATER_Y + 0.05);   // a bark canoe on the Hudson
     labels.push([STATIONS.gate, '7 · Albany, 1754', 'the Albany Congress · the Trial']);
   }

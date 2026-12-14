@@ -193,8 +193,10 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   // ===== 1 · Roanoke Island, 1587: the empty fort John White found in 1590, with CROATOAN carved on a post
   { const { x: cx, z: cz } = STATIONS.roanoke;
+    const rPosts = [];
     for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; if (a < 0.7 || a > 5.6) continue; const x = cx - 6 + Math.cos(a) * 4.5, z = cz + 2 + Math.sin(a) * 3.6; if (i % 4 === 2) continue;   // a broken ring of posts, open toward the trail
-      const hh = 1.2 + rnd() * 1.6; add(M([P(CYL(0.2, 0.22, hh, 5), '#6e5236', 0, hh / 2, 0, (rnd() - 0.5) * 0.25, 0, (rnd() - 0.5) * 0.25, 1, 1, 1, 0.12, rnd)]), x, z); circ(x, z, 0.35); }
+      rPosts.push([x, z, 0.65 + rnd() * 0.75]); circ(x, z, 0.35); }
+    { const pg = M([P(CYL(0.2, 0.22, 2.0, 5), '#6e5236', 0, 1.0, 0, 0, 0, 0, 1, 1, 1, 0.1, rnd)]), pm = new THREE.InstancedMesh(pg, lam, rPosts.length), o = new THREE.Object3D(); rPosts.forEach(([x, z, sy], idx) => { o.position.set(x, gy(x, z), z); o.rotation.set((rnd() - 0.5) * 0.2, rnd() * 6.28, (rnd() - 0.5) * 0.2); o.scale.set(1, sy, 1); o.updateMatrix(); pm.setMatrixAt(idx, o.matrix); }); pm.castShadow = true; pm.receiveShadow = true; pm.userData.noMerge = true; pm.name = 'roanoke-posts'; scene.add(pm); }
     const px = cx + 1, pz = cz + 3.5; add(M([P(BOX(0.5, 3.6, 0.5), '#8a6a46', 0, 1.8, 0, 0, 0, 0, 1, 1, 1, 0.08, rnd)]), px, pz); circ(px, pz, 0.45);
     const cp = carvedPost('CROATOAN'); cp.position.set(px, gy(px, pz) + 1.85, pz - 0.27); cp.rotation.y = Math.PI; cp.name = 'croatoan'; scene.add(cp);
     add(M([P(CYL(0.35, 0.45, 5, 7), '#5e4a34', 0, 2.5, 0), P(new THREE.IcosahedronGeometry(2.0, 1), '#4a6e36', 0, 5.4, 0, 0, 0, 0, 1.2, 0.8, 1.2, 0.2, rnd)]), cx - 9, cz + 9); circ(cx - 9, cz + 9, 0.6); occC(cx - 9, cz + 9, 2.2, gy(cx - 9, cz + 9) + 7, gy(cx - 9, cz + 9) + 3);
@@ -225,7 +227,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [k, rig, x, z, name, type, s] of ships) { add(shipGeo(k, rig, { flag: 'england', furled: true }), x, z, Math.PI / 2 + (rnd() - 0.5) * 0.1, s, true, WATER_Y - 0.15); shipOcc(k, x, z, s); const lab = labelSprite(name, 4.2, type); lab.position.set(x, 10.5 * s / 0.72, z); lab.name = 'ship-label'; scene.add(lab); }
   }
   // ===== 3 · Tobacco fields and a Powhatan town
-  { for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) add(tobaccoGeo(rnd), 8.5 + i * 1.4 + (r % 2) * 0.7, -30 + r * 1.3, rnd() * 6, 0.9 + rnd() * 0.2, false);
+  { { const tg = tobaccoGeo(rnd), tList = []; for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) tList.push([8.5 + i * 1.4 + (r % 2) * 0.7, -30 + r * 1.3, 0.9 + rnd() * 0.2]); const tm = new THREE.InstancedMesh(tg, lam, tList.length), o = new THREE.Object3D(); tList.forEach(([x, z, s], idx) => { o.position.set(x, groundH(x, z), z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(s); o.updateMatrix(); tm.setMatrixAt(idx, o.matrix); }); tm.receiveShadow = true; tm.userData.noMerge = true; tm.name = 'tobacco'; scene.add(tm); }
     add(M([P(BOX(3.6, 2.2, 2.4), '#8a6e4c', 0, 1.1, 0, 0, 0, 0, 1, 1, 1, 0.06, rnd), ...roofGeo(3.6, 2.4, 1.2, '#7a6a4a').map(p => { p.translate(0, 2.2, 0); return p; }), P(BOX(3.2, 0.06, 0.06), '#3a2a1a', 0, 1.9, 1.25)]), 4.5, -29, 0); box(2.6, 6.4, -30.3, -27.7); occBox(2.6, 6.4, -30.3, -27.7, gy(4.5, -29) + 3.6);   // a drying barn
     for (const [hx, hz, ry] of [[22, -12.5, 0.3], [25.5, -18, 1.4], [19, -9, -0.4]]) { add(yehakinGeo(5, rnd), hx, hz, ry); const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), hx2 = (3.2 * c + 5 * s) / 2, hz2 = (3.2 * s + 5 * c) / 2; box(hx - hx2, hx + hx2, hz - hz2, hz + hz2); occBox(hx - hx2, hx + hx2, hz - hz2, hz + hz2, gy(hx, hz) + 2.8); }
     add(M([P(CYL(0.6, 0.7, 0.25, 8), '#5a4a3a', 0, 0.12, 0), P(new THREE.ConeGeometry(0.35, 0.5, 5), '#e0802a', 0, 0.45, 0)]), 22.5, -16);
@@ -251,7 +253,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (const [hx, hz, r] of [[cx + 6, cz + 4.5, 2.4], [cx + 7.5, cz - 3, 2.2], [cx + 1, cz + 7.5, 2.0]]) { add(wetuGeo(r, rnd), hx, hz, rnd() * 6); circ(hx, hz, r + 0.1); occC(hx, hz, r, gy(hx, hz) + r); }
     add(M([P(CYL(0.6, 0.7, 0.25, 8), '#5a4a3a', 0, 0.12, 0), P(new THREE.ConeGeometry(0.35, 0.5, 5), '#e0802a', 0, 0.45, 0)]), cx + 2, cz + 1.5);
     add(M([P(CYL(0.5, 0.35, 0.8, 8), '#5a4a3a', 0, 0.4, 0), P(BOX(1.2, 0.08, 0.08), '#5a3d24', 0, 1.1, 0)]), cx + 3.5, cz - 6);   // a mortar for pounding corn
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) add(cornHillGeo(rnd), 16 + i * 2 + (r % 2), 18 + r * 1.8, rnd() * 6, 0.95, false);
+    { const cg = cornHillGeo(rnd), cList = []; for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) cList.push([16 + i * 2 + (r % 2), 18 + r * 1.8]); const cm = new THREE.InstancedMesh(cg, lam, cList.length), o = new THREE.Object3D(); cList.forEach(([x, z], idx) => { o.position.set(x, groundH(x, z), z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(0.95); o.updateMatrix(); cm.setMatrixAt(idx, o.matrix); }); cm.receiveShadow = true; cm.userData.noMerge = true; cm.name = 'corn-hills'; scene.add(cm); }
     add(M([P(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#6a4a2e', 0, 0.38, 0, Math.PI, 0, 0, 0.55, 0.32, 2.5)]), cx + 11, cz + 8.5, 0.6);   // a dugout canoe
     labels.push([STATIONS.wampanoag, '6 · A Wampanoag homesite', 'Massasoit · Tisquantum']);
   }
@@ -312,7 +314,7 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
 
   const rings = ringDefs.map(d => makeRing(scene, d, walkY(d.x, d.z)));
   mergeAO.buildAO();
-  mergeAO.mergeStatic(statics, { cell: 40 });
+  mergeAO.mergeStatic(statics, { cell: 70 });
 
   let t = 0;
   function update(dt, hero) {

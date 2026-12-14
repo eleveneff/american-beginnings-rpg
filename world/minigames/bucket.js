@@ -2,7 +2,7 @@
 // Each bucket reaches her hands: press E as it arrives to pass it on. Twelve good passes put the fire out.
 // History: Benjamin Franklin's fire-safety letter (1735: "An ounce of prevention is worth a pound of cure") and the Union
 // Fire Company he founded in Philadelphia in 1736, volunteers who each kept leather fire buckets at home.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: "Franklin's Bucket Brigade", icon: '🪣', era: 'Philadelphia · 1736', act: 'Pass the bucket',
@@ -14,6 +14,9 @@ export default {
   build(ctx) {
     const { kit, root, easy } = ctx, N = 12, MISS = easy ? 6 : 4, W = easy ? 0.5 : 0.36, HX = 0, LZ = 1.2;
     ctx.isolate();
+    // v4.0 graphics (kit v1.1): instanced tufts / rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 18 && z > -3 && z < 15); kit.clutter(root, { geo: tuftGeo('#7a8a60', '#a8b080', 0.5), n: 45, box: [-40, 40, -24, 40], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(93) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#8a8478', 6), n: 12, box: [-40, 40, -24, 40], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(94) }); }
     const g = [];
     // cobbled street, brick row houses with white trim behind, the pump on the left, the burning shed on the right
     g.push(P(BOX(90, 0.4, 70), '#8a8478', 0, -0.2, 8, 0, 0, 0, 1, 1, 1, 0.05));

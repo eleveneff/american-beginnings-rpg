@@ -2,6 +2,29 @@
 
 The shared mini-game kit is `lib.js`, `feel.js`, `sfx.js`, `runner.js`, the session rails in `index.js`, and `mg.css`. `KIT_VERSION` is exported from `lib.js`.
 
+## Kit v1.2 — ABRPG v4.1.0 (2026-12-14)
+- lib.js vc, P, M, kit.clutter (now a wrapper over game-kit scatter), tuftGeo and rockGeo moved to eleveneff/game-kit minigame/clutter.js 0.3.0; world/inst-jitter.js moved to game-kit scene/inst-jitter.js. Same behaviour; lib.js re-exports, so games import as before.
+
+`KIT_VERSION = 1.2` (lib.js). Additive only: every v1.1 game runs unchanged.
+
+### Moved to eleveneff/game-kit (0.2.0)
+- `feel.js` (all of it) and the generic half of `ride.js` (makeSpring, makeSpeedLines, makeSpray, swellRoll, makeRipples) now live in game-kit `minigame/`. This game runs a read-only vendored copy in `shared/game-kit/` (VERSION + HASHES; `tests/game-kit-test.mjs` checks the hashes and the API). `world/minigames/feel.js` and `ride.js` re-export it, so every import path stays the same. `makeToboggan` stays in ride.js (game history). Change the kit in game-kit first, then re-sync; never edit `shared/` here.
+
+### feel.js
+- `chasePose` / `chaseCam` take `minY`: a floor for the camera height (boats: water + margin).
+
+### ride.js
+- `swellRoll(t, amp, f)`: two slow sines (about ±1.3° at 0.022 rad) to add to a turn roll for boats, canoes and decks.
+- `makeRipples(kit, root, { n, life, opacity })`: one pooled additive InstancedMesh of growing, fading rings (paddle strokes, wakes); spare rings park at y=-100.
+
+### Games
+- Post Rider and Midnight Ride: chase camera leans into the steer (turnRoll) with a light gallop bob. Midnight had a fixed camera before.
+- Trade Winds: turn lean plus the Atlantic swell roll; camera floor 2.5 m.
+- Canoe (Run the Rapids): turn lean + swell roll that grows in white water, camera floor 1.6 m, zero-mean paddle surge, stroke ripples, bow spray and speed streaks in the rapids only, damped hull wobble after a rock or log.
+- Tea Party: gentle mooring roll (under 1°) and a flickering deck lantern.
+- North Star (quadrant.js): the plumb bob swings on a damped spring behind the roll instead of snapping true (the readings still use the true sky).
+- No clutter in runner or water games (rule).
+
 ## Kit v1.1 — ABRPG v4.0.0 (2026-12-13)
 
 `KIT_VERSION = 1.1` (lib.js). Additive only: every v1 game runs unchanged.

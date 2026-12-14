@@ -48,7 +48,17 @@ export function enhanceContactShadows({ lvl, getFocus, getHero, groundH }) {
   }
   sync();
   const out = { count: mesh.count, draws: 1, mesh };
-  out.update = () => { out.count = sync(); };
+  // v4.1 (Gemini audit #15): every frame only the hero's disc (slot 0) moves and only its 16 floats are uploaded; the NPC discs are
+  // re-placed (full upload) only when an NPC's x/z/y actually changed. Most crowds stand still, so most frames upload 64 bytes, not 2.5 KB.
+  const last = new Float32Array(people.length * 3); const snap = () => { people.forEach((p, i) => { last[i * 3] = p.x; last[i * 3 + 1] = p.y; last[i * 3 + 2] = p.z; }); }; snap();
+  const moved = () => { for (let i = 0; i < people.length; i++) { const p = people[i]; if (p.x !== last[i * 3] || p.y !== last[i * 3 + 1] || p.z !== last[i * 3 + 2]) return true; } return false; };
+  const ranged = typeof mesh.instanceMatrix.addUpdateRange === 'function';
+  out.update = () => {
+    const f = getFocus && getFocus();
+    if (!f || moved() || !ranged) { out.count = sync(); snap(); return; }
+    const hero = getHero && getHero(), y = (typeof f.y === 'number' ? f.y : gh(f.x, f.z)), s = (hero && hero.height ? hero.height : 1.5) * 0.42;
+    place(0, f.x, y, f.z, s, s * 0.72); mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, 16); mesh.instanceMatrix.needsUpdate = true;
+  };
   out.dispose = () => { mesh.removeFromParent(); geo.dispose(); mat.map && mat.map.dispose(); mat.dispose(); };
   return out;
 }

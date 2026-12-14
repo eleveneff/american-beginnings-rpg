@@ -288,10 +288,10 @@ function nextTargetS3() {
     return { def: { id: "s3-exchange", station: "hisp", x: hm ? hm.x : cl.def.x, z: hm ? hm.z : cl.def.z, text: "Marker 8 · Hispaniola: carry the crate to its dock mat" + (hm ? " (hint: the glowing mat)" : "") } }; }
   const todo = rings.filter(r => r.def.scored && r.state === "new"), isle = r => ISLE_OF[r.def.station];
   const sailRing = (to) => { const r = byId("sail-" + here); return r && { def: { ...r.def, text: "Marker " + S[r.def.station].n + " · " + (here === "palos" && !boardOpen() ? "Read Scrolls 1–3 or earn the Astrolabe, then board at the pier" : "Set sail for " + ISLE_NAME[to]) } }; };
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   if (!todo.length) return here === "hisp" ? byId("trial") : sailRing("hisp");
   const local = todo.filter(r => isle(r) === here);
-  if (local.length) { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3); const inSt = st && local.filter(r => r.def.station === st); if (inSt && inSt.length) return pick(inSt); const n0 = Math.min(...local.map(r => S[r.def.station].n)); return pick(local.filter(r => S[r.def.station].n === n0)); }   // story order: the lowest-numbered marker on this island
+  if (local.length) { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)); const inSt = st && local.filter(r => r.def.station === st); if (inSt && inSt.length) return pick(inSt); const n0 = Math.min(...local.map(r => S[r.def.station].n)); return pick(local.filter(r => S[r.def.station].n === n0)); }   // story order: the lowest-numbered marker on this island
   if (here === "palos" && !boardOpen()) return sailRing("canary");
   const next = ISLES3.find(k => todo.some(r => isle(r) === k));
   return sailRing(next);
@@ -359,12 +359,12 @@ function nextTargetS4() {
   if (SP.active && SP.sid === "s4") { const hm = SP.hintBin && L.lvl.mats.find(m => m.bin === SP.hintBin), cl = byId("s4-goals");
     return { def: { id: "s4-goals", station: "market", x: hm ? hm.x : cl.def.x, z: hm ? hm.z : cl.def.z, text: "Marker 5 · New Amsterdam: carry the crate to its empire’s mat" + (hm ? " (hint: the glowing mat)" : "") } }; }
   const north = z => z > B.riverZ(L.pos.x), meN = north(L.pos.z);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const cross = () => { const r = byId(meN ? "canoe-north" : "canoe-south"); return { def: { ...r.def, text: "Marker 4 · " + (meN ? "Paddle back across the St. Lawrence" : "Paddle across the St. Lawrence to Quebec") } }; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   let best;
   if (!todo.length) best = byId("trial");
-  else { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  else { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
     if (inSt && inSt.length) best = pick(inSt); else { const n0 = Math.min(...todo.map(r => S[r.def.station].n)); best = pick(todo.filter(r => S[r.def.station].n === n0)); } }
   return best && north(best.def.z) !== meN ? cross() : best;
 }
@@ -427,12 +427,12 @@ function helpCardS5() {
 function nextTargetS5() {
   const B = L.mods.B, rings = L.lvl.rings, S = B.STATIONS, byId = id => rings.find(r => r.def.id === id);
   const north = z => z > B.riverZ(L.pos.x), meN = north(L.pos.z);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const cross = () => { const r = byId(meN ? "ship-north" : "ship-south"); return { def: { ...r.def, text: "Marker " + (meN ? "2 · Sail back to Roanoke Island" : "1 · Sail up the James River to James Fort") } }; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   let best;
   if (!todo.length) best = byId("trial");
-  else { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  else { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
     if (inSt && inSt.length) best = pick(inSt); else { const n0 = Math.min(...todo.map(r => S[r.def.station].n)); best = pick(todo.filter(r => S[r.def.station].n === n0)); } }
   return best && north(best.def.z) !== meN ? cross() : best;
 }
@@ -482,10 +482,10 @@ function helpCardS6() {
 // with work left). With nothing left: the Stadt Huys.
 function nextTargetS6() {
   const rings = L.lvl.rings, S = L.mods.B.STATIONS, byId = id => rings.find(r => r.def.id === id);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   if (!todo.length) return byId("trial");
-  const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
   if (inSt && inSt.length) return pick(inSt);
   const n0 = Math.min(...todo.map(r => S[r.def.station].n)); return pick(todo.filter(r => S[r.def.station].n === n0));
 }
@@ -592,12 +592,12 @@ function helpCardS8() {
 function nextTargetS8() {
   const rings = L.lvl.rings, S = L.mods.B.STATIONS, byId = id => rings.find(r => r.def.id === id);
   const north = z => z > 52, meN = north(L.pos.z);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const cross = b => { const r = byId(meN ? "ride-north" : "ride-south"); return { def: { ...r.def, text: meN ? "Marker " + (S[b.def.station] ? S[b.def.station].n : 1) + " · Ride the post road back to Boston" : "Marker 6 · Ride the post road to Philadelphia, 1774" } }; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   let best;
   if (!todo.length) best = byId("trial");
-  else { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  else { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
     if (inSt && inSt.length) best = pick(inSt); else { const n0 = Math.min(...todo.map(r => S[r.def.station].n)); best = pick(todo.filter(r => S[r.def.station].n === n0)); } }
   return best && north(best.def.z) !== meN ? cross(best) : best;
 }
@@ -645,12 +645,12 @@ function helpCardS9() {
 function nextTargetS9() {
   const rings = L.lvl.rings, S = L.mods.B.STATIONS, byId = id => rings.find(r => r.def.id === id);
   const north = z => z > 52, meN = north(L.pos.z);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const cross = b => { const r = byId(meN ? "ride-north" : "ride-south"); return { def: { ...r.def, text: meN ? "Marker " + (S[b.def.station] ? S[b.def.station].n : 1) + " · Ride the post road back to Massachusetts" : "Marker 4 · Ride the post road to Philadelphia, 1776" } }; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   let best;
   if (!todo.length) best = byId("trial");
-  else { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  else { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
     if (inSt && inSt.length) best = pick(inSt); else { const n0 = Math.min(...todo.map(r => S[r.def.station].n)); best = pick(todo.filter(r => S[r.def.station].n === n0)); } }
   return best && north(best.def.z) !== meN ? cross(best) : best;
 }
@@ -659,12 +659,12 @@ function nextTargetS9() {
 function nextTargetS7() {
   const rings = L.lvl.rings, S = L.mods.B.STATIONS, byId = id => rings.find(r => r.def.id === id);
   const north = z => z > 55, meN = north(L.pos.z);
-  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const pick = pool => { let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } } return best; };
   const cross = () => { const r = byId(meN ? "boat-north" : "boat-south"); return { def: { ...r.def, text: meN ? "Marker 7 · Take the boat back to Point Lévis" : "Marker 6 · Take the boat across the St. Lawrence to 1759" } }; };
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   let best;
   if (!todo.length) best = byId("trial");
-  else { const st = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3), inSt = st && todo.filter(r => r.def.station === st);
+  else { const st = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3)), inSt = st && todo.filter(r => r.def.station === st);
     if (inSt && inSt.length) best = pick(inSt); else { const n0 = Math.min(...todo.map(r => S[r.def.station].n)); best = pick(todo.filter(r => S[r.def.station].n === n0)); } }
   return best && north(best.def.z) !== meN ? cross() : best;
 }
@@ -1089,7 +1089,7 @@ function disposeScene(sc, skip) {
   if (!sc) return; const seen = new Set();
   sc.traverse(o => { if (skip && skip.has(o)) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose();
     for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { if (seen.has(m)) continue; seen.add(m);
-      for (const k in m) { const t = m[k]; if (t && t.isTexture) t.dispose(); } m.dispose(); }
+      for (const k in m) { const t = m[k]; if (t && t.isTexture && !(t.userData && t.userData.shared)) t.dispose(); } m.dispose(); }   // v4.1: shared canvases (scenery TEXC) stay
     if (o.isInstancedMesh && o.dispose) o.dispose(); });
 }
 function evictOldLevels(sid) {
@@ -1170,6 +1170,14 @@ async function ensureBuilt(sid = L.sid) {
     // v3.10: one instanced contact-shadow disc under Abigail and every NPC (cheap; stays on when cascaded shadows step down).
     try { const CS = await import("./world/contact-shadow.js"), cs = CS.enhanceContactShadows({ lvl, getFocus: () => L.pos, getHero: () => L.hero, groundH: B.groundH }), upC = lvl.update;
       lvl.update = (dt, pos) => { upC.call(lvl, dt, pos); cs.update(); }; lvl.contactShadows = cs; } catch (e) { console.warn("[world] contact shadows skipped", e); }
+    // v4.1 (Gemini audit #10, lean): repeating ground / plaza / wood canvas textures that already use mipmaps get anisotropy 4 (capped by the
+    // GPU), so the oblique walking view stays crisp. Textures without mipmaps (the ripple layer, labels) are left alone: v2.6.1b measured that cost.
+    try { const AN = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1), seenT = new Set(); let nA = 0;
+      if (AN > 1) lvl.scene.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { const t = m.map; if (!t || seenT.has(t)) continue; seenT.add(t);
+        if (t.isCanvasTexture && t.wrapS === THREE.RepeatWrapping && t.generateMipmaps !== false && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter && (t.anisotropy || 1) < AN) { t.anisotropy = AN; t.needsUpdate = true; nA++; } } });
+      lvl.aniso = nA; } catch (e) { console.warn("[world] anisotropy skipped", e); }
+    // v4.1 (Gemini audit #30): compile the new level's shaders now, while the loading fade covers the view, so the first pan does not stutter
+    try { if (L.cam) renderer.compile(lvl.scene, L.cam); } catch (e) { console.warn("[world] precompile skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
     useLevel(sid);
     buildHero();
@@ -1415,9 +1423,9 @@ function nextTargetS2() {
     return { def: { id: "s2-clues", station: "plaza", x: hm ? hm.x : cl.def.x, z: hm ? hm.z : cl.def.z, text: "Marker 7 · Trade plaza: carry the bundle to its region mat" + (hm ? " (hint: the glowing mat)" : "") } }; }
   const todo = rings.filter(r => r.def.scored && r.state === "new");
   if (!todo.length) return trial;
-  const here = Object.keys(S).find(k => Math.hypot(L.pos.x - S[k].x, L.pos.z - S[k].z) < S[k].r + 3);
+  const here = Object.keys(S).find(k => d2(L.pos.x - S[k].x, L.pos.z - S[k].z) < (S[k].r + 3) * (S[k].r + 3));
   const pool = here && todo.some(r => r.def.station === here) ? todo.filter(r => r.def.station === here) : todo;
-  let best = null, bd = 1e9; for (const r of pool) { const d = Math.hypot(r.def.x - L.pos.x, r.def.z - L.pos.z); if (d < bd) { bd = d; best = r; } }
+  let best = null, bd = 1e9; for (const r of pool) { const ex = r.def.x - L.pos.x, ez = r.def.z - L.pos.z, d = ex * ex + ez * ez; if (d < bd) { bd = d; best = r; } }
   return best;
 }
 function nextTarget() {
@@ -1516,7 +1524,8 @@ function trailStep(tg, dt) {
   tr.count = n; tr.instanceMatrix.needsUpdate = true; tr.instanceColor.needsUpdate = true;
 }
 // ---- per-frame ----
-const UP = new THREE.Vector3(0, 1, 0), tgt = new THREE.Vector3();
+const d2 = (dx, dz) => dx * dx + dz * dz;   // v4.1 (Gemini audit #25): squared distance for nearest-ring and station tests
+const UP = new THREE.Vector3(0, 1, 0), tgt = new THREE.Vector3(), CP = new THREE.Vector3();   // v4.1 (audit #24): CP is reused every frame
 // v2.3: camera collision. The camera eases toward its spot behind her, then a short march from her head toward the
 // camera pulls it in front of anything solid it would pass through (ice walls, the gate cross-pole and flags, poles,
 // tents, the cave hill, the ground), so it never ends up inside geometry.
@@ -1550,13 +1559,13 @@ function placeCamera(dt, snap) {
   // v3.5.2: indoors (the Beringia trial cave) the camera sits at about head height with a short follow, so walls do not fill the lens.
   const pitch = indoor ? 0.08 : (facingHall ? 0.16 : (hallYard ? 0.32 : 0.5)), dist = indoor ? 3.2 : (facingHall ? 18 : (hallYard ? 12 : 7));
   tgt.set(L.pos.x, L.pos.y + (indoor ? 1.38 : 1.25) + (facingHall ? 5.2 : 0), L.pos.z);
-  const cp = new THREE.Vector3(tgt.x - Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z - Math.cos(yaw) * Math.cos(pitch) * dist);
+  const cp = CP.set(tgt.x - Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z - Math.cos(yaw) * Math.cos(pitch) * dist);
   if (L.zone === "out") { const gh = B.groundH(cp.x, cp.z) + 0.7; if (cp.y < gh) cp.y = gh; if (L.sid === "s1" && cp.z > B.BOUNDS.iceZ - 0.5 && L.pos.z > B.BOUNDS.iceZ - 2) { cp.x = Math.max(B.BOUNDS.cx0 + 0.6, Math.min(B.BOUNDS.cx1 - 0.6, cp.x)); cp.z = Math.min(189.4, cp.z); } }
   else cp.y = Math.min(cp.y, 4.0);
   // v2.8.1: the ideal spot (L.camIdeal) eases as before, but the collision pull-in no longer writes into it. Before, the
   // pulled spot was the next frame's starting point, the march found hits only in 0.2 m steps and canopies counted as
   // walls, so the camera pumped in and out (and the view tilted with it) whenever she walked near trees or houses.
-  if (snap || !L.camIdeal) L.camIdeal = cp.clone(); else L.camIdeal.lerp(cp, Math.min(1, dt * 8));
+  if (snap || !L.camIdeal) L.camIdeal = (L.camIdeal || new THREE.Vector3()).copy(cp); else L.camIdeal.lerp(cp, Math.min(1, dt * 8));
   const dx = L.camIdeal.x - tgt.x, dy = L.camIdeal.y - tgt.y, dz = L.camIdeal.z - tgt.z, len = Math.hypot(dx, dy, dz) || 1, ux = dx / len, uy = dy / len, uz = dz / len;
   // sphere cast: march with padded shapes, then refine the first hit by bisection (a smooth, not stepped, distance)
   let allow = len;

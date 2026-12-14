@@ -145,6 +145,11 @@ void main(){
   float diff = max(dot(N, normalize(uSun)), 0.0);
   vec3 hemi = mix(uHemiG, uHemiS, N.y * 0.5 + 0.5);
   vec3 lit = col * (hemi * uHemiI + uSunCol * diff * uSunI);
+  // v4.1 (Gemini audit #3, lean-adapted): a small Blinn-Phong sun glint in the shared water shader instead of a MeshPhong swap
+  // (three-water-and-sky: mid-gray specular, high shininess; faded with distance so far water never turns into a white sheet)
+  vec3 V = normalize(uCam - vWorld); vec3 Hh = normalize(normalize(uSun) + V);
+  float spec = pow(max(dot(N, Hh), 0.0), 90.0) * (1.0 - smoothstep(25.0, 90.0, d));
+  lit += uSunCol * spec * 0.32 * uSunI;
   gl_FragColor = vec4(lit, uOpacity);
   #include <fog_fragment>
 }`;

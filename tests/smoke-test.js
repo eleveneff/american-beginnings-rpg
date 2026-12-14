@@ -3,7 +3,7 @@
    before every page load so the 2D screens are tested exactly as before.
    Usage: NODE_PATH=<dir with puppeteer-core> BASE=http://localhost:8765/ SHOTS=/tmp/shots/ node tests/smoke-test.js */
 const puppeteer = require('puppeteer-core') /* executablePath below: adjust to your Chrome */;
-const SHOTS = process.env.SHOTS || '/tmp/smoke/';
+const SHOTS = process.env.SHOTS || '/tmp/smoke/'; require('fs').mkdirSync(SHOTS, { recursive: true });   // v4.1: make the shot folder (a cleaned /tmp failed the run)
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const KEY = 'americanBeginningsRPG_v1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -301,9 +301,20 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
     await click('#act-' + dragAct);
     const t = await p.$eval('.drag-item', e => e.textContent);
     const bin = await p.evaluate((t, id) => GAME_CONTENT.sections[1].activities.find(a => a.id === id).items.find(x => x.t === t).bin, t, dragAct);
-    // v4.0: bring the card and its bin into the viewport first (at tablet size the bins sit below the fold, so the pointer-up landed outside the page)
-    await p.evaluate(b => { const s = document.querySelector('.drag-item'), d = document.querySelector('#a-body [data-bin="' + b + '"]'); const r1 = s.getBoundingClientRect(), r2 = d.getBoundingClientRect(), top = Math.min(r1.top, r2.top), bot = Math.max(r1.bottom, r2.bottom); window.scrollBy(0, bot > innerHeight - 20 ? Math.min(top - 80, bot - innerHeight + 40) : 0); }, bin); await sleep(200);
-    const src = await (await p.$('.drag-item')).boundingBox(); const dst = await (await p.$('#a-body [data-bin="' + bin + '"]')).boundingBox();
+    // v4.1 fix: the sound prompt (#snd-ask, a full-screen dialog shown 2.5 s after load) was still open, because every earlier step uses
+    // DOM .click(), which goes through it. A real pointer drag hit its backdrop, so the drop never reached the map. Answer it the way a
+    // player does first. Also: BODY is the scroller here (window.scrollBy did nothing), so scroll with scrollIntoView, and drop on a point
+    // that elementFromPoint confirms is inside the right region (an SVG group's bounding-box centre can fall on a neighbour).
+    if (await p.$('#snd-ask [data-snd="on"]')) { await p.click('#snd-ask [data-snd="on"]'); await sleep(150); }
+    assert(!(await p.$('#snd-ask')), 'sound prompt answered before the real drag (nothing covers the activity)');
+    const pt = await p.evaluate(b => { const s = document.querySelector('.drag-item'); const ds = [...document.querySelectorAll('#a-body [data-bin="' + b + '"]')];
+      const inside = d => { const r = d.getBoundingClientRect(), sr = s.getBoundingClientRect(); if (sr.top < 0 || sr.bottom > innerHeight) return null;
+        for (let j = 1; j < 12; j++) for (let i = 1; i < 12; i++) { const x = r.left + r.width * i / 12, y = r.top + r.height * j / 12; if (y < 10 || y > innerHeight - 10 || x < 0 || x > innerWidth) continue;
+          const e = document.elementFromPoint(x, y), c = e && e.closest ? e.closest('[data-bin]') : null; if (c && c.getAttribute('data-bin') === b) return { x, y }; } return null; };
+      for (const d of ds) { let q = inside(d); if (q) return q; d.scrollIntoView({ block: 'end' }); q = inside(d); if (q) return q; s.scrollIntoView({ block: 'start' }); q = inside(d); if (q) return q; }
+      return null; }, bin);
+    assert(pt, 'card and its drop target both on screen');
+    const src = await (await p.$('.drag-item')).boundingBox(); const dst = { x: pt.x - 1, y: pt.y - 1, width: 2, height: 2 };
     await p.mouse.move(src.x + 10, src.y + 10); await p.mouse.down(); await p.mouse.move(src.x + 40, src.y + 40, { steps: 5 });
     await p.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 10 }); await p.mouse.up(); await sleep(100);
     assert(await p.$eval('#a-fb', e => e.innerText.includes('✅')), 'pointer drag-and-drop places a card');

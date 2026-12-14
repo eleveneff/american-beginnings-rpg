@@ -2,7 +2,7 @@
 // History: in 1753 Benjamin Franklin and William Hunter became joint deputy postmasters general for the colonies.
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
-import { chaseCam } from './feel.js';
+import { chaseCam, turnRoll } from './feel.js';
 
 export default {
   title: 'Ride the Post Road', icon: '✉️', era: 'The Thirteen Colonies · 1753', act: 'Jump the stump',
@@ -67,7 +67,8 @@ export default {
       update(dt, inp) {
         if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
         const top = easy ? 9 : 10.5;
-        chaseCam(ctx, { x: R.px, y: 0, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12 });
+        // v4.1 (kit v1.1): the camera leans into the steer (turnRoll on the eased lateral speed) with a light gallop bob
+        chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12, roll: turnRoll(clamp(-R.vx / 5.2, -1, 1), R.speed / top) });
         if (R.speed / top > 0.7 && ctx.rnd() < dt * 6) kit.puff(new THREE.Vector3(R.px, 0.08, -0.8), '#c8b080', 2, { spread: 0.35, up: 0.4, life: 0.4, size: 0.25 });
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
         { const hit = Math.sin(gal) > 0.92; if (hit && !hoofed) ctx.sfx('hoof'); hoofed = hit; }

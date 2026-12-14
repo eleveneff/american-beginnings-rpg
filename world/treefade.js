@@ -24,8 +24,8 @@ export function enhanceTreeFade({ lvl, getCam, getFocus }) {
         let tgt = 1; const ex = m.x[i] - hx, ez = m.z[i] - hz;
         if (ex * ex + ez * ez < 900) {   // only trees within 30 m of her
           const t = (ex * dx + ez * dz) / L2;
-          if (t > 0.04 && t < 1.2) { const px = hx + dx * t - m.x[i], pz = hz + dz * t - m.z[i], d = Math.hypot(px, pz), line = hy + (cy - hy) * Math.min(1, t);
-            if (d < m.r[i] + 1.1 && line < m.y[i] + m.h[i] * 1.02) tgt = MIN_K + (1 - MIN_K) * sm(m.r[i] * 0.45, m.r[i] + 1.1, d); } }
+          if (t > 0.04 && t < 1.2) { const px = hx + dx * t - m.x[i], pz = hz + dz * t - m.z[i], q2 = px * px + pz * pz, rr = m.r[i] + 1.1, line = hy + (cy - hy) * Math.min(1, t);   // v4.1 (audit #25): squared test first
+            if (q2 < rr * rr && line < m.y[i] + m.h[i] * 1.02) { const d = Math.sqrt(q2); tgt = MIN_K + (1 - MIN_K) * sm(m.r[i] * 0.45, m.r[i] + 1.1, d); } } }
         const k0 = m.k[i]; if (Math.abs(tgt - k0) < 0.004 && (tgt === 1 ? k0 === 1 : true)) { if (k0 < 1) shrunk++; continue; }
         let k1 = k0 + (tgt - k0) * ease; if (Math.abs(tgt - k1) < 0.01) k1 = tgt; m.k[i] = k1; if (k1 < 1) shrunk++;
         const b = i * 16; for (let j = 0; j < 3; j++) { a[b + j] = m.base[b + j] * k1; a[b + 4 + j] = m.base[b + 4 + j] * k1; a[b + 8 + j] = m.base[b + 8 + j] * k1; }

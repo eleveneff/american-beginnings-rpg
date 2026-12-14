@@ -3,7 +3,7 @@
 # cache-buster on each try. Usage: tests/live-md5.sh [tries=8] [wait=20]. Exit 0 = all match.
 BASE="https://eleveneff.github.io/american-beginnings-rpg/"; TRIES=${1:-8}; WAIT=${2:-20}
 cd "$(dirname "$0")/.." || exit 2
-FILES=$(git ls-files 'index.html' 'app.js' 'world.js' 'style.css' 'world/*.js' 'world/*.css' 'content/*.js')
+FILES=$(git ls-files 'index.html' 'app.js' 'world.js' 'style.css' 'world/*.js' 'world/*.css' 'content/*.js' 'shared/*.js')
 for t in $(seq 1 "$TRIES"); do
   bad=0
   for f in $FILES; do

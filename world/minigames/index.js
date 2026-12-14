@@ -102,7 +102,7 @@ export function step(dt, raw) {
   if (S.kit && gdt > 0) S.kit.tickPuffs(gdt);
   if (L.hero && S.heroOn) L.hero.animate(dt, S.heroSpeed || 0);
   // camera: ease toward the game's target (damp ~0.12 s), then a short shake that never moves the HUD
-  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); if (L.camPos) L.camPos.copy(L.cam.position); }
+  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); S.roll = (S.roll || 0) + ((S.rollT || 0) - (S.roll || 0)) * Math.min(1, dt * 5); if (Math.abs(S.roll) > 1e-4) L.cam.rotateZ(S.roll); if (L.camPos) L.camPos.copy(L.cam.position); }
   if (S.fov != null && L.cam) { const cur = L.cam.fov, tgt = S.fov; if (Math.abs(cur - tgt) > 0.05) { L.cam.fov = cur + (tgt - cur) * Math.min(1, dt * 4); L.cam.updateProjectionMatrix(); } }
   if (inp) inp.act = false; return true;
 }
@@ -290,6 +290,7 @@ function build() {
     heroVisible(on) { if (L.hero) L.hero.root.visible = on; S.heroOn = on; },
     cam(px, py, pz, lx, ly, lz, snap) { const p = root.localToWorld(new THREE.Vector3(px, py, pz)), l = root.localToWorld(new THREE.Vector3(lx, ly, lz)); S.camT = { p, l }; if (snap) S.camSnap = true; },
     setFov(f) { S.fov = f; },
+    roll(r) { S.rollT = r || 0; },   // kit v1.1: camera roll target in radians; eased in the camera step and cleared on exit
     wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
     feel: S.feel,
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes

@@ -38,11 +38,20 @@ export function makeFeel() {
 
 // Chase camera for the travel games. Local space: player near z=0, world scrolls toward -z,
 // camera sits behind (negative z) and looks ahead along +z. Damping is applied in index.js.
-export function chaseCam(ctx, { x = 0, y = 0, speed = 0, top = 10, behind = 7.2, height = 3.3, look = 10, lookY = 1.15, fov0 = 58, fovKick = 10 } = {}) {
+// Kit v1.1 (ABRPG v4.0): chasePose returns the pose without touching the camera, so a game that owns its camera can add its own
+// roll or sway (Captain Adventure's Missouri canoe does). chaseCam applies it, and passes `roll` (radians, damped in index.js).
+export function chasePose({ x = 0, y = 0, speed = 0, top = 10, behind = 7.2, height = 3.3, look = 10, lookY = 1.15, fov0 = 58, fovKick = 10 } = {}) {
   const k = Math.max(0, Math.min(1, speed / Math.max(0.01, top)));
-  ctx.cam(x * 0.15, y + height, -behind, x * 0.35, y + lookY, look);
-  if (ctx.setFov) ctx.setFov(fov0 + fovKick * k * k);
-  return k;
+  return { k, x: x * 0.15, y: y + height, z: -behind, lx: x * 0.35, ly: y + lookY, lz: look, fov: fov0 + fovKick * k * k };
+}
+// camera-roll target for a turn: steer in -1..1 (right positive) and speed 0..1 -> a small lean into the corner (max ~4 degrees)
+export const turnRoll = (steer, k = 1, max = 0.07) => -Math.max(-1, Math.min(1, steer)) * Math.max(0, Math.min(1, k)) * max;
+export function chaseCam(ctx, o = {}) {
+  const p = chasePose(o);
+  ctx.cam(p.x, p.y, p.z, p.lx, p.ly, p.lz);
+  if (ctx.setFov) ctx.setFov(p.fov);
+  if (o.roll != null && ctx.roll) ctx.roll(o.roll);
+  return p.k;
 }
 
 // Bounded rubber-band: dead zone around the player, then a capped skill/speed nudge.

@@ -301,6 +301,8 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
     await click('#act-' + dragAct);
     const t = await p.$eval('.drag-item', e => e.textContent);
     const bin = await p.evaluate((t, id) => GAME_CONTENT.sections[1].activities.find(a => a.id === id).items.find(x => x.t === t).bin, t, dragAct);
+    // v4.0: bring the card and its bin into the viewport first (at tablet size the bins sit below the fold, so the pointer-up landed outside the page)
+    await p.evaluate(b => { const s = document.querySelector('.drag-item'), d = document.querySelector('#a-body [data-bin="' + b + '"]'); const r1 = s.getBoundingClientRect(), r2 = d.getBoundingClientRect(), top = Math.min(r1.top, r2.top), bot = Math.max(r1.bottom, r2.bottom); window.scrollBy(0, bot > innerHeight - 20 ? Math.min(top - 80, bot - innerHeight + 40) : 0); }, bin); await sleep(200);
     const src = await (await p.$('.drag-item')).boundingBox(); const dst = await (await p.$('#a-body [data-bin="' + bin + '"]')).boundingBox();
     await p.mouse.move(src.x + 10, src.y + 10); await p.mouse.down(); await p.mouse.move(src.x + 40, src.y + 40, { steps: 5 });
     await p.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 10 }); await p.mouse.up(); await sleep(100);

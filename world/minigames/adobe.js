@@ -1,7 +1,7 @@
 // Mini-game s4 · Make Adobe Bricks. Three steps per brick: stop the mixing needle in the green (mud just right), tap to pack
 // the wooden mold, then lift the mold at the right moment. Three bricks. History: Pueblo peoples built with mud long before
 // the Spanish came; Spanish settlers brought wooden brick molds; Santa Fe (about 1610) and its Palace of the Governors.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Make Adobe Bricks', icon: '🧱', era: 'Spanish New Mexico · Santa Fe, about 1610', act: 'Mix the mud',
@@ -13,6 +13,9 @@ export default {
   build(ctx) {
     const { kit, root, easy } = ctx, N = 3, BAD = easy ? 5 : 3, ZW0 = easy ? 0.3 : 0.24, ZW = easy ? 0.26 : 0.2, PACK = 5, TIME = easy ? 150 : 120;
     ctx.isolate();
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 12 && z > -6 && z < 22); kit.clutter(root, { geo: tuftGeo('#8a9a64', '#b8b484', 0.5), n: 70, box: [-36, 36, -22, 36], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#b89868', 4), n: 14, box: [-36, 36, -22, 36], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     const g = [];
     g.push(P(BOX(80, 0.4, 70), '#c8a674', 0, -0.2, 8, 0, 0, 0, 1, 1, 1, 0.04));
     // the plaza edge: a long adobe building with a portal of wooden posts and vigas (like the Palace of the Governors)

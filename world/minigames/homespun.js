@@ -1,7 +1,7 @@
 // Mini-game s8 · Spin Homespun. A Daughters of Liberty spinning bee, 1767–68. Draw even yarn on a
 // walking wheel to replace British cloth during the Townshend boycott. Women led the protest at home:
 // spinning bees, herb tea, nonimportation. Self-reliance as political action.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
 
 export default {
   title: 'Spin Homespun', icon: '🧶', era: 'Boston · Daughters of Liberty, 1767–1768', act: 'Draw the yarn',
@@ -13,6 +13,9 @@ export default {
   build(ctx) {
     const { kit, root, easy } = ctx, N = 8, MISS = easy ? 5 : 3;
     ctx.isolate([], ['sky', 'sea', 'sea-floor']);
+    // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
+    { const okc = (x, z) => !(Math.abs(x) < 10 && z > -6 && z < 14); kit.clutter(root, { geo: tuftGeo('#8a9a5a', '#b8b078', 0.5), n: 50, box: [-30, 30, -22, 26], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
+      kit.clutter(root, { geo: rockGeo(0.5, '#a89878', 4), n: 8, box: [-30, 30, -22, 26], ok: okc, y: 0, scale: [0.6, 1.6], cast: true, rnd: rng(92) }); }
     const g = [];
     // packed-earth yard, clapboard house, hearth — grounded, distinct silhouette
     g.push(P(CYL(36, 36, 0.4, 18), '#c4a878', 0, -0.2, 4, 0, 0, 0, 1, 1, 1, 0.04));

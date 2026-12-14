@@ -12,7 +12,13 @@ const GRADE = {   // sun colour, sun intensity, hemisphere sky / ground, exposur
   s2: { rim: '#fff0d6', sun: '#ffe6c4', si: 2.0, sky: '#eaf0f6', gr: '#8f9370', exp: 0.99, mote: '#fff4c8', moteN: 60, size: 0.08 },
   s3: { rim: '#fff0d6', sun: '#ffe9c8', si: 2.0, sky: '#e8f2fa', gr: '#969478', exp: 0.99, mote: '#fff6d8', moteN: 50, size: 0.08 },
   s4: { rim: '#fff0d6', sun: '#ffe4bf', si: 2.0, sky: '#e9eff5', gr: '#8e8c70', exp: 0.98, mote: '#fff4c8', moteN: 60, size: 0.08 },
-  s5: { rim: '#fff0d6', sun: '#ffe2b8', si: 1.95, sky: '#e6edf2', gr: '#8c8a6c', exp: 0.98, mote: '#f6ead0', moteN: 55, size: 0.08 }   // v2.7: a clear autumn light (the Mayflower came in November); v3.10 modest exposure
+  s5: { rim: '#fff0d6', sun: '#ffe2b8', si: 1.95, sky: '#e6edf2', gr: '#8c8a6c', exp: 0.98, mote: '#f6ead0', moteN: 55, size: 0.08 },   // v2.7: a clear autumn light (the Mayflower came in November); v3.10 modest exposure
+  // v4.2 (Gemini audit of v4.1, #1): s6-s9 had no entry, so enhancePolish returned early there and the label fading (near the
+  // camera, and under the HUD buttons) never ran. Values follow each level's sky.js light; sky.js still owns the grade itself.
+  s6: { rim: '#fff0d6', sun: '#ffecd0', si: 2.0, sky: '#e6eef8', gr: '#84987a', exp: 0.99, mote: '#fff6d8', moteN: 50, size: 0.08 },
+  s7: { rim: '#fff0d6', sun: '#ffe6c0', si: 2.0, sky: '#ece9f2', gr: '#8a8468', exp: 0.98, mote: '#fff4c8', moteN: 50, size: 0.08 },
+  s8: { rim: '#fff0d6', sun: '#fff0dc', si: 1.9, sky: '#e4e8f0', gr: '#7e7e72', exp: 0.96, mote: '#f4f0e4', moteN: 50, size: 0.08 },
+  s9: { rim: '#fff0d6', sun: '#fff2d8', si: 1.95, sky: '#e6ecf6', gr: '#7a8a68', exp: 0.98, mote: '#fff6dc', moteN: 50, size: 0.08 }
 };
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function dotTex() { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);

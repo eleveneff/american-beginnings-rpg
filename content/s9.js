@@ -81,7 +81,7 @@ GAME_CONTENT.sections.push({
       ] }
   ],
   gear: [
-    { key: "signal-lantern", name: "Signal Lantern", icon: "🏮", slot: "belt", art: "pouch", color: "#c9a227", desc: "One if by land, two if by sea: lanterns hung in the steeple of the Old North Church." },
+    { key: "signal-lantern", name: "Signal Lantern", icon: "🏮", slot: "belt", art: "pouch", color: "#c9a227", desc: "Paul Revere arranged for two lanterns to be hung in the steeple of the Old North Church. They signaled that the British regulars were crossing the Charles River by boat. Longfellow's 1861 poem made the phrase 'one if by land, two if by sea' famous." },
     { key: "militia-horn", name: "Militia Powder Horn", icon: "📯", slot: "belt", art: "pouch", color: "#c8b080", desc: "A cow-horn flask that held the black powder a militiaman needed to fire." },
     { key: "continental-cockade", name: "Continental Cockade", icon: "🔵", slot: "head", art: "wool-cap", color: "#1a3a6a", desc: "A ribbon knot worn on a hat to show service in the new Continental Army." },
     { key: "common-sense-book", name: "Common Sense", icon: "📘", slot: "pack", art: "hornbook", color: "#3a2a1a", desc: "Thomas Paine's January 1776 pamphlet that made independence thinkable." },

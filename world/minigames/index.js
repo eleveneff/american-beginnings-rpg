@@ -121,11 +121,12 @@ function signs(L) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   for (const r of defs) {
     const g = REG[L.sid].find(q => 'mg-' + L.sid + '-' + q.id === r.def.id); if (!g) continue;
-    const ay = g.arena[2] + Math.PI, side = g.signSide || 1, sx = r.def.x + Math.cos(ay) * 1.9 * side, sz = r.def.z - Math.sin(ay) * 1.9 * side;   // v3.4.3: signSide -1 puts the sign on the other side of the ring (the Midnight Ride sign stood on the Level 9 start spot)
+    const ay = g.arena[2] + Math.PI, side = g.signSide || 1, so = L.sid === 's9' ? 2.35 : 1.9, sx = r.def.x + Math.cos(ay) * so * side, sz = r.def.z - Math.sin(ay) * so * side;   // v4.2 (audit #5): Level 9 signs stand 2.35 m from the ring, clear of the horse rings. v3.4.3: signSide -1 puts the sign on the other side of the ring (the Midnight Ride sign stood on the Level 9 start spot)
     const root = new THREE.Group(); root.name = 'mg-sign:' + g.id; root.position.set(sx, A.supportY(sx, sz), sz); root.rotation.y = ay;
     const kit = { list: [] };
     const box = (w, h, d, c, x, y, z) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.translate(x, y, z); const n = b.attributes.position.count, col = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) { const j = 0.93 + 0.14 * ((i / 6 | 0) % 3) / 2; col.set([cc.r * j, cc.g * j, cc.b * j], i * 3); } b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.deleteAttribute('uv'); kit.list.push(b); };
-    box(0.14, 2.2, 0.14, '#6b4a2a', 0, 1.1, 0); box(1.7, 0.85, 0.08, '#8a6238', 0, 1.85, 0); box(1.84, 0.1, 0.12, '#5a3a1e', 0, 2.31, 0);
+    box(0.14, 1.43, 0.14, '#6b4a2a', 0, 0.715, 0);   // v4.2 (audit #2): the post ends just under the board (bottom 1.425) instead of poking through the sign faces
+    box(1.7, 0.85, 0.08, '#8a6238', 0, 1.85, 0); box(1.84, 0.1, 0.12, '#5a3a1e', 0, 2.31, 0);
     const geo = mergeList(kit.list); const m = new THREE.Mesh(geo, mat); m.castShadow = true; root.add(m);
     const c = document.createElement('canvas'); c.width = 320; c.height = 160; const x = c.getContext('2d');
     x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, 320, 160); x.strokeStyle = '#5a3a1e'; x.lineWidth = 8; x.strokeRect(4, 4, 312, 152);

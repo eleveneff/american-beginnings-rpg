@@ -41,6 +41,9 @@ function applyVol() { if (master && ac) master.gain.setTargetAtTime(0.28 * vol, 
 
 export function unlock() {
   if (quiet()) return;
+  // v4.2 (Gemini audit of v4.1, #3): never create or resume the AudioContext before the player has touched or typed anything
+  // (Chrome warns about it). Browsers without navigator.userActivation keep the old behaviour.
+  const ua = typeof navigator !== 'undefined' && navigator.userActivation; if (ua && !ua.hasBeenActive && !ua.isActive) return;
   try {
     ctx();
     if (ac.state === 'suspended') ac.resume();

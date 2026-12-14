@@ -47,6 +47,9 @@ function groundH0(x, z) {
   // v2.4 QC: past the walkable edge the land used to curl up into a 130 m smooth bowl wall that showed as grey sweeps in the sky;
   // now it rolls up into low, uneven hills (about 15-30 m) with the far snow mountains visible beyond
   if (r > 0) h += 16 * smooth(0, 45, r) + r * 0.12 + 5 * smooth(0, 25, r) * (Math.sin(x * 0.071 + z * 0.043) * Math.cos(z * 0.061 - x * 0.02) + 0.5 * Math.sin(x * 0.17 + z * 0.13));
+  // v4.2 (audit #5): behind the front ice wall the side hills rose above the ice and read as two stray grey-white slabs;
+  // keep them low there so only the blue glacier shows
+  if (r > 0 && z > 96) { const side = Math.max(smooth(-62, -74, x), smooth(84, 96, x)); h -= (h - 4) * side * smooth(96, 108, z) * (h > 4 ? 1 : 0); }
   return h;
 }
 // stepping stones across the ford: 8 rows, one per timeline event, oldest on the south bank. Rows 0–6 have two stones

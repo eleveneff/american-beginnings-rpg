@@ -53,7 +53,8 @@ export function makeSfx() {
   return {
     get mute() { return bus() ? bus().muted : mute; },
     setMute(v) { if (bus()) bus().setMuted(!!v); else { mute = !!v; try { sessionStorage.setItem('abrpg-mg-mute', mute ? '1' : '0'); } catch (e) { } } },
-    unlock() { if (bus()) bus().unlock(); else if (!silenced()) try { ctx(); } catch (e) { } },
+    unlock() { const ua = navigator.userActivation; if (ua && !ua.hasBeenActive && !ua.isActive) return;   // v4.2: no AudioContext before a user gesture
+    if (bus()) bus().unlock(); else if (!silenced()) try { ctx(); } catch (e) { } },
     play(name) { if (silenced()) return; if (bus() && bus().ready) { bus().play(name); return; } try { local[name] && local[name](); } catch (e) { } }
   };
 }

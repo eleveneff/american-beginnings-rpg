@@ -77,3 +77,5 @@ The Mound Builders clip was rebuilt in the Level 2 update with a new Cahokia sho
 **Level 9 scrolls 3–4 (v3.4.2):** `s9-second-congress.mp4` and `s9-bunker-hill.mp4` use the same narrator, fact cards, and sidecar `.srt`/`.vtt` captions. Scrolls 5–7 stay fact tours until their files land.
 
 **Level 9 scroll 5 (v3.11.1):** `s9-common-sense.mp4` (Common Sense) replaces the fact tour. Same narrator, burned-in fact cards and sidecar `.srt`/`.vtt` captions; `cueTimes` come from the build plan and narration starts 0.5 s after each cue. Public-domain archival zooms (Paine portrait, the *Common Sense* title page) plus two generated clips (a Philadelphia print shop and a tavern reading). Scrolls 6–7 stay fact tours (work parked on branch `v3.11-videos-wip`). `tests/s9-videos-test.js` checks files, captions and in-game playback.
+
+v4.4.0: every `<key>.mp4` has `<key>.srt` and `<key>.vtt` sidecars. For s1–s8 and the two new Level 9 files (`s9-decision`, `s9-declaration`) they are generated from `GAME_CONTENT.videos` (cueTimes + cues) by `node tools/gen-captions.js` (pass a key to rewrite one after editing its cues).

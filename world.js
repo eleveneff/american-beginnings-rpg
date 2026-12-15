@@ -1085,13 +1085,14 @@ const LV = {}, LVBUILD = {};
 // v4.0 (Gemini gameplay audit P0-1): levels used to stay in GPU memory forever (184 geometries in s1 grew to 613 by s9). Keep the
 // three most recently used sections; evict older ones (their geometry, materials and textures are freed, and the section is rebuilt
 // on the next visit exactly like a first visit). Saves and positions live in W/ST, so nothing is lost.
-const LV_KEEP = 3, LV_USED = [];
+const LV_KEEP = 1, LV_USED = [];   // v4.4.0 (Gemini v4.3 audit): only the current level stays in GPU memory, so geometry/texture counts stay flat on iPad Safari
 function disposeScene(sc, skip) {
   if (!sc) return; const seen = new Set();
   sc.traverse(o => { if (skip && skip.has(o)) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose();
     for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { if (seen.has(m)) continue; seen.add(m);
       for (const k in m) { const t = m[k]; if (t && t.isTexture && !(t.userData && t.userData.shared)) t.dispose(); } m.dispose(); }   // v4.1: shared canvases (scenery TEXC) stay
-    if (o.isInstancedMesh && o.dispose) o.dispose(); });
+    if (o.isInstancedMesh && o.dispose) o.dispose();
+    if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });   // v4.4: each level's sun shadow map
 }
 function evictOldLevels(sid) {
   const i = LV_USED.indexOf(sid); if (i >= 0) LV_USED.splice(i, 1); LV_USED.unshift(sid);

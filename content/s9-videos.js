@@ -1,6 +1,6 @@
 /* Level 9 lesson videos. Same format as s8-videos.js. Scrolls 1–4 (Lexington, Concord, the Second Congress, Bunker Hill) have files in
-   assets/video/<key>.mp4 with sidecar .srt/.vtt captions, and so does scroll 5 (Common Sense, v3.11.1). Scrolls 6–7 stay timed fact tours
-   until a verified file is there. cueTimes come from the build plan; narration starts 0.5 s after each cue. */
+   assets/video/<key>.mp4 with sidecar .srt/.vtt captions, and so does scroll 5 (Common Sense, v3.11.1). Scrolls 6–7 (Lee's resolution, the Declaration) joined
+   in v4.4.0. cueTimes come from the build plan; narration starts 0.5 s after each cue. */
 (function () {
   var V = GAME_CONTENT.videos;
   V["s9-lexington"] = {
@@ -133,27 +133,29 @@
         explain: "Paine said an island should not rule a continent." }
     ]
   };
+  // v4.4.0: real narrated files (Gemini Bot, fact-checked). The audio was trimmed where the narration was wrong or unsourced, and the
+  // cueTimes below match the trimmed files (see accuracy-log.md, v4.4.0). Narration starts about 0.5 s after each cue.
   V["s9-decision"] = {
     title: "Lee's Resolution and the Committee of Five",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 25.8, 51.87, 64.44, 89.47, 115.95],
     cues: [
-      "On **June 7, 1776**, **Richard Henry Lee** of Virginia offers a resolution: the colonies \"are, and of right ought to be, **free and independent States**.\"",
-      "Congress postpones the vote so wavering colonies can be brought along, and names a **Committee of Five** to draft a declaration.",
-      "The five are **Thomas Jefferson**, **John Adams**, **Benjamin Franklin**, **Roger Sherman**, and **Robert R. Livingston**.",
-      "The committee asks **Jefferson**, only 33, to write the first draft. Adams and Franklin suggest changes.",
-      "On **July 2, 1776**, Congress **votes for independence**. Twelve colonies are in favor; New York agrees a few days later.",
-      "**John Adams** writes to his wife **Abigail** that July 2 will be remembered with parades and fireworks. He is off by two days."
+      "By **June 1776**, American colonists had already fought for over a year, yet they still had not formally declared independence. On **June 7**, **Richard Henry Lee** of Virginia stood before Congress in Philadelphia and offered a historic resolution: that these United Colonies \"are, and of right ought to be, **free and independent States**.\"",
+      "Some delegates from the middle colonies needed time to consult their assemblies back home, so Congress postponed the final vote for three weeks. Meanwhile, it appointed a **Committee of Five** to draft a formal declaration explaining their cause to a watching world: **Thomas Jefferson**, **John Adams**, **Benjamin Franklin**, **Roger Sherman**, and **Robert Livingston**.",
+      "The committee asked **33-year-old Thomas Jefferson** of Virginia to write the first draft. Jefferson argued that freedom is not a gift from any king, but a birthright from the **Creator**.",
+      "**John Adams** and **Benjamin Franklin** reviewed Jefferson's draft, tightening its prose and sharpening its argument. Choosing a Virginian to pen the document was also an act of statesmanship: it bound the southern colonies to New England's struggle, proving that thirteen distinct peoples were becoming **one nation** under shared moral principles.",
+      "On **July 2, 1776**, Congress took the decisive step and **voted for independence**. Twelve colonies voted yes, while **New York** abstained pending new instructions, joining the unanimous cause days later. For the first time in modern history, a people grounded a new nation not on conquest or bloodline, but on **principle**.",
+      "**John Adams** wrote to his wife **Abigail** that the second day of July would be celebrated forever as a day of deliverance, with solemn acts of devotion to **Almighty God**, bells, bonfires, and illuminations. He was off by two days, because Americans chose **July 4**, the day Congress adopted the Declaration itself."
     ],
     facts: [
       "The vote of **July 2** made the United States; **July 4** is the day the Declaration was adopted.",
-      "Jefferson later said he was setting down the **common sense** of the matter, beliefs Americans already shared.",
-      "Lee's words were the formal claim to nationhood.",
-      "Adams wanted a Virginian to draft the paper so the cause looked continental."
+      "Adams's famous letter to Abigail is dated **July 3, 1776**. He wrote that July 2 should be remembered \"by solemn Acts of Devotion to God Almighty,\" with bells, bonfires and illuminations.",
+      "Lee's resolution was the formal claim to nationhood; New York joined the unanimous vote days later.",
+      "Adams wanted a Virginian to draft the paper so the cause united North and South."
     ],
     check: [
       { q: "Who offered the June 7, 1776, resolution for independence?",
         choices: ["Richard Henry Lee of Virginia", "Thomas Paine", "John Hancock", "Paul Revere"],
-        explain: "Congress then named a committee to draft a declaration." },
+        explain: "Congress then named the Committee of Five to draft a declaration." },
       { q: "On which date did Congress vote for independence?",
         choices: ["July 2, 1776", "July 4, 1776", "June 7, 1776", "April 19, 1775"],
         explain: "July 4 is when Congress adopted the Declaration that explained the vote." }
@@ -161,25 +163,29 @@
   };
   V["s9-declaration"] = {
     title: "The Declaration of Independence",
-    cueTimes: [0, 8, 16, 24, 32, 40],
+    cueTimes: [0, 18.63, 32.54, 53.76, 71.61, 93.65, 115.19, 133.84, 154.58],
     cues: [
-      "On **July 4, 1776**, Congress adopts the **Declaration of Independence**. **John Hancock** signs first, in a large, clear hand.",
-      "The printer **John Dunlap** works through the night to set the text as a **broadside** for the new nation to read.",
-      "The **preamble** says all men are **created equal** and **endowed by their Creator** with **unalienable rights**: **life, liberty, and the pursuit of happiness**.",
-      "Governments, it says, derive their just powers from the **consent of the governed**.",
-      "Hard truth: **Jefferson himself enslaved people**, and Congress **struck out** a clause blaming the king for the **slave trade**.",
-      "The signers pledge \"our Lives, our Fortunes, and our sacred Honor.\" If the war is lost, they can be hanged as traitors."
+      "On **July 4, 1776**, Congress formally adopted the **Declaration of Independence**. President **John Hancock** signed the working copy first in a bold hand, while printer **John Dunlap** worked through the night to set **broadsides** for every town and camp.",
+      "The Declaration opens with a profound appeal to the **Laws of Nature and of Nature's God**. The Founders anchored their cause in a higher moral order, above any earthly king or parliament.",
+      "Then came words that reshaped human history: all men are **created equal**, **endowed by their Creator** with **unalienable Rights**, including **Life, Liberty, and the pursuit of Happiness**. Rooted in **Judeo-Christian** conviction, this meant human dignity is a gift from **God**.",
+      "Unlike Old World monarchies, the Declaration taught that governments are instituted among Men, deriving their just powers from the **consent of the governed**. When a ruler tramples God-given rights, the people have a duty to build a just **republic**.",
+      "In Part Two of the Declaration, Congress listed **27 specific grievances** against King **George III**. He had dissolved elected colonial assemblies, obstructed local courts, cut off colonial trade, quartered armed soldiers in peaceful towns, and waged open war against his own subjects.",
+      "The Founders also faced a painful contradiction: roughly **one in five** people in the colonies was enslaved, and Congress **struck** Jefferson's clause condemning the **slave trade** to keep southern delegates united. Yet the Creator's standard of equality forged the moral weapon that later **ended slavery**.",
+      "Turning to the final declaration, Congress appealed directly to God, calling upon the **Supreme Judge of the world** for the rectitude of their intentions. By the authority of the good people, they proclaimed the colonies **Free and Independent States**.",
+      "Most of the **56 delegates** signed the formal engrossed parchment on **August 2**, knowing the personal risk. If the Revolution failed, every signer faced hanging as a traitor. Together they mutually pledged their **Lives, their Fortunes, and their sacred Honor**.",
+      "Closing with a firm reliance on the protection of **divine Providence**, the Declaration launched an extraordinary experiment in **ordered liberty**. For the first time, a nation was born around a shared moral idea: that free people, accountable to **God** and law, can govern themselves."
     ],
     facts: [
       "Most delegates signed the formal copy on **August 2**, not on July 4.",
-      "About **56** men signed. Many **Loyalists** still sided with the king.",
+      "**56** men signed. The Declaration appeals to \"the **Supreme Judge of the world**\" and closes with \"a firm reliance on the protection of **divine Providence**.\"",
+      "Hard truth: **Jefferson himself enslaved people**, even as he wrote that all men are created equal.",
       "About **one in five** people in the colonies was enslaved in 1776.",
       "The promise of equality is the nation's standard, and 1776 did not yet live up to it."
     ],
     check: [
       { q: "According to the Declaration, governments derive their just powers from what?",
         choices: ["The consent of the governed", "The king's divine right", "The richest landowners", "The British Parliament"],
-        explain: "That is the heart of the American idea of self-government." },
+        explain: "The Declaration says governments are instituted to secure rights given by the Creator, deriving their just powers from the consent of the governed." },
       { q: "What happened to Jefferson's clause blaming the king for the slave trade?",
         choices: ["Congress struck it out", "It became the first amendment", "George III agreed to it", "It opened the preamble"],
         explain: "South Carolina, Georgia, and some New England merchants would not accept it." }

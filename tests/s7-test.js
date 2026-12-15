@@ -44,7 +44,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   const tpRing = async id => { const r = await ringAt(id); await tp(r.x, r.z); await sleep(200); return r; };
   const useCard = async id => { await tpRing(id); await p.evaluate(() => __world.use()); await sleep(300); return (await W()).card || ''; };
   await seed(s7base(), null);
-  assert(/^v3\.\d/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.0');
+  assert(/^v[34]\.\d/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.0');
   const before7 = await p.evaluate(k => localStorage.getItem(k), KEY);
   await enterS7(); let w = await W();
   assert((await p.evaluate(() => __world.level)) === 's7' && w.phase === 'active' && Math.abs(w.pos.x + 4) < 0.01 && Math.abs(w.pos.z + 61) < 0.01, 'tapping Section 7 opens the French and Indian War at the frontier farm (-4, -61; v3.4.3 moved the start out of the cabin wall)');

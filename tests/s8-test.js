@@ -44,7 +44,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   const tpRing = async id => { const r = await ringAt(id); await tp(r.x, r.z); await sleep(200); return r; };
   const useCard = async id => { await tpRing(id); await p.evaluate(() => __world.use()); await sleep(300); return (await W()).card || ''; };
   await seed(s8base(), null);
-  assert(/^v3\.\d/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.1');
+  assert(/^v[34]\.\d/.test(await p.$eval('#game-version', e => e.textContent)), 'version marker v3.1');
   const before8 = await p.evaluate(k => localStorage.getItem(k), KEY);
   await enterS8(); let w = await W();
   assert((await p.evaluate(() => __world.level)) === 's8' && w.phase === 'active' && Math.abs(w.pos.x + 6) < 0.01 && Math.abs(w.pos.z + 64) < 0.01, 'tapping Section 8 opens Boston by the Liberty Tree (-6, -64)');

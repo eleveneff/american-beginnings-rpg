@@ -305,6 +305,8 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
       const crev = []; for (let a = a0 + 2 + grnd() * 4; a < a1 - 1; a += 4 + grnd() * 6) crev.push({ a, w: 0.35 + grnd() * 0.25, d: 1.2 + grnd() * 1.4, h: 0.55 + grnd() * 0.4 });
       const near = a => cornerA == null ? 1 : smooth(0, 3, Math.abs(a - cornerA));
       const top = a => { const k = near(a); return (hMin + (hMax - hMin) * (0.5 + 0.5 * n1(a, seed)) + 2.2 * Math.pow(Math.max(0, Math.sin(a * 0.83 + seed)), 8) + 1.2 * Math.pow(Math.max(0, Math.sin(a * 2.3 + seed * 3)), 12)) * k + 13 * (1 - k); };
+      // v4.4.0 (Gemini v4.3 audit #2): the corridor walls' flat snow caps reached 18 m out at the south corner and poked out in front of
+      // the ice front as two flat grey-white slabs in the glacier gap; near the corner they now stay narrow, inside the ice front.
       const R = 11, CAP = 5, meshes = [];
       for (let s0 = a0; s0 < a1 - 0.01; s0 += segLen) { const s1 = Math.min(a1, s0 + segLen), nu = Math.max(2, Math.round((s1 - s0) / step));
         const pos = [], col = [], idx = [], c = new THREE.Color(), mid = (s0 + s1) / 2;
@@ -321,7 +323,7 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
               c.lerp(C.blue, rf * 0.75); c.lerp(C.deep, cgy * 0.9);
               const bandF = ((y * 0.21 + Math.sin(a * 0.05 + seed) * 0.4) % 1 + 1) % 1; if (y > 1.5 && bandF < 0.08) c.lerp(C.band, 0.35);
               c.lerp(C.snow, smooth(T - 1.0, T - 0.1, y) * 0.9);
-            } else { const e = (v - R) / CAP; y = T + 0.35 * Math.sin(e * 3.1) + 0.25 * Math.sin(a * 0.9 + e * 4) * e; d = 0.6 * k + 0.6 + capW * e; c.copy(C.snow).lerp(C.pale, 0.25 * Math.sin(a * 0.7 + e * 5) ** 2); }
+            } else { const e = (v - R) / CAP; y = T + 0.35 * Math.sin(e * 3.1) + 0.25 * Math.sin(a * 0.9 + e * 4) * e; d = 0.6 * k + 0.6 + capW * e * (along === 'z' && cornerA != null ? 0.1 + 0.9 * smooth(cornerA + 2, cornerA + 12, a) : 1); c.copy(C.snow).lerp(C.pale, 0.25 * Math.sin(a * 0.7 + e * 5) ** 2); }
             const w = face + out * d;
             if (along === 'z') pos.push(w, y, a - mid); else pos.push(a - mid, y, w);
             col.push(c.r, c.g, c.b); }

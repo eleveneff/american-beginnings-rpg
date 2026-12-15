@@ -2,7 +2,7 @@
    plays (metadata loads), duration covers the last cue, the captions sidecar has one cue per game cue starting 0.5 s after
    its cueTime, cueTimes rise, every cue is non-empty, and the lesson is wired (videoKey). Usage: NODE_PATH=... BASE=http://localhost:8891/ node tests/s9-videos-test.js */
 const H = require('./harness-lib'); const { assert } = H;
-const KEYS = ['s9-lexington', 's9-concord', 's9-second-congress', 's9-bunker-hill', 's9-common-sense'];
+const KEYS = ['s9-lexington', 's9-concord', 's9-second-congress', 's9-bunker-hill', 's9-common-sense', 's9-decision', 's9-declaration'];   // v4.4.0: scrolls 6-7 are real files
 (async () => {
   const t = await H.start({ viewport: H.VIEWPORTS.desk }); await t.fresh();
   for (const k of KEYS) {
@@ -19,9 +19,9 @@ const KEYS = ['s9-lexington', 's9-concord', 's9-second-congress', 's9-bunker-hil
     }, k);
     assert(r.has && r.wired, k + ': in the game and wired to its lesson');
     assert(r.status === 200 && r.bytes > 2e6, k + ': mp4 served (' + (r.bytes / 1e6).toFixed(1) + ' MB)');
-    assert(r.cues === 6 && r.srt.length === 6 && r.vttOk && r.empty === 0, k + ': 6 cues, 6 srt cues, vtt valid');
+    assert(r.cues >= 6 && r.cues <= 12 && r.srt.length === r.cues && r.vttOk && r.empty === 0, k + ': ' + r.cues + ' cues, ' + r.srt.length + ' srt cues, vtt valid');
     assert(r.times.every((x, i) => i === 0 || x > r.times[i - 1]) && r.srt.every((x, i) => Math.abs(x - (r.times[i] + 0.5)) < 0.06), k + ': srt cues start 0.5 s after each cueTime');
-    assert(r.dur > r.times[5] + 4 && r.dur < 90, k + ': plays, ' + r.dur.toFixed(1) + ' s covers the last cue');
+    assert(r.dur > r.times[r.times.length - 1] + 4 && r.dur < (r.cues > 6 || k === 's9-decision' ? 180 : 90), k + ': plays, ' + r.dur.toFixed(1) + ' s covers the last cue (v4.4.0: the two long Level 9 videos must stay under 180 s)');
     assert(r.qs === 2, k + ': 2 check questions');
   }
   // Common Sense in the lesson panel: sound plays from a real click, every caption shows at its cueTime, the check opens at the end

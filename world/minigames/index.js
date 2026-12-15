@@ -46,7 +46,7 @@ export const REG = {
     { id: 'homespun', file: 'homespun', title: 'Spin Homespun', icon: '🧶', station: 'longwharf', ring: [-28, -34], arena: [-22, -34, -Math.PI / 2] },
   ],
   s9: [
-    { id: 'midnight', file: 'midnight', title: 'The Midnight Ride', icon: '🐎', station: 'lexington', ring: [-4, -63.5], arena: [-4, -70, 0], signSide: -1 },
+    { id: 'midnight', file: 'midnight', title: 'The Midnight Ride', icon: '🐎', station: 'lexington', ring: [-6, -57], arena: [-4, -70, 0], signSide: -1 },   // v4.4.0 (Gemini v4.3 audit #3): moved 6.8 m up the road onto Lexington Green, 6 m from the Who Rode horse ring (was 3.5 m)
     { id: 'bunker', file: 'bunker', title: 'Hold the Hill', icon: '⛰️', station: 'bunkerhill', ring: [12, 2], arena: [20, 2, Math.PI / 2] },
   ],
 };

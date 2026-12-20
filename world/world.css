@@ -21,7 +21,6 @@ body.touch #w-joy,body.touch #w-use{display:block}
 body.touch #w-keys{display:none}
 body.touch #w-prompt{bottom:10.5rem}
 #w-tools{position:absolute;right:.75rem;top:4.1rem;z-index:11;display:flex;flex-direction:column;gap:.4rem}
-#w-tools .chip{min-height:40px}
 #w-keys{position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);color:#fff;font-size:.85rem;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
 #w-card{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(10,15,30,.35);padding:1rem}
 .w-card-in{background:var(--parch);color:var(--ink);border:4px solid #000;border-radius:18px;box-shadow:var(--shadow);max-width:560px;width:100%;max-height:80vh;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow:auto;padding:1rem 1.2rem 0}
@@ -45,7 +44,7 @@ body.touch:has(#w-prompt:not([hidden])) #toast{bottom:15rem}
   #w-obj{top:3.3rem;font-size:.8rem;padding:.25rem .8rem;max-width:calc(100vw - 2 * 12rem)}#w-era{top:5.3rem;font-size:.72rem}
   body.touch #w-joy{width:104px;height:104px;left:max(24px, env(safe-area-inset-left, 0px));bottom:max(24px, env(safe-area-inset-bottom, 0px))}body.touch #w-knob{left:27px;top:27px}
   body.touch #w-use{min-width:62px;min-height:62px;right:max(24px, env(safe-area-inset-right, 0px));bottom:max(24px, env(safe-area-inset-bottom, 0px));font-size:.9rem}
-  body.touch #w-tools{top:3.3rem;flex-direction:row}body.touch #w-tools .chip{min-height:36px}
+  body.touch #w-tools{top:3.3rem;flex-direction:row}
   body.touch #w-prompt{bottom:max(24px, env(safe-area-inset-bottom, 0px));max-width:calc(100vw - 2 * 8.5rem - 24px)}
   #w-banner{max-width:calc(100vw - 2 * 8.5rem)}
   body.touch:has(#w-prompt:not([hidden])) #toast{bottom:5.2rem}
@@ -197,7 +196,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
 #snd-ask .snd-ask-btns{display:flex;gap:.55rem;flex-wrap:wrap}
 #snd-ask .snd-ask-btns .btn{flex:1;min-height:48px;min-width:48px}
 .snd-vol-row,.snd-help{display:flex;align-items:center;gap:.55rem;margin:.4rem 0 .8rem;font-weight:bold}
-.snd-vol-row input,.snd-help input{flex:1;accent-color:#3ee0b0;min-height:32px}
+.snd-vol-row input,.snd-help input{flex:1;accent-color:#3ee0b0;min-height:44px}
 .snd-help{background:rgba(34,48,78,.08);border:2px solid #000;border-radius:12px;padding:.45rem .65rem;margin:0 0 .8rem}
 #w-mute,#btn-sound{white-space:nowrap}
 @media (max-width:600px){#w-mute{min-width:48px;padding:.28rem .5rem}}
@@ -207,8 +206,8 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
 #w-keys{background:rgba(15,23,42,.55);border-radius:999px;padding:2px 12px}
 
 /* v4.3.0 sprint button & on-screen indicator */
-#w-sprint{position:absolute;right:max(24px, 1.2rem);bottom:max(24px, 1.8rem);z-index:11;min-height:48px;min-width:104px;padding:.5rem .9rem;border-radius:999px;border:3px solid #000;background:#f4ead0;color:#1e1810;font:inherit;font-weight:700;font-size:.95rem;box-shadow:0 4px 0 #000;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;cursor:pointer;touch-action:manipulation}
-body.touch #w-sprint{right:max(114px, calc(1.2rem + 92px));bottom:max(24px, 1.8rem);min-height:56px;min-width:98px}
+#w-sprint{position:absolute;right:max(24px, env(safe-area-inset-right, 0px));bottom:max(24px, env(safe-area-inset-bottom, 0px));z-index:11;min-height:48px;min-width:104px;padding:.5rem .9rem;border-radius:999px;border:3px solid #000;background:#f4ead0;color:#1e1810;font:inherit;font-weight:700;font-size:.95rem;box-shadow:0 4px 0 #000;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;cursor:pointer;touch-action:manipulation}
+body.touch #w-sprint{right:max(114px, calc(env(safe-area-inset-right, 0px) + 92px));bottom:max(24px, env(safe-area-inset-bottom, 0px));min-height:56px;min-width:98px}
 #w-sprint.on{background:var(--gold,#ffd84a);box-shadow:0 4px 0 #000, 0 0 0 4px rgba(255,216,74,.45)}
 #w-sprint:active{transform:translateY(2px);box-shadow:0 2px 0 #000}
 #w-sprint[hidden],#w-sprint-ind[hidden]{display:none}

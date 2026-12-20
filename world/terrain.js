@@ -148,6 +148,8 @@ void main(){
   // v4.1 (Gemini audit #3, lean-adapted): a small Blinn-Phong sun glint in the shared water shader instead of a MeshPhong swap
   // (three-water-and-sky: mid-gray specular, high shininess; faded with distance so far water never turns into a white sheet)
   vec3 V = normalize(uCam - vWorld); vec3 Hh = normalize(normalize(uSun) + V);
+  float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * 0.32;
+  lit = mix(lit, uHemiS * 0.92, fres * (1.0 - smoothstep(45.0, 160.0, d)));
   float spec = pow(max(dot(N, Hh), 0.0), 90.0) * (1.0 - smoothstep(25.0, 90.0, d));
   lit += uSunCol * spec * 0.32 * uSunI;
   gl_FragColor = vec4(lit, uOpacity);

@@ -285,11 +285,11 @@ function stoneWallGeo(len = 4) {
   return M([P(BOX(len, 0.7, 0.4), '#8a8278', 0, 0.35, 0), P(BOX(len * 0.9, 0.25, 0.35), '#9a9288', 0, 0.72, 0)]);
 }
 function broadsideTex(title, lines) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.save(); x.scale(1, 256 / 320);
   x.fillStyle = '#efe4c8'; x.fillRect(0, 0, 256, 320); x.fillStyle = '#2a2018'; x.textAlign = 'center';
   x.font = 'bold 30px Georgia, serif'; x.fillText(title, 128, 52); x.fillRect(30, 68, 196, 3);
   x.font = '20px Georgia, serif'; lines.forEach((l, i) => x.fillText(l, 128, 112 + i * 34));
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  x.restore(); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), new THREE.MeshLambertMaterial({ map: tex })); m.userData.noMerge = true; return m;
 }
 

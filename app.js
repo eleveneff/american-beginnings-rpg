@@ -157,7 +157,8 @@
     }
     d.version = Math.max(5, d.version); return d;
   }
-  function save() { S.lastPlayed = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
+  var _saveWarned = false;
+  function save() { S.lastPlayed = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { if (!_saveWarned) { _saveWarned = true; try { toast("⚠️ Progress can't be saved in this browser mode (private window or storage full)."); } catch (e2) { } } } }
   function sec(id) {
     if (!S.sections[id]) S.sections[id] = { attempts: 0, history: [], bestPct: 0, completed: false, completedAt: null, startedAt: null, correctCount: 0, gearEarned: 0, topics: {}, missed: {} };
     return S.sections[id];

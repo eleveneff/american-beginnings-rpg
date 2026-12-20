@@ -233,12 +233,12 @@ function iconTex(txt) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (ICONS[txt] = t);
 }
 export function labelSprite(text, w = 6, sub) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = sub ? 150 : 110; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = 'rgba(255,247,226,0.93)'; x.strokeStyle = '#2a1a0c'; x.lineWidth = 6; const r = 26;
   x.beginPath(); x.roundRect ? x.roundRect(6, 6, 500, c.height - 12, r) : x.rect(6, 6, 500, c.height - 12); x.fill(); x.stroke();
   x.fillStyle = '#2a1a0c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 44px "Segoe UI","Noto Sans",sans-serif, "Noto Color Emoji"';
-  x.fillText(text, 256, sub ? 56 : c.height / 2 + 2, 480);
-  if (sub) { x.font = '32px "Segoe UI","Noto Sans",sans-serif'; x.fillStyle = '#5a4126'; x.fillText(sub, 256, 108, 480); }
+  x.fillText(text, 256, sub ? 48 : c.height / 2 + 2, 480);
+  if (sub) { x.font = '30px "Segoe UI","Noto Sans",sans-serif'; x.fillStyle = '#5a4126'; x.fillText(sub, 256, 98, 480); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); s.scale.set(w, w * c.height / 512, 1); s.userData.noMerge = true; return s;
 }
@@ -323,10 +323,10 @@ export function buildVoyage({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M([P(CYL(0.9, 1.0, 0.8, 12), '#b8ab94', 0, 0.4, 0), P(CYL(0.06, 0.06, 1.8, 5), '#5a3d24', -0.8, 1.3, 0), P(CYL(0.06, 0.06, 1.8, 5), '#5a3d24', 0.8, 1.3, 0), P(CYL(0.05, 0.05, 1.8, 5), '#5a3d24', 0, 2.2, 0, 0, 0, Math.PI / 2)]), cx + 3.5, cz - 3); circ(cx + 3.5, cz - 3, 1.1);
     add(M([P(CYL(0.08, 0.08, 2.2, 5), '#5a3d24', -0.7, 1.1, 0), P(CYL(0.08, 0.08, 2.2, 5), '#5a3d24', 0.7, 1.1, 0), P(BOX(1.8, 1.1, 0.08), '#e9dfc4', 0, 1.6, 0.05), P(BOX(1.9, 0.12, 0.2), '#5a3d24', 0, 2.25, 0)]), cx - 6.5, cz + 0.5, Math.PI); circ(cx - 6.5, cz + 0.5, 0.5);
     { // v4.0 (Gemini gameplay audit P1-2): the notice board was a blank pale slab; it now carries the royal order (read aloud in Palos's church of San Jorge, May 1492)
-      const c = document.createElement('canvas'); c.width = 256; c.height = 160; const q = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const q = c.getContext('2d'); q.save(); q.scale(1, 128 / 160);
       q.fillStyle = '#f1e6c8'; q.fillRect(0, 0, 256, 160); q.strokeStyle = '#7a5a36'; q.lineWidth = 6; q.strokeRect(5, 5, 246, 150);
       q.fillStyle = '#7a1f1f'; q.font = 'bold 22px Georgia, serif'; q.textAlign = 'center'; q.fillText('ROYAL ORDER', 128, 36);
-      q.fillStyle = '#2a1d14'; q.font = '17px Georgia, serif'; q.fillText('King Ferdinand and', 128, 68); q.fillText('Queen Isabella command', 128, 92); q.fillText('Palos to supply two', 128, 116); q.fillText('caravels · May 1492', 128, 140);
+      q.fillStyle = '#2a1d14'; q.font = '17px Georgia, serif'; q.fillText('King Ferdinand and', 128, 68); q.fillText('Queen Isabella command', 128, 92); q.fillText('Palos to supply two', 128, 116); q.fillText('caravels · May 1492', 128, 140); q.restore();
       const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
       const nb = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.06), new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.35 }));
       nb.position.set(cx - 6.5, groundH(cx - 6.5, cz + 0.5) + 1.6, cz + 0.5 - 0.1); nb.rotation.y = Math.PI; nb.userData.noMerge = true; scene.add(nb);

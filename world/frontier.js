@@ -113,14 +113,14 @@ function unionFlagGeo(h = 7) {   // the British Union flag of 1707 (crosses of S
 let FR_TEX = null;
 function frenchFlagTex() {   // the white flag of the Bourbon kings, sown with gold fleurs-de-lis
   if (FR_TEX) return FR_TEX;
-  const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.save(); x.scale(1, 128 / 160);
   x.fillStyle = '#f6f3ea'; x.fillRect(0, 0, 256, 160);
   const lis = (cx, cy, s) => { x.save(); x.translate(cx, cy); x.scale(s, s); x.fillStyle = '#c9a227'; x.strokeStyle = '#8a6a12'; x.lineWidth = 1.2;
     x.beginPath(); x.moveTo(0, -18); x.bezierCurveTo(7, -10, 6, -2, 0, 6); x.bezierCurveTo(-6, -2, -7, -10, 0, -18); x.fill(); x.stroke();
     for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * 2, 2); x.bezierCurveTo(sd * 14, -8, sd * 20, 2, sd * 12, 10); x.bezierCurveTo(sd * 12, 4, sd * 8, 2, sd * 2, 6); x.fill(); x.stroke(); }
     x.fillRect(-9, 5, 18, 4); x.beginPath(); x.moveTo(-3, 9); x.lineTo(3, 9); x.lineTo(0, 18); x.fill(); x.restore(); };
   for (const [px, py] of [[64, 50], [192, 50], [128, 110], [64, 140], [192, 140], [128, 20]]) lis(px, py, 1.25);
-  FR_TEX = new THREE.CanvasTexture(c); FR_TEX.colorSpace = THREE.SRGBColorSpace; FR_TEX.generateMipmaps = false; FR_TEX.minFilter = THREE.LinearFilter; return FR_TEX;
+  x.restore(); FR_TEX = new THREE.CanvasTexture(c); FR_TEX.colorSpace = THREE.SRGBColorSpace; return FR_TEX;
 }
 function frenchFlag(scene, x, y, z, ry = 0, h = 7) {   // a pole (merged by the caller) + the flag cloth (its own mesh, both sides)
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.25), new THREE.MeshLambertMaterial({ map: frenchFlagTex(), side: THREE.DoubleSide }));

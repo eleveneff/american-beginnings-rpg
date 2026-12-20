@@ -13,7 +13,33 @@ function discTex() {
 export function enhanceContactShadows({ lvl, getFocus, getHero, groundH }) {
   const scene = lvl && lvl.scene; if (!scene) return { update() {}, dispose() {}, count: 0 };
   const people = (lvl.people && lvl.people.placed) || [];
-  const MAX = Math.min(40, people.length + 1);
+  const gh = groundH || ((x, z) => 0);
+  const props = [];
+  try {
+    const tmpM = new THREE.Matrix4(), instM = new THREE.Matrix4(), wp = new THREE.Vector3();
+    const PROP_RE = /barrel|crate|cart|wagon|chest|fire|hearth|sheep|deer|caribou|horse|mammoth/i;
+    scene.traverse(o => {
+      if (props.length >= 24 || !o.isMesh || !o.name || !PROP_RE.test(o.name)) return;
+      const sz = /sheep/i.test(o.name) ? 0.85 : 0.72;
+      if (o.isInstancedMesh) {
+        o.updateWorldMatrix(true, false);
+        for (let i = 0; i < o.count && props.length < 24; i++) {
+          o.getMatrixAt(i, instM);
+          tmpM.multiplyMatrices(o.matrixWorld, instM);
+          wp.setFromMatrixPosition(tmpM);
+          const gy = gh(wp.x, wp.z);
+          if (Math.abs(wp.y - gy) > 0.25) continue;   // skip floating/underwater props (e.g. harbor tea chests)
+          props.push({ x: wp.x, y: gy, z: wp.z, s: sz });
+        }
+      } else {
+        o.getWorldPosition(wp);
+        const gy = gh(wp.x, wp.z);
+        if (Math.abs(wp.y - gy) > 0.25) return;
+        props.push({ x: wp.x, y: gy, z: wp.z, s: sz });
+      }
+    });
+  } catch (e) { }
+  const MAX = Math.min(64, people.length + props.length + 1);
   const geo = new THREE.PlaneGeometry(1, 1);
   const mat = new THREE.MeshBasicMaterial({ map: discTex(), color: 0x000000, transparent: true, opacity: 0.9, depthWrite: false, fog: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
@@ -22,7 +48,6 @@ export function enhanceContactShadows({ lvl, getFocus, getHero, groundH }) {
   mesh.castShadow = false; mesh.receiveShadow = false;
   scene.add(mesh);
   const dummy = new THREE.Object3D();
-  const gh = groundH || ((x, z) => 0);
   function place(i, x, y, z, sx, sz) {
     dummy.position.set(x, y + 0.025, z);
     dummy.rotation.set(-Math.PI / 2, 0, 0);
@@ -43,6 +68,10 @@ export function enhanceContactShadows({ lvl, getFocus, getHero, groundH }) {
       if (n >= MAX) break;
       const s = (p.h || 1.55) * 0.40 * (p.s || 1);
       place(n++, p.x, p.y, p.z, s, s * 0.72);
+    }
+    for (const pr of props) {
+      if (n >= MAX) break;
+      place(n++, pr.x, pr.y, pr.z, pr.s, pr.s * 0.85);
     }
     mesh.count = n; mesh.instanceMatrix.needsUpdate = true; return n;
   }

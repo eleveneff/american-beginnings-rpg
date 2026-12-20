@@ -23,7 +23,7 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   // ---- 2: shadow box follows the hero
   const HALF = 25, OFF = new THREE.Vector3(...SUN_OFFSET);
   Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 110 });
-  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.0;
   scene.add(sun.target);
   const texel = () => (2 * HALF) / st.shadowSize;
   function follow() {
@@ -43,10 +43,10 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   let shadowKey = null;
   function recompile() { renderer.shadowMap.needsUpdate = true; const k = renderer.shadowMap.enabled + '|' + renderer.shadowMap.type; if (k === shadowKey) return; shadowKey = k; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); }
   function apply() {
-    if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); renderer.shadowMap.type = THREE.PCFShadowMap; }
-    else if (st.mode === 'low') { st.cap = 1; st.floor = Math.min(1, rawDPR) * 0.75; setShadows(true); setShadowSize(1024); renderer.shadowMap.type = THREE.PCFShadowMap; }   // v2.6: Low keeps one 1024 hard shadow (grounding); drops ink, extras, DPR
+    if (st.mode === 'high') { st.cap = Math.min(rawDPR, 2); st.floor = st.cap; setShadows(true); setShadowSize(2048); sun.shadow.radius = 2.0; renderer.shadowMap.type = THREE.PCFShadowMap; }
+    else if (st.mode === 'low') { st.cap = 1; st.floor = Math.min(1, rawDPR) * 0.75; setShadows(true); setShadowSize(1024); sun.shadow.radius = 1.0; renderer.shadowMap.type = THREE.PCFShadowMap; }   // v2.6: Low keeps one 1024 hard shadow (grounding); drops ink, extras, DPR
     else { st.cap = Math.min(rawDPR, 1.5); const tablet = !!(isTouch && isTouch()) && Math.min(window.innerWidth, window.innerHeight) >= 600; st.floor = Math.min(tablet ? 1.0 : 0.75, st.cap);   // v3.5.0: a standard iPad never drops below pixel ratio 1.0 (phones keep 0.75)
-    setShadows(true); setShadowSize(phone ? 1024 : 2048); renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFShadowMap; }
+    setShadows(true); setShadowSize(phone ? 1024 : 2048); sun.shadow.radius = phone ? 1.5 : 2.0; renderer.shadowMap.type = THREE.PCFShadowMap; }
     // v2.3: a step-down sticks for this visit (coming back from a lesson panel used to reset it and re-run the slow ramp)
     st.dpr = renderer.getPixelRatio();   // the Classic background may have changed it behind our back
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);

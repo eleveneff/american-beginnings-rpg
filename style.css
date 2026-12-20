@@ -275,7 +275,7 @@ pre.report{white-space:pre-wrap;background:#fffdf5;border:2px solid #b08a50;bord
 .tl-ev{position:relative;background:#fff7d6;border:3px solid #5b3a1a;border-radius:10px;padding:.45rem .7rem;margin:.15rem 0;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .tl-ev:before{content:"";position:absolute;left:-25px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#d4a017;border:3px solid #2a1a0c}
 .tl-when{display:inline-block;background:#5b3a1a;color:#ffe9a8;border-radius:6px;padding:.05rem .45rem;margin-right:.45rem;font-size:.85rem;font-weight:bold}
-.tl-gap{display:block;width:100%;min-height:34px;margin:.15rem 0;border:3px dashed #8b5a2b;border-radius:10px;background:rgba(255,247,214,.45);color:#5b3a1a;font-size:1.1rem;font-weight:bold;cursor:pointer}
+.tl-gap{display:block;width:100%;min-height:44px;margin:.15rem 0;border:3px dashed #8b5a2b;border-radius:10px;background:rgba(255,247,214,.45);color:#5b3a1a;font-size:1.1rem;font-weight:bold;cursor:pointer}
 .tl-gap:hover,.tl-gap.over{background:#ffe9a8;border-style:solid}
 .tl-gap.hint{animation:geo-gap 0.6s ease-in-out infinite alternate}
 @keyframes geo-gap{to{background:#ffd24a;border-color:#2a1a0c}}

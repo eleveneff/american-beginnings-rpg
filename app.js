@@ -111,7 +111,10 @@
      v1 -> v2: gear names become item keys (and are worn), stars are granted
      retroactively (1 per correct answer so far, 30 per badge, 50 for the crown). */
   function migrate(d) {
-    if (!d || typeof d !== "object" || Array.isArray(d) || typeof d.version !== "number" || !isFinite(d.version) || d.version < 1) return blankSave();
+    if (!d || typeof d !== "object" || Array.isArray(d)) return blankSave();
+    var ver = (typeof d.version === "number" || (typeof d.version === "string" && d.version.trim() !== "")) ? Number(d.version) : NaN;
+    if (!isFinite(ver) || ver < 1) return blankSave();
+    d.version = ver;
     var b = blankSave(), wasV1 = d.version < 2, seedReview = d.version < 5;
     Object.keys(b).forEach(function (k) { if (d[k] === undefined || d[k] === null) d[k] = b[k]; });
     if (typeof d.final !== "object" || Array.isArray(d.final)) d.final = b.final;

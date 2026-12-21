@@ -104,6 +104,12 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   }
   function setMode(m) { st.mode = m; try { localStorage.setItem(GFX_KEY, m); } catch (e) { } apply(); }
   function cycle() { setMode(({ auto: 'high', high: 'low', low: 'auto' })[st.mode]); }
+  function dispose() {
+    if (fill.parent) fill.parent.remove(fill);
+    if (sun.target && sun.target.parent) sun.target.parent.remove(sun.target);
+    if (sun.shadow && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    fxCache = null;
+  }
   apply(); follow();
-  return { frame, inkPass: () => inkPass(true), setMode, cycle, follow, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
+  return { frame, inkPass: () => inkPass(true), setMode, cycle, follow, dispose, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
 }

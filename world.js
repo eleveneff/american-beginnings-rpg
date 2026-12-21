@@ -11,9 +11,9 @@ import * as THREE from "three";
 import { makeClock, subSteps, wrapA, followAngle, makeDeadzoneYaw, makeTravelHeading, camRelative, Z } from "./world/kit.js";
 import { REG as MG_REG, LIVE as MG_LIVE } from "./world/minigames/index.js";
 import * as Audio from "./world/audio.js";
+import { createClassicBg, DEFAULT_PALETTE as DEFAULT } from "./world/classic-bg.js";
 
 const canvas = document.getElementById("world");
-const DEFAULT = { sky: "#f6d28a", sky2: "#7ec8f0", ground: "#8fc46a", ground2: "#3f8a4a", accent: "#e0b23a", snow: false, water: true };
 const WKEY = "americanBeginningsRPG_world";
 const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const gfxPref = (() => { try { return localStorage.getItem("americanBeginningsRPG_gfx") || "auto"; } catch (e) { return "auto"; } })();
@@ -32,76 +32,18 @@ const WDBG = /(?:^|[?&])wdebug=1(?:&|$)/.test(location.search || '');
 const wwarn = (...a) => { if (WDBG) console.warn(...a); };
 
 /* ============================ (1) Classic background ============================ */
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(30, 50, 20); scene.add(sun);
-let group = new THREE.Group(); scene.add(group);
-function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function flat(color) { return new THREE.MeshLambertMaterial({ color, flatShading: true }); }
-function build(p) {
-  scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  group = new THREE.Group(); scene.add(group);
-  const sky = new THREE.Color(p.sky2), horizon = new THREE.Color(p.sky);
-  scene.background = sky; scene.fog = new THREE.Fog(horizon, 60, 170);
-  const r = rnd(7 + (p.ground.charCodeAt(2) || 1));
-  const g = new THREE.PlaneGeometry(260, 260, 48, 48); g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position, colors = [], c1 = new THREE.Color(p.ground), c2 = new THREE.Color(p.ground2);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x, z);
-    let y = Math.sin(x * 0.06) * Math.cos(z * 0.05) * 3 + (r() - 0.5) * 1.6;
-    if (d > 70) y += (d - 70) * 0.35 * (0.6 + r());
-    if (p.water && z < -25 && Math.abs(x) < 120) y -= 6;
-    pos.setY(i, y);
-    const c = c1.clone().lerp(c2, Math.min(1, Math.max(0, (y + 2) / 14)));
-    if (p.snow && y > 8) c.set(0xf4f9ff);
-    colors.push(c.r, c.g, c.b);
-  }
-  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3)); g.computeVertexNormals();
-  group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
-  if (p.water) { const w = new THREE.Mesh(new THREE.PlaneGeometry(260, 120), new THREE.MeshLambertMaterial({ color: 0x2f8fd8, transparent: true, opacity: 0.85 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -2.5, -80); group.add(w); }
-  for (let i = 0; i < 70; i++) {
-    const x = (r() - 0.5) * 160, z = (r() - 0.5) * 160; if (Math.hypot(x, z) < 12 || (p.water && z < -20)) continue;
-    if (p.snow && r() < 0.5) { const ice = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + r() * 4, 0), flat(0xdff3ff)); ice.position.set(x, 1, z); group.add(ice); continue; }
-    const h = 3 + r() * 4, t = new THREE.Mesh(new THREE.ConeGeometry(1.2 + r(), h, 6), flat(p.snow ? 0x2f6b4f : 0x2e7d32)); t.position.set(x, h / 2 + 1, z); group.add(t);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 5), flat(0x6b4a2b)); tr.position.set(x, 0.8, z); group.add(tr);
-  }
-  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(14 + r() * 10, 30 + r() * 25, 5), flat(p.snow ? 0xeaf6ff : 0x6d8a5a)); m.position.set((r() - 0.5) * 240, 10, 110 + r() * 30); group.add(m); }
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), new THREE.MeshLambertMaterial({ color: p.accent, emissive: p.accent, emissiveIntensity: 0.4, flatShading: true }));
-  gem.position.set(0, 6, 0); gem.name = "gem"; group.add(gem);
-  for (let i = 0; i < 12; i++) { const cl = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + r() * 3, 0), flat(0xffffff)); cl.position.set((r() - 0.5) * 200, 35 + r() * 10, (r() - 0.5) * 200); cl.scale.y = 0.5; group.add(cl); }
-  bgDirty = true;
-}
-let bgDirty = true, bgT = 0, bgPal = window.CURRENT_PALETTE || DEFAULT, bgBuiltFor = null;
-function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (L.cam) { L.cam.aspect = w / h; L.cam.updateProjectionMatrix(); } bgDirty = true; L.dirty = true; }
-// ---- quick win: pause the background while it can't be seen ----
-function mediaPlaying() { for (const m of document.querySelectorAll("video, audio")) if (!m.paused && !m.ended && m.readyState > 2) return true; return false; }
-let covered = false, coverT = 0;
-function checkCover() {
-  const vw = window.innerWidth, vh = window.innerHeight; let area = 0;
-  const modal = document.getElementById("modal"); if (modal && !modal.classList.contains("hidden")) { covered = true; return; }
-  for (const id of ["screen", "hero-panel"]) { const el = document.getElementById(id); if (!el || el.offsetParent === null) continue; const r = el.getBoundingClientRect(); const w = Math.max(0, Math.min(vw, r.right) - Math.max(0, r.left)), h = Math.max(0, Math.min(vh, r.bottom) - Math.max(0, r.top)); area += w * h; }
-  covered = area > vw * vh * 0.5;
-}
-const bgStats = { frames: 0, skipped: 0 };
-function bgFrame(dt) {
-  if (bgBuiltFor !== bgPal) { build(bgPal || DEFAULT); bgBuiltFor = bgPal; }
-  if (document.hidden) return;
-  coverT -= dt; if (coverT <= 0) { coverT = 0.5; checkCover(); }
-  const still = reduce || covered || mediaPlaying();
-  if (still && !bgDirty) { bgStats.skipped++; return; }
-  if (!still) bgT += dt * 0.096;
-  camera.position.set(Math.sin(bgT) * 45, 18, Math.cos(bgT) * 45); camera.lookAt(0, 4, 0);
-  const gem = group.getObjectByName("gem"); if (gem) { gem.rotation.y = bgT * 12; gem.position.y = 6 + Math.sin(performance.now() / 600) * 0.6; }
-  renderer.render(scene, camera); bgDirty = false; bgStats.frames++;
-}
+const classicBg = createClassicBg({ THREE, renderer, reduce, initialPalette: window.CURRENT_PALETTE || DEFAULT });
+const bgStats = classicBg.stats;
+function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); classicBg.resize(w, h); if (L.cam) { L.cam.aspect = w / h; L.cam.updateProjectionMatrix(); } L.dirty = true; }
+function bgFrame(dt) { classicBg.frame(dt); }
 
 /* ============================ (2) Walk mode: Beringia + Native Nations ============================ */
 const W = loadW();
 function migrateW(w) {
   const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {} };
   if (!w || typeof w !== "object" || Array.isArray(w)) return d;
-  d.ver = Number.isInteger(w.ver) && w.ver >= 1 ? w.ver : 1;
+  const wVer = (typeof w.ver === "number" || (typeof w.ver === "string" && w.ver.trim() !== "")) ? Number(w.ver) : NaN;
+  d.ver = Number.isInteger(wVer) && wVer >= 1 ? wVer : 1;
   if (w.mode === "walk" || w.mode === "classic") d.mode = w.mode;
   if (w.zone === "cave") d.zone = "cave";
   if (Number.isFinite(w.x) && Number.isFinite(w.z) && Math.abs(w.x) < 5000 && Math.abs(w.z) < 500) { d.x = w.x; d.z = w.z; }
@@ -1080,7 +1022,7 @@ const relabelMap = () => { if (failed || mode() !== "walk" || L.phase !== "panel
   document.querySelectorAll("#screen #b-map").forEach(b => { if (b.dataset.wmap) return; b.dataset.wmap = "1"; b.textContent = BACK[L.sid]; b.title = "Back into the walkable world. The 🗺️ Map button at the top opens the world map."; }); };
 { const sc = document.getElementById("screen"); if (sc) new MutationObserver(relabelMap).observe(sc, { childList: true }); }
 window.addEventListener("palette", e => {
-  const p = e.detail; bgPal = p || DEFAULT;
+  const p = e.detail; classicBg.setPalette(p || DEFAULT);
   // the market paints its own era's sky (and its tabs other eras'): opened from a world ring that is still a world panel
   if (L.phase !== "off" && !(CUR() && p === CUR().palette) && !(L.inMarket && L.phase === "panel")) exitLevel(false);
   setTimeout(syncChips, 0);
@@ -1090,7 +1032,7 @@ window.addEventListener("palette", e => {
 // v2.4: each level is built once on first visit and kept (LV[sid]); useLevel() swaps its scene, rings, module,
 // graphics and sparks into L, so every function below works on whichever level she is in.
 const LV = {}, LVBUILD = {};
-let _buildSeq = 0;
+let _buildSeq = 0, _enterSeq = 0;
 // v4.0 (Gemini gameplay audit P0-1): levels used to stay in GPU memory forever (184 geometries in s1 grew to 613 by s9). Keep the
 // current section; evict older ones (their geometry, materials, uniform textures, shadow maps, and module hooks are freed, and the
 // section is rebuilt on the next visit exactly like a first visit). Saves and positions live in W/ST, so nothing is lost.
@@ -1132,14 +1074,16 @@ function evictOldLevels(sid) {
 function useLevel(sid) {
   const v = LV[sid]; if (!v) return;
   if (L.sid !== sid && SP.active) sortStop();
+  if (!L.mods) L.mods = { B: v.B, H: null, G: null };
   L.sid = sid; L.mods.B = v.B; L.lvl = v.lvl; L.cave = v.cave; L.sparks = v.sparks; L.gfx = v.gfx; RINGS = v.rings;
-  const m = L.mods.G.readGfxMode ? L.mods.G.readGfxMode() : null; if (m && v.gfx.st.mode !== m) v.gfx.st.mode = m;   // one graphics setting for all levels
+  const m = L.mods.G && L.mods.G.readGfxMode ? L.mods.G.readGfxMode() : null; if (m && v.gfx.st.mode !== m) v.gfx.st.mode = m;   // one graphics setting for all levels
   syncChips();
 }
 async function ensureBuilt(sid = L.sid) {
   const seq = ++_buildSeq;
   if (LV[sid]) { useLevel(sid); return true; }
-  if (!LVBUILD[sid]) LVBUILD[sid] = (async () => {
+  let buildP = LVBUILD[sid];
+  if (!buildP) buildP = LVBUILD[sid] = (async () => {
     let partialLvl = null, partialCave = null, partialSparks = null;
     try {
     let [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
@@ -1178,7 +1122,7 @@ async function ensureBuilt(sid = L.sid) {
     // Runs before scenery so plants sit on the wrapped ground and scenery can skip the old ripple texture.
     try { const TW = await import("./world/terrain.js"), tw = TW.enhanceTerrain({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos }), upW = lvl.update;
       lvl.update = (dt, pos) => { upW.call(lvl, dt, pos); tw.update(FX.frozen != null ? 0 : dt); }; lvl.waterfx = tw;
-      if (tw.wrapB) { B = tw.wrapB(); L.mods.B = B; }   // module namespace is frozen; this proxy is what walking and scenery use
+      if (tw.wrapB) { B = tw.wrapB(); }   // module namespace is frozen; stored in LV[sid].B and swapped in atomically by useLevel()
       if (FX.frozen != null) tw.freeze(FX.frozen); } catch (e) { wwarn("[world] terrain/water skipped", e); }
     // v3.5.0: trees between the camera and Abigail shrink and ease back (world/treefade.js); real time even while QC freezes the effects
     try { const TF = await import("./world/treefade.js"), tf = TF.enhanceTreeFade({ lvl, getCam: () => L.cam, getFocus: () => L.pos }), upT = lvl.update;
@@ -1218,15 +1162,16 @@ async function ensureBuilt(sid = L.sid) {
     }
   })();
   try {
-    await LVBUILD[sid];
+    await buildP;
     if (seq !== _buildSeq) return false;
+    if (!LV[sid]) return false;
     useLevel(sid);
     buildHero();
     L.built = true;
     return true;
   } catch (e) {
     console.error("[world] build failed", e);
-    LVBUILD[sid] = null;
+    if (LVBUILD[sid] === buildP) LVBUILD[sid] = null;
     if (seq === _buildSeq) fail("build", e);
     return false;
   }
@@ -1262,8 +1207,11 @@ function placeStart(zone) {
   else { L.zone = "out"; L.pos.set(0, B.groundH(0, -4), -4); L.yaw = 0; }
 }
 async function enterLevel(sid = L.sid) {
+  const enterSeq = ++_enterSeq;
   const from = L.sid; if (L.phase !== "off" && from !== sid) saveWorldPos();
-  if (!(await ensureBuilt(sid))) { window.ABRPG.enterSection(sid, true); return; }
+  const ok = await ensureBuilt(sid);
+  if (enterSeq !== _enterSeq) return;
+  if (!ok) { window.ABRPG.enterSection(sid, true); return; }
   const B = L.mods.B;
   window.ABRPG.closeModal && document.getElementById("modal") && !document.getElementById("modal").classList.contains("hidden") && window.ABRPG.closeModal();
   if ((sid === "s2" || sid === "s3" || sid === "s4" || sid === "s5" || sid === "s6" || sid === "s7" || sid === "s8" || sid === "s9") && (L.phase === "off" || from !== sid)) {
@@ -1312,7 +1260,7 @@ function setPhase(p) {
   if (stage) stage.hidden = p === "active";
   if (hud) hud.hidden = p !== "active";
   if (p === "active") { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = (L.lvl && ((L.lvl.skyfx && L.lvl.skyfx.exposure) || (L.lvl.polish && L.lvl.polish.exposure))) || 0.98; if (L.toon && L.toon.rimMat && L.lvl && L.lvl.polish && L.lvl.polish.rim) L.toon.rimMat.uniforms.uColor.value.set(L.lvl.polish.rim); if (L.gfx) L.gfx.apply(); L.dirty = true; L.clock = makeClock(); if (L.built && L.lvl) { try { refreshRings(); } catch (e) { } L._refT = 0.5; }  requestAnimationFrame(layoutHud); }   // v2.6: ring states are right on the first frame back
-  if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); bgBuiltFor = null; bgDirty = true; }
+  if (p === "off") { renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.setPixelRatio(BG_DPR); resize(); classicBg.reset(); }
   if (p === "panel") L.dirty = true;
   if (was !== p) syncChips();
   if (p === "active" && L.sid) Audio.startAmbience(L.sid); else if (p !== "active") Audio.stopAmbience();

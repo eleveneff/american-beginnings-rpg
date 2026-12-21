@@ -199,7 +199,7 @@ function whitePineGeo(rnd) {  // the Great White Pine (Tree of Peace): tall, wit
   for (let i = 0; i < 6; i++) { const y = 4.5 + i * 1.6, r = 3.4 - i * 0.45; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + i * 0.7; g.push(P(new THREE.SphereGeometry(1, 8, 5), '#2c5a3a', Math.cos(a) * r * 0.55, y, Math.sin(a) * r * 0.55, 0, a, 0, r * 0.6, 0.35, r * 0.4, 0.14, rnd)); } }
   return M(g);
 }
-function juniperGeo(rnd) { return M([P(CYL(0.12, 0.18, 0.8, 5), '#6a4e36', 0, 0.4, 0, 0, 0, 0.2), P(new THREE.IcosahedronGeometry(0.9, 0), '#5e7448', 0.1, 1.3, 0, 0, 0, 0, 1, 1.2, 1, 0.16, rnd), P(new THREE.IcosahedronGeometry(0.6, 0), '#677d4e', -0.4, 1.0, 0.3, 0, 0, 0, 1, 1, 1, 0.16, rnd)]); }
+function juniperGeo(rnd) { return M([P(CYL(0.12, 0.18, 0.8, 5), '#6a4e36', 0, 0.4, 0, 0, 0, 0.2), P(new THREE.DodecahedronGeometry(0.9, 0), '#5e7448', 0.1, 1.3, 0, 0, 0, 0, 1, 1.2, 1, 0.16, rnd), P(new THREE.DodecahedronGeometry(0.6, 0), '#677d4e', -0.4, 1.0, 0.3, 0, 0, 0, 1, 1, 1, 0.16, rnd)]); }
 function cornGeo(rnd, h = 1.7) {    // a maize plant: stalk, long leaves, an ear and a tassel
   const g = [P(CYL(0.025, 0.035, h, 4), '#6f9a3a', 0, h / 2, 0)];
   for (let i = 0; i < 4; i++) { const a = i * 2.1 + rnd(), y = 0.4 + i * h * 0.18; g.push(P(BOX(0.06, 0.02, 0.6), '#7caa42', Math.cos(a) * 0.22, y + 0.1, Math.sin(a) * 0.22, 0.5, -a + Math.PI / 2, 0)); }

@@ -36,5 +36,10 @@ export function createSparks(THREE, scene, renderer, CAP = 600, camera = null) {
   }
   function step(dt) { t += dt; mat.uniforms.uT.value = t; mat.uniforms.uScale.value = renderer.domElement.height * 0.5 / Math.tan(Math.PI * (camera ? camera.fov : 55) / 360); }
   function alive() { let c = 0; for (let i = 0; i < CAP; i++) { const a = t - B[i * 2]; if (a >= -0.01 && a < B[i * 2 + 1]) c++; } return c; }
-  return { emit, step, alive, points: pts, get emitted() { return emitted; }, CAP };
+  function dispose() {
+    if (pts.parent) pts.parent.remove(pts);
+    geo.dispose();
+    mat.dispose();
+  }
+  return { emit, step, alive, dispose, points: pts, get emitted() { return emitted; }, CAP };
 }

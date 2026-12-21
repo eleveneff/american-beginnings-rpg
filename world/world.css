@@ -202,8 +202,8 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
 @media (max-width:600px){#w-mute{min-width:48px;padding:.28rem .5rem}}
 
 /* v4.0 (Gemini gameplay audit P1-1): readable HUD text over bright sky, grass and glowing rings */
-#w-era{background:rgba(15,23,42,.55);border-radius:999px;padding:2px 12px!important}
-#w-keys{background:rgba(15,23,42,.55);border-radius:999px;padding:2px 12px}
+#w-era{background:rgba(15,23,42,.68);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:2px 12px!important}
+#w-keys{background:rgba(15,23,42,.68);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:2px 12px}
 
 /* v4.3.0 sprint button & on-screen indicator */
 #w-sprint{position:absolute;right:max(24px, env(safe-area-inset-right, 0px));bottom:max(24px, env(safe-area-inset-bottom, 0px));z-index:11;min-height:48px;min-width:104px;padding:.5rem .9rem;border-radius:999px;border:3px solid #000;background:#f4ead0;color:#1e1810;font:inherit;font-weight:700;font-size:.95rem;box-shadow:0 4px 0 #000;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;cursor:pointer;touch-action:manipulation}

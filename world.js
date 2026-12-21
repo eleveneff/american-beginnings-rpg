@@ -98,11 +98,10 @@ function bgFrame(dt) {
 
 /* ============================ (2) Walk mode: Beringia + Native Nations ============================ */
 const W = loadW();
-function loadW() {
-  // x / z / yaw / zone are Beringia's spot (as in v2.2); other levels keep theirs in at[sid] (v2.4)
+function migrateW(w) {
   const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {} };
-  let w = null; try { w = JSON.parse(localStorage.getItem(WKEY) || "null"); } catch (e) { w = null; }
   if (!w || typeof w !== "object" || Array.isArray(w)) return d;
+  d.ver = Number.isInteger(w.ver) && w.ver >= 1 ? w.ver : 1;
   if (w.mode === "walk" || w.mode === "classic") d.mode = w.mode;
   if (w.zone === "cave") d.zone = "cave";
   if (Number.isFinite(w.x) && Number.isFinite(w.z) && Math.abs(w.x) < 5000 && Math.abs(w.z) < 500) { d.x = w.x; d.z = w.z; }
@@ -135,7 +134,13 @@ function loadW() {
   if (a9 && typeof a9 === "object" && Number.isFinite(a9.x) && Number.isFinite(a9.z) && a9.x > -70 && a9.x < 70 && a9.z > -72 && a9.z < 112) d.at.s9 = { x: a9.x, z: a9.z, yaw: Number.isFinite(a9.yaw) ? wrapA(a9.yaw) : 0 };
   return d;
 }
-function saveW() { try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) { } }
+let _saveWWarned = false;
+function loadW() {
+  // x / z / yaw / zone are Beringia's spot (as in v2.2); other levels keep theirs in at[sid] (v2.4)
+  let w = null; try { w = JSON.parse(localStorage.getItem(WKEY) || "null"); } catch (e) { w = null; }
+  return migrateW(w);
+}
+function saveW() { try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) { if (!_saveWWarned) { _saveWWarned = true; try { toast("⚠️ World position can't be saved in this browser mode."); } catch (e2) { } } } }
 let failed = !webgl2 ? "no-webgl2" : null;
 const mode = () => (failed ? "classic" : (W.mode || "walk"));
 window.addEventListener("ab:lesson", e => { const d = e.detail || {}, r = W.read[d.sid]; if (r && Number.isInteger(d.i) && !r.includes(d.i)) { r.push(d.i); r.sort(); saveW(); } });
@@ -1085,24 +1090,42 @@ window.addEventListener("palette", e => {
 // v2.4: each level is built once on first visit and kept (LV[sid]); useLevel() swaps its scene, rings, module,
 // graphics and sparks into L, so every function below works on whichever level she is in.
 const LV = {}, LVBUILD = {};
+let _buildSeq = 0;
 // v4.0 (Gemini gameplay audit P0-1): levels used to stay in GPU memory forever (184 geometries in s1 grew to 613 by s9). Keep the
-// three most recently used sections; evict older ones (their geometry, materials and textures are freed, and the section is rebuilt
-// on the next visit exactly like a first visit). Saves and positions live in W/ST, so nothing is lost.
+// current section; evict older ones (their geometry, materials, uniform textures, shadow maps, and module hooks are freed, and the
+// section is rebuilt on the next visit exactly like a first visit). Saves and positions live in W/ST, so nothing is lost.
 const LV_KEEP = 1, LV_USED = [];   // v4.4.0 (Gemini v4.3 audit): only the current level stays in GPU memory, so geometry/texture counts stay flat on iPad Safari
 function disposeScene(sc, skip) {
-  if (!sc) return; const seen = new Set();
+  if (!sc) return; const seen = new Set(), seenT = new Set();
+  const freeTex = t => { if (t && t.isTexture && !seenT.has(t) && !(t.userData && t.userData.shared)) { seenT.add(t); t.dispose(); } };
   sc.traverse(o => { if (skip && skip.has(o)) return; if (o.geometry && o.geometry.dispose) o.geometry.dispose();
     for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { if (seen.has(m)) continue; seen.add(m);
-      for (const k in m) { const t = m[k]; if (t && t.isTexture && !(t.userData && t.userData.shared)) t.dispose(); } m.dispose(); }   // v4.1: shared canvases (scenery TEXC) stay
+      for (const k in m) freeTex(m[k]);
+      if (m.uniforms) for (const k in m.uniforms) { const u = m.uniforms[k]; if (u && u.value) freeTex(u.value); }
+      m.dispose(); }   // v4.1: shared canvases (scenery TEXC) stay
     if (o.isInstancedMesh && o.dispose) o.dispose();
     if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });   // v4.4: each level's sun shadow map
+  if (sc.children) { for (let i = sc.children.length - 1; i >= 0; i--) { const ch = sc.children[i]; if (!(skip && skip.has(ch))) sc.remove(ch); } }
+}
+function disposeLevelBundle(v, skip) {
+  if (!v) return;
+  const lvl = v.lvl;
+  if (lvl) {
+    for (const k of ["skyfx", "waterfx", "treefade", "scenery", "polish", "landmarks", "people", "contactShadows"]) {
+      if (lvl[k] && typeof lvl[k].dispose === "function") { try { lvl[k].dispose(); } catch (e) { wwarn("[world] dispose", k, e); } }
+    }
+    disposeScene(lvl.scene, skip);
+  }
+  if (v.cave && v.cave.scene && (!lvl || v.cave.scene !== lvl.scene)) disposeScene(v.cave.scene, skip);
+  if (v.sparks && typeof v.sparks.dispose === "function") v.sparks.dispose();
+  if (v.gfx && typeof v.gfx.dispose === "function") v.gfx.dispose();
 }
 function evictOldLevels(sid) {
   const i = LV_USED.indexOf(sid); if (i >= 0) LV_USED.splice(i, 1); LV_USED.unshift(sid);
   while (LV_USED.length > LV_KEEP) {
     const old = LV_USED.pop(); if (old === L.sid || !LV[old]) continue; const v = LV[old]; const skip = new Set();
     if (L.hero && L.hero.root) L.hero.root.traverse(o => skip.add(o));
-    try { if (v.lvl.people && v.lvl.people.dispose) v.lvl.people.dispose(); if (v.lvl.contactShadows && v.lvl.contactShadows.dispose) v.lvl.contactShadows.dispose(); disposeScene(v.lvl.scene, skip); if (v.cave && v.cave.scene) disposeScene(v.cave.scene, skip); if (v.sparks && v.sparks.dispose) v.sparks.dispose(); } catch (e) { wwarn("[world] evict", old, e); }
+    try { disposeLevelBundle(v, skip); } catch (e) { wwarn("[world] evict", old, e); }
     delete LV[old]; LVBUILD[old] = null;
   }
 }
@@ -1114,8 +1137,11 @@ function useLevel(sid) {
   syncChips();
 }
 async function ensureBuilt(sid = L.sid) {
+  const seq = ++_buildSeq;
   if (LV[sid]) { useLevel(sid); return true; }
   if (!LVBUILD[sid]) LVBUILD[sid] = (async () => {
+    let partialLvl = null, partialCave = null, partialSparks = null;
+    try {
     let [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
     if (!L.mods) L.mods = { B, H, G };
     const rings = sid === "s9" ? ringDefsS9(B) : sid === "s8" ? ringDefsS8(B) : sid === "s7" ? ringDefsS7(B) : sid === "s6" ? ringDefsS6(B) : sid === "s5" ? ringDefsS5(B) : sid === "s4" ? ringDefsS4(B) : sid === "s3" ? ringDefsS3(B) : sid === "s2" ? ringDefsS2(B) : ringDefs(B);
@@ -1133,6 +1159,7 @@ async function ensureBuilt(sid = L.sid) {
       lvl = sid === "s9" ? B.buildIndependence({ mergeAO, rings, matLabels }) : sid === "s8" ? B.buildBoston({ mergeAO, rings, matLabels }) : sid === "s7" ? B.buildFrontier({ mergeAO, rings, matLabels }) : sid === "s6" ? B.buildThirteen({ mergeAO, rings, matLabels }) : sid === "s5" ? B.buildColonies({ mergeAO, rings, matLabels }) : sid === "s4" ? B.buildEmpires({ mergeAO, rings, matLabels }) : sid === "s3" ? B.buildVoyage({ mergeAO, rings, matLabels }) : B.buildNations({ mergeAO, rings, matLabels });
       cave = { scene: lvl.scene, rings: [], colliders: [], radius: 1, update() {} };   // no cave in this level
     } else { lvl = B.buildBeringia({ mergeAO, rings }); cave = B.buildCave({ rings }); }
+    partialLvl = lvl; partialCave = cave;
     lvl.scene.add(aoHolder);
     if (!L.cam) {
       L.cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.3, 420);
@@ -1140,6 +1167,7 @@ async function ensureBuilt(sid = L.sid) {
       L.dz = makeDeadzoneYaw({ enter: 0.4, exit: 0.06, maxRate: 1.9 }); L.th = makeTravelHeading(3.5);
     }
     const sparks = SPK.createSparks(THREE, lvl.scene, renderer, 400, L.cam);
+    partialSparks = sparks;
     const gfx = G.createGfx({ THREE, renderer, scene: lvl.scene, sun: lvl.sun, hemi: lvl.hemi, getFocus: () => L.pos, isTouch: () => L.touch, toon: L.toon, chars: () => [L.hero && L.hero.root], sparks, onSlow: fps => offerClassic(fps), onApply: () => { L.dirty = true; } });
     // v3.5.0 graphics stage 2 (world/sky.js): one shared sky dome shader, fog tied to the horizon, per-era light for all nine levels.
     // Runs before scenery so the painted horizon ridges haze toward the new fog colour. A failure only keeps the old sky.
@@ -1184,11 +1212,24 @@ async function ensureBuilt(sid = L.sid) {
     // v4.1 (Gemini audit #30): compile the new level's shaders now, while the loading fade covers the view, so the first pan does not stutter
     try { if (L.cam) renderer.compile(lvl.scene, L.cam); } catch (e) { wwarn("[world] precompile skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
+    } catch (buildErr) {
+      try { disposeLevelBundle({ lvl: partialLvl, cave: partialCave, sparks: partialSparks }, null); } catch (cleanErr) { wwarn("[world] build cleanup", sid, cleanErr); }
+      throw buildErr;
+    }
+  })();
+  try {
+    await LVBUILD[sid];
+    if (seq !== _buildSeq) return false;
     useLevel(sid);
     buildHero();
     L.built = true;
-  })();
-  try { await LVBUILD[sid]; useLevel(sid); return true; } catch (e) { console.error("[world] build failed", e); LVBUILD[sid] = null; fail("build", e); return false; }
+    return true;
+  } catch (e) {
+    console.error("[world] build failed", e);
+    LVBUILD[sid] = null;
+    if (seq === _buildSeq) fail("build", e);
+    return false;
+  }
 }
 function gearArt() {
   const S = ST(), it = (window.ABRPG && window.ABRPG.items) || {}, out = [];

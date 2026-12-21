@@ -111,12 +111,17 @@
      v1 -> v2: gear names become item keys (and are worn), stars are granted
      retroactively (1 per correct answer so far, 30 per badge, 50 for the crown). */
   function migrate(d) {
-    if (!d || typeof d !== "object" || !d.version) return blankSave();
+    if (!d || typeof d !== "object" || Array.isArray(d) || typeof d.version !== "number" || !isFinite(d.version) || d.version < 1) return blankSave();
     var b = blankSave(), wasV1 = d.version < 2, seedReview = d.version < 5;
-    Object.keys(b).forEach(function (k) { if (d[k] === undefined) d[k] = b[k]; });
-    if (!d.final.history) d.final.history = [];
-    ["balance", "earned", "spent"].forEach(function (k) { if (typeof d.stars[k] !== "number" || isNaN(d.stars[k])) d.stars[k] = 0; });
-    if (!d.stars.bySource) d.stars.bySource = {};
+    Object.keys(b).forEach(function (k) { if (d[k] === undefined || d[k] === null) d[k] = b[k]; });
+    if (typeof d.final !== "object" || Array.isArray(d.final)) d.final = b.final;
+    if (!Array.isArray(d.final.history)) d.final.history = [];
+    if (typeof d.stars !== "object" || Array.isArray(d.stars)) d.stars = b.stars;
+    ["balance", "earned", "spent"].forEach(function (k) { if (typeof d.stars[k] !== "number" || !isFinite(d.stars[k])) d.stars[k] = 0; });
+    if (!d.stars.bySource || typeof d.stars.bySource !== "object" || Array.isArray(d.stars.bySource)) d.stars.bySource = {};
+    ["gear", "badges", "owned", "starLog", "purchases"].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+    ["equip", "sections", "players", "videos", "vidQ", "qStar", "acts"].forEach(function (k) { if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {}; });
+    d.gear = d.gear.filter(function (g) { return g && typeof g === "object"; });
     d.gear.forEach(function (g) {
       if (!g.key) { var it = BY_NAME[(g.section || "*") + "|" + g.name] || BY_NAME["*|" + g.name]; if (it) { g.key = it.key; g.name = it.name; g.slot = it.slot; g.icon = it.icon; } }
       if (g.key && ITEMS[g.key] && d.owned.indexOf(g.key) < 0) { d.owned.push(g.key); if (ITEMS[g.key].slot !== "pack") d.equip[ITEMS[g.key].slot] = g.key; }
@@ -551,7 +556,7 @@
       var facts = (v.facts || []).map(function (f) { return "<li>" + md(f) + "</li>"; }).join("");
       var left = v.check.filter(function (c) { return !S.vidQ[c.id]; }).length;
       return '<div class="vslot" data-vkey="' + esc(key) + '">' +
-        '<div class="vstage"><video controls playsinline preload="metadata" hidden data-src="' + esc(src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + "></video>" +
+        '<div class="vstage"><video controls playsinline preload="metadata" hidden data-src="' + esc(src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + '><track kind="captions" srclang="en" label="English" src="' + esc(src.replace(/\.mp4(?:[?#].*)?$/i, ".vtt")) + '"></video>' +
         '<button class="vplay" hidden aria-label="Play the video with sound">▶ Play with sound 🔊</button><button class="vsound" hidden>🔇 Tap for sound</button>' +
         (v.audio ? '<audio preload="metadata" data-src="' + esc(v.audio) + '"></audio>' : "") +
         '<div class="video-ph vph2"><div class="vph-ic">🎞️</div><b>' + esc(v.title) + '</b><span class="vph-soon">' + (v.audio ? "Narrated fact tour · turn your sound on 🔊" : "Video coming soon") + '</span><button class="btn small gold vtour">▶ Play the ' + (v.audio ? "narrated " : "") + 'fact tour</button></div>' +

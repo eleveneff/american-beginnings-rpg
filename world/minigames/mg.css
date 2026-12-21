@@ -12,9 +12,9 @@ body:not(.walking) #mg-ui{display:none}
 #mg-top{position:absolute;top:max(24px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:center;background:linear-gradient(rgba(34,48,78,.9),rgba(16,24,42,.86));color:#fff;border:2px solid #3ee0b0;border-radius:22px;padding:.35rem .55rem .35rem .85rem;font-weight:bold;font-size:.95rem;text-shadow:0 1px 0 #000;white-space:normal;max-width:min(96vw,760px);box-sizing:border-box}
 #mg-top .mg-t{color:#9ff5d8;white-space:nowrap}
 #mg-top .mg-s{font-variant-numeric:tabular-nums;text-align:center}
-#mg-top button{border:2px solid #000;border-radius:999px;background:var(--parch);font:inherit;font-size:.85rem;font-weight:bold;padding:.25rem .6rem;min-height:34px;cursor:pointer;box-shadow:0 2px 0 #000;color:var(--ink);text-shadow:none;flex:0 0 auto}
+#mg-top button{border:2px solid #000;border-radius:999px;background:var(--parch);font:inherit;font-size:.85rem;font-weight:bold;padding:.25rem .6rem;min-height:44px;cursor:pointer;box-shadow:0 2px 0 #000;color:var(--ink);text-shadow:none;flex:0 0 auto}
 #mg-top button.q{background:#f2c4b8}
-#mg-top button.mut{min-width:44px;padding:.25rem .5rem}
+#mg-top button.mut{min-width:44px;min-height:44px;padding:.25rem .5rem}
 #mg-meter{position:absolute;left:50%;bottom:6.2rem;transform:translateX(-50%);width:min(70vw,420px);height:26px;border:3px solid #000;border-radius:14px;background:#f8ecc9;overflow:hidden;box-shadow:0 3px 0 #000}
 #mg-meter[hidden],#mg-msg[hidden],#mg-act[hidden],#mg-card[hidden],#mg-top[hidden],#mg-prompt[hidden],#mg-flash[hidden]{display:none}
 #mg-meter .z{position:absolute;top:0;bottom:0;background:linear-gradient(#6fdc8c,#3f8f5a)}
@@ -27,6 +27,7 @@ body:not(.walking) #mg-ui{display:none}
 @keyframes mgpop{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 #mg-act{position:absolute;right:max(24px, env(safe-area-inset-right, 0px));bottom:max(1.6rem, calc(24px + env(safe-area-inset-bottom, 0px)));min-width:96px;min-height:84px;border-radius:44px;border:3px solid #000;background:radial-gradient(circle at 40% 30%,#c9ffe9,#3ee0b0);font:inherit;font-weight:bold;font-size:1.05rem;box-shadow:0 4px 0 #000;cursor:pointer;touch-action:manipulation;padding:.3rem .9rem;line-height:1.15}
 #mg-act:active,#mg-act.hit{transform:translateY(3px);box-shadow:0 1px 0 #000}
+body.touch #mg-act .k,body.touch #mg-card kbd,body.touch #mg-prompt kbd{display:none}
 #mg-act .k,#mg-card kbd,#mg-prompt kbd{display:inline-block;background:var(--gold);border:2px solid #000;border-radius:7px;padding:0 .35rem;font-size:.8rem;font-family:inherit;font-weight:bold;margin:0 .1rem}
 #mg-act .k{display:block;width:max-content;margin:0 auto .15rem}
 #mg-prompt{position:absolute;left:50%;bottom:9.2rem;transform:translateX(-50%);background:rgba(20,30,50,.88);color:#fff;border:2px solid #ffe680;border-radius:14px;padding:.4rem .8rem;font-weight:bold;font-size:.95rem;text-align:center;max-width:min(90vw,520px);text-shadow:0 1px 0 #000;pointer-events:none;animation:mgpop .3s ease-out}
@@ -35,8 +36,8 @@ body:not(.walking) #mg-ui{display:none}
 #mg-flash.bad{animation:mgflashb .35s ease-out}
 @keyframes mgflashg{from{background:rgba(80,255,140,.28)}to{background:transparent}}
 @keyframes mgflashb{from{background:rgba(255,80,50,.22)}to{background:transparent}}
-#mg-card{position:fixed;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;background:rgba(10,15,30,.3);padding:.6rem}
-#mg-card .in{background:var(--grain,none),linear-gradient(#fbf2d6,var(--parch));border:4px solid #000;border-radius:18px;box-shadow:var(--shadow);max-width:540px;width:100%;max-height:calc(100dvh - 1.2rem);overflow:auto;padding:.8rem 1.1rem .2rem}
+#mg-card{position:fixed;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;background:rgba(10,15,30,.3);padding:max(.6rem, env(safe-area-inset-top, 0px)) max(.6rem, env(safe-area-inset-right, 0px)) max(.6rem, env(safe-area-inset-bottom, 0px)) max(.6rem, env(safe-area-inset-left, 0px))}
+#mg-card .in{background:var(--grain,none),linear-gradient(#fbf2d6,var(--parch));border:4px solid #000;border-radius:18px;box-shadow:var(--shadow);max-width:540px;width:100%;max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.2rem);overflow:auto;padding:.8rem 1.1rem .2rem}
 #mg-card h3{margin:.1rem 0 .35rem;font-size:1.2rem}
 #mg-card .era{font-size:.8rem;font-weight:bold;color:#7a5a2a;margin:-.2rem 0 .3rem}
 #mg-card p{margin:.3rem 0;line-height:1.4;font-size:.95rem}

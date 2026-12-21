@@ -87,18 +87,18 @@ const SFX = {
   hoof: () => beep(90, 0.07, 'sine', 0.45),
   wind: () => noise(0.35, 0.18, 900),
   paddle: () => noise(0.12, 0.28, 500),
-  warn: () => beep(392, 0.12, 'triangle', 0.45),
-  scoop: () => { noise(0.12, 0.3, 700); beep(620, 0.08, 'sine', 0.4); },
-  jump: () => beep(300, 0.1, 'sine', 0.4, 520),
-  ring: () => { beep(659, 0.09, 'sine', 0.4); setTimeout(() => beep(880, 0.14, 'sine', 0.45), 70); },
-  card: () => beep(480, 0.06, 'triangle', 0.25),
-  star: () => { beep(784, 0.08, 'sine', 0.45); setTimeout(() => beep(1046, 0.16, 'sine', 0.5), 80); },
-  door: () => { beep(180, 0.08, 'sine', 0.4); noise(0.1, 0.2, 400, 'lowpass'); },
-  grass: () => noise(0.07, 0.16, 900, 'bandpass'),
-  snow: () => noise(0.08, 0.14, 1400, 'highpass'),
-  wood: () => beep(140, 0.06, 'sine', 0.28),
-  dirt: () => noise(0.07, 0.15, 500, 'lowpass'),
-  water: () => noise(0.1, 0.2, 700, 'bandpass'),
+  warn: () => beep(392 * (0.94 + Math.random() * 0.12), 0.12, 'triangle', 0.45),
+  scoop: () => { noise(0.12, 0.3, 700 * (0.93 + Math.random() * 0.14)); beep(620 * (0.93 + Math.random() * 0.14), 0.08, 'sine', 0.4); },
+  jump: () => { const j = 0.94 + Math.random() * 0.12; beep(300 * j, 0.1, 'sine', 0.4, 520 * j); },
+  ring: () => { const j = 0.98 + Math.random() * 0.04; beep(659 * j, 0.09, 'sine', 0.4); setTimeout(() => beep(880 * j, 0.14, 'sine', 0.45), 70); },
+  card: () => beep(480 * (0.93 + Math.random() * 0.14), 0.06, 'triangle', 0.25),
+  star: () => { const j = 0.98 + Math.random() * 0.04; beep(784 * j, 0.08, 'sine', 0.45); setTimeout(() => beep(1046 * j, 0.16, 'sine', 0.5), 80); },
+  door: () => { const j = 0.93 + Math.random() * 0.14; beep(180 * j, 0.08, 'sine', 0.4); noise(0.1, 0.2, 400 * j, 'lowpass'); },
+  grass: () => noise(0.07, 0.16, 900 * (0.93 + Math.random() * 0.14), 'bandpass'),
+  snow: () => noise(0.08, 0.14, 1400 * (0.93 + Math.random() * 0.14), 'highpass'),
+  wood: () => beep(140 * (0.92 + Math.random() * 0.16), 0.06, 'sine', 0.28),
+  dirt: () => noise(0.07, 0.15, 500 * (0.93 + Math.random() * 0.14), 'lowpass'),
+  water: () => noise(0.1, 0.2, 700 * (0.93 + Math.random() * 0.14), 'bandpass'),
 };
 
 const lastPlay = {};   // v4.0 (Gemini #32): the same cue within 50 ms is dropped, so a button mash cannot stack a dozen oscillators
@@ -142,6 +142,7 @@ function buildAmbience(sid) {
     add(noiseLoop('lowpass', 280, 0.4, dest, 0.22));
     add(noiseLoop('bandpass', 900, 0.6, dest, 0.08));
     stops.push(pulse(() => creak(90 + Math.random() * 40), 1800, 4200));
+    stops.push(pulse(() => { if (!silenced()) noise(0.04, 0.04, 2200 + Math.random() * 800, 'bandpass', dest); }, 650, 2100));
   } else if (sid === 's2') {
     add(noiseLoop('bandpass', 500, 0.5, dest, 0.12));
     add(noiseLoop('lowpass', 220, 0.4, dest, 0.08));
@@ -150,6 +151,7 @@ function buildAmbience(sid) {
     add(noiseLoop('lowpass', 240, 0.35, dest, 0.2));
     add(noiseLoop('bandpass', 700, 0.5, dest, 0.12));
     stops.push(pulse(() => creak(120 + Math.random() * 50), 2200, 5000));
+    stops.push(pulse(() => { if (!silenced()) noise(0.28, 0.06, 320 + Math.random() * 140, 'lowpass', dest); }, 2400, 5200));
   } else if (sid === 's4') {
     add(noiseLoop('lowpass', 260, 0.4, dest, 0.16));
     add(noiseLoop('bandpass', 800, 0.5, dest, 0.08));
@@ -177,7 +179,7 @@ function buildAmbience(sid) {
     add(noiseLoop('lowpass', 200, 0.4, dest, 0.1));
     stops.push(pulse(() => chirp(1700 + Math.random() * 1100), 800, 2400));
     stops.push(pulse(() => { if (silenced()) return; beep(784, 0.6, 'sine', 0.05, 660, dest); }, 8000, 14000));
-    stops.push(pulse(() => { if (silenced()) return; beep(100, 0.06, 'sine', 0.07, null, dest); setTimeout(() => beep(90, 0.06, 'sine', 0.06, null, dest), 160); }, 5000, 11000));
+    stops.push(pulse(() => { if (silenced()) return; beep(100, 0.06, 'sine', 0.07, null, dest); setTimeout(() => beep(90, 0.06, 'sine', 0.06, null, dest), 160); setTimeout(() => beep(1175, 0.24, 'triangle', 0.025, 1318, dest), 380); }, 5000, 11000));
   }
   return { stop() { for (const s of stops) try { s(); } catch (e) { } } };
 }

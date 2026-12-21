@@ -27,6 +27,9 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: AA, powerPreferenc
 const webgl2 = !!(renderer.capabilities && renderer.capabilities.isWebGL2);
 const BG_DPR = Math.min(rawDPR, 1.5);
 renderer.setPixelRatio(BG_DPR);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const WDBG = /(?:^|[?&])wdebug=1(?:&|$)/.test(location.search || '');
+const wwarn = (...a) => { if (WDBG) console.warn(...a); };
 
 /* ============================ (1) Classic background ============================ */
 const scene = new THREE.Scene();
@@ -1099,7 +1102,7 @@ function evictOldLevels(sid) {
   while (LV_USED.length > LV_KEEP) {
     const old = LV_USED.pop(); if (old === L.sid || !LV[old]) continue; const v = LV[old]; const skip = new Set();
     if (L.hero && L.hero.root) L.hero.root.traverse(o => skip.add(o));
-    try { disposeScene(v.lvl.scene, skip); if (v.cave && v.cave.scene) disposeScene(v.cave.scene, skip); if (v.sparks && v.sparks.dispose) v.sparks.dispose(); } catch (e) { console.warn("[world] evict", old, e); }
+    try { if (v.lvl.people && v.lvl.people.dispose) v.lvl.people.dispose(); if (v.lvl.contactShadows && v.lvl.contactShadows.dispose) v.lvl.contactShadows.dispose(); disposeScene(v.lvl.scene, skip); if (v.cave && v.cave.scene) disposeScene(v.cave.scene, skip); if (v.sparks && v.sparks.dispose) v.sparks.dispose(); } catch (e) { wwarn("[world] evict", old, e); }
     delete LV[old]; LVBUILD[old] = null;
   }
 }
@@ -1142,44 +1145,44 @@ async function ensureBuilt(sid = L.sid) {
     // Runs before scenery so the painted horizon ridges haze toward the new fog colour. A failure only keeps the old sky.
     try { const SKY = await import("./world/sky.js"), sk = SKY.enhanceSky({ lvl, sid }), upS = lvl.update;
       lvl.update = (dt, pos) => { upS.call(lvl, dt, pos); sk.update(FX.frozen != null ? 0 : dt); }; lvl.skyfx = sk;
-      if (FX.frozen != null) sk.freeze(FX.frozen); } catch (e) { console.warn("[world] sky skipped", e); }
+      if (FX.frozen != null) sk.freeze(FX.frozen); } catch (e) { wwarn("[world] sky skipped", e); }
     // v3.5.1 graphics stage 3 (world/terrain.js): terrain colour and skirts, stylized water, shores and a shared wave function for boats.
     // Runs before scenery so plants sit on the wrapped ground and scenery can skip the old ripple texture.
     try { const TW = await import("./world/terrain.js"), tw = TW.enhanceTerrain({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos }), upW = lvl.update;
       lvl.update = (dt, pos) => { upW.call(lvl, dt, pos); tw.update(FX.frozen != null ? 0 : dt); }; lvl.waterfx = tw;
       if (tw.wrapB) { B = tw.wrapB(); L.mods.B = B; }   // module namespace is frozen; this proxy is what walking and scenery use
-      if (FX.frozen != null) tw.freeze(FX.frozen); } catch (e) { console.warn("[world] terrain/water skipped", e); }
+      if (FX.frozen != null) tw.freeze(FX.frozen); } catch (e) { wwarn("[world] terrain/water skipped", e); }
     // v3.5.0: trees between the camera and Abigail shrink and ease back (world/treefade.js); real time even while QC freezes the effects
     try { const TF = await import("./world/treefade.js"), tf = TF.enhanceTreeFade({ lvl, getCam: () => L.cam, getFocus: () => L.pos }), upT = lvl.update;
-      lvl.update = (dt, pos) => { upT.call(lvl, dt, pos); if (L.zone === "out") tf.update(dt); }; lvl.treefade = tf; } catch (e) { console.warn("[world] tree fade skipped", e); }
+      lvl.update = (dt, pos) => { upT.call(lvl, dt, pos); if (L.zone === "out") tf.update(dt); }; lvl.treefade = tf; } catch (e) { wwarn("[world] tree fade skipped", e); }
     // v2.6 graphics pass 1: natural backdrop, ground colour variation, clouds, plants and water ripples for every level (world/scenery.js,
     // its own seeded random so the level layouts never move; no colliders, no save data). A failure only skips the extras.
     try { const SC = await import("./world/scenery.js"), sc = SC.enhanceScenery({ lvl, B, sid, rings }), up = lvl.update;
-      lvl.update = (dt, pos) => { up.call(lvl, dt, pos); sc.update(dt); }; lvl.scenery = sc; } catch (e) { console.warn("[world] scenery extras skipped", e); }
+      lvl.update = (dt, pos) => { up.call(lvl, dt, pos); sc.update(dt); }; lvl.scenery = sc; } catch (e) { wwarn("[world] scenery extras skipped", e); }
     // v3.7: trim any instanced trees that still sit in a landmark clearing (tree-fade only covers the camera-to-hero line).
-    try { const LM = await import("./world/landmarks.js"), lm = LM.enhanceLandmarks({ lvl, B, sid }); lvl.landmarks = lm; } catch (e) { console.warn("[world] landmarks skipped", e); }
+    try { const LM = await import("./world/landmarks.js"), lm = LM.enhanceLandmarks({ lvl, B, sid }); lvl.landmarks = lm; } catch (e) { wwarn("[world] landmarks skipped", e); }
     // v2.6.2 graphics pass 2: softer ring light, labels that fade near the camera, a per-era light grade and drifting motes
     // (world/polish.js). While QC freezes the effects (FX.frozen) the level's own animation steps with dt 0.
     try { const PO = await import("./world/polish.js"), po = PO.enhancePolish({ lvl, sid, renderer, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), up2 = lvl.update;
       lvl.update = (dt, pos) => { const d = FX.frozen != null ? 0 : dt; up2.call(lvl, d, pos); po.update(d); }; lvl.polish = po;
-      if (FX.frozen != null) { po.freeze(FX.frozen); if (lvl.scenery && lvl.scenery.setTime) lvl.scenery.setTime(FX.frozen); } } catch (e) { console.warn("[world] polish skipped", e); }
+      if (FX.frozen != null) { po.freeze(FX.frozen); if (lvl.scenery && lvl.scenery.setTime) lvl.scenery.setTime(FX.frozen); } } catch (e) { wwarn("[world] polish skipped", e); }
     // v3.5.2 graphics stage 4 (world/npcs.js): rounded instanced people with period clothes, faces, and a cheap walk/idle.
     // Replaces the old peg figures on Levels 7–9 (those builds register placements instead of merging peg meshes) and adds
     // people to Levels 1–6. A failure only skips the people.
     try { const PN = await import("./world/npcs.js"), pn = await PN.enhancePeople({ lvl, B, sid, rings, getCam: () => L.cam, getFocus: () => L.pos, groundH: B.groundH }), upP = lvl.update;
       lvl.update = (dt, pos) => { upP.call(lvl, dt, pos); pn.update(FX.frozen != null ? 0 : dt); }; lvl.people = pn;
-      if (FX.frozen != null) pn.freeze(FX.frozen); } catch (e) { console.warn("[world] people skipped", e); }
+      if (FX.frozen != null) pn.freeze(FX.frozen); } catch (e) { wwarn("[world] people skipped", e); }
     // v3.10: one instanced contact-shadow disc under Abigail and every NPC (cheap; stays on when cascaded shadows step down).
     try { const CS = await import("./world/contact-shadow.js"), cs = CS.enhanceContactShadows({ lvl, getFocus: () => L.pos, getHero: () => L.hero, groundH: B.groundH }), upC = lvl.update;
-      lvl.update = (dt, pos) => { upC.call(lvl, dt, pos); cs.update(); }; lvl.contactShadows = cs; } catch (e) { console.warn("[world] contact shadows skipped", e); }
+      lvl.update = (dt, pos) => { upC.call(lvl, dt, pos); cs.update(); }; lvl.contactShadows = cs; } catch (e) { wwarn("[world] contact shadows skipped", e); }
     // v4.1 (Gemini audit #10, lean): repeating ground / plaza / wood canvas textures that already use mipmaps get anisotropy 4 (capped by the
     // GPU), so the oblique walking view stays crisp. Textures without mipmaps (the ripple layer, labels) are left alone: v2.6.1b measured that cost.
     try { const AN = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1), seenT = new Set(); let nA = 0;
       if (AN > 1) lvl.scene.traverse(o => { for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) { const t = m.map; if (!t || seenT.has(t)) continue; seenT.add(t);
         if (t.isCanvasTexture && t.wrapS === THREE.RepeatWrapping && t.generateMipmaps !== false && t.minFilter !== THREE.LinearFilter && t.minFilter !== THREE.NearestFilter && (t.anisotropy || 1) < AN) { t.anisotropy = AN; t.needsUpdate = true; nA++; } } });
-      lvl.aniso = nA; } catch (e) { console.warn("[world] anisotropy skipped", e); }
+      lvl.aniso = nA; } catch (e) { wwarn("[world] anisotropy skipped", e); }
     // v4.1 (Gemini audit #30): compile the new level's shaders now, while the loading fade covers the view, so the first pan does not stutter
-    try { if (L.cam) renderer.compile(lvl.scene, L.cam); } catch (e) { console.warn("[world] precompile skipped", e); }
+    try { if (L.cam) renderer.compile(lvl.scene, L.cam); } catch (e) { wwarn("[world] precompile skipped", e); }
     LV[sid] = { B, lvl, cave, sparks, gfx, rings };
     useLevel(sid);
     buildHero();
@@ -1718,7 +1721,7 @@ window.addEventListener("resize", resize); resize();
   } catch (e) { console.error("[world] frame error", e); if (L.phase !== "off") fail("frame", e); }
 })();
 ui(); Audio.init(); wireTouch();
-setInterval(syncChips, 1000);
+setInterval(() => { if (!document.hidden) syncChips(); }, 1000);
 
 // ---- debug / test hook ----
 window.__world = {

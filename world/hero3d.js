@@ -386,7 +386,7 @@ export function createHero({ gender = 'girl', gearArt = [], outfit = 'hide' } = 
     legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
     arms[0].rotation.x = -sw * 0.8; arms[1].rotation.x = sw * 0.55 - (rhand.length ? 0.12 : 0);
     torso.position.y = Math.abs(Math.cos(ph)) * 0.035 * k + Math.sin(t * 2.2) * 0.01 * (1 - k);
-    torso.rotation.y = Math.sin(ph) * 0.06 * k;
+    torso.rotation.y = Math.sin(ph) * 0.06 * k + Math.sin(t * 0.65) * 0.045 * (1 - k);
     // v4.1 (Gemini audit #16): a slow idle breath when she stands still (chest about 1%, shoulders follow); nothing while walking
     { const br = Math.sin(t * 1.7) * (1 - k); torso.scale.set(1 + 0.007 * br, 1 + 0.011 * br, 1 + 0.009 * br); arms[0].rotation.z = -0.08 - 0.02 * br; arms[1].rotation.z = 0.08 + 0.02 * br; }
     blinkT -= dt; const b = blinkT < 0.12 ? 0.1 : 1; if (blinkT < 0) blinkT = 2.5 + Math.random() * 2.5;

@@ -215,11 +215,16 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
   // v2.6.1b: most of what she sees is the ground beside the trails, so half the tufts and flowers go within 9 m of a road
   const spotsNear = (n, roadPad) => { if (!B.pathDist) return spots(n, roadPad); const o = []; let guard = 0;
     while (o.length < n && guard++ < n * 60) { const x = bounds.x0 + rnd() * (bounds.x1 - bounds.x0), z = bounds.z0 + rnd() * (bounds.z1 - bounds.z0); if (B.pathDist(x, z) < 9 && free(x, z, roadPad)) o.push([x, z]); } return o; };
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), obj = new THREE.Object3D();
+  const uWind = { value: 0 };
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = sh => { sh.uniforms.uWind = uWind; sh.vertexShader = 'uniform float uWind;\nattribute float aSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.x += sin(uWind * 1.45 + position.x * 0.35 + position.z * 0.27) * 0.045 * aSway; transformed.z += cos(uWind * 1.15 + position.z * 0.31) * 0.03 * aSway;'); };
+  mat.customProgramCacheKey = () => 'ab-scenery-wind-v2';
+  const obj = new THREE.Object3D();
   // every tuft, plant, flower and pebble is baked into ONE static mesh: on soft GL each extra draw call cost 1-5 fps,
   // while the triangles themselves (about 10,000) cost almost nothing
   const bake = [];
-  const inst = (geo, list, colorOf, name, yOff = 0) => { if (!list.length) return; const g0 = geo.index ? geo.toNonIndexed() : geo; if (g0.attributes.uv) g0.deleteAttribute('uv');
+  const inst = (geo, list, colorOf, name, yOff = 0, sway = false) => { if (!list.length) return; const g0 = geo.index ? geo.toNonIndexed() : geo; if (g0.attributes.uv) g0.deleteAttribute('uv');
+    { const p = g0.attributes.position, sw = new Float32Array(p.count); if (sway) for (let j = 0; j < p.count; j++) { const y = p.getY(j); sw[j] = y <= 0.06 ? 0 : y >= 0.45 ? 1 : (y - 0.06) / 0.39; } g0.setAttribute('aSway', new THREE.BufferAttribute(sw, 1)); }
     list.forEach(([x, z, s, sy, ry], i) => { obj.position.set(x, B.groundH(x, z) + yOff * s, z); obj.rotation.set(0, ry, 0); obj.scale.set(s, s * (sy || 1), s); obj.updateMatrix();
       const g = g0.clone(); g.applyMatrix4(obj.matrix); if (colorOf) { const k = colorOf(x, z, i), cc = g.attributes.color; for (let j = 0; j < cc.count; j++) cc.setXYZ(j, cc.getX(j) * k.r, cc.getY(j) * k.g, cc.getZ(j) * k.b); } bake.push(g); });
     out.parts[name] = list.length; };
@@ -243,19 +248,19 @@ export function enhanceScenery({ lvl, B, sid, rings = [] }) {
       for (let i = 0; i < n; i++) { const x = x0 + (rnd() - 0.5) * 2.2 * (i ? 1 : 0), z = z0 + (rnd() - 0.5) * 2.2 * (i ? 1 : 0); if (i && !free(x, z, 2.2)) continue; bl.push([x, z, s0 * (i ? 0.45 + rnd() * 0.4 : 1), 1, rnd() * 6.28]); } }
     inst(boulderGeo(), capNear(bl, 1.12), rockC, 'gfx-boulders', -0.12); }
   const grassC = (x, z) => { const gc = gcol.get(gk(x, z)), k = C(look.grass); if (gc) k.lerp(new THREE.Color(gc[0] * 0.78, gc[1] * 0.82, gc[2] * 0.7), 0.6); return k.multiplyScalar(0.85 + rnd() * 0.25); };   // tufts take the colour of the ground they grow on
-  inst(grassGeo(), capNear(spots(Math.round(320 * D), 1.0).concat(spotsNear(Math.round(520 * D), 1.0)).map(([x, z]) => [x, z, 1.0 + rnd() * 0.9, 0.8 + rnd() * 0.6, rnd() * 6.28]), 0.60), grassC, 'gfx-grass', -0.02);
+  inst(grassGeo(), capNear(spots(Math.round(320 * D), 1.0).concat(spotsNear(Math.round(520 * D), 1.0)).map(([x, z]) => [x, z, 1.0 + rnd() * 0.9, 0.8 + rnd() * 0.6, rnd() * 6.28]), 0.60), grassC, 'gfx-grass', -0.02, true);
   const plantAt = (x, z) => look.plantCol ? look.plantCol(x, z) : look.plant;
   const pl = capNear(spots(Math.round(260 * D), 1.4).filter(([x, z]) => plantAt(x, z)).map(([x, z]) => [x, z, 0.7 + rnd() * 0.7, 0.8 + rnd() * 0.4, rnd() * 6.28]), 0.50);
-  inst(plantGeo(), pl, (x, z) => C(plantAt(x, z)).multiplyScalar(0.85 + rnd() * 0.3), 'gfx-plants', -0.02);
+  inst(plantGeo(), pl, (x, z) => C(plantAt(x, z)).multiplyScalar(0.85 + rnd() * 0.3), 'gfx-plants', -0.02, true);
   const greenAt = (x, z) => { const gc = gcol.get(gk(x, z)); return !gc || gc[1] >= gc[0] * 0.9; };
   const fl = capNear(spots(Math.round(300 * D), 1.4).concat(spotsNear(Math.round(240 * D), 1.4)).filter(([x, z]) => sid !== 's2' || greenAt(x, z)).map(([x, z]) => [x, z, 0.8 + rnd() * 0.6, 1, rnd() * 6.28]), 0.28);
   const flowerCol = fl.map(([x, z]) => C(pick(typeof look.flowers === 'function' ? look.flowers(x, z) : look.flowers)));
-  inst(flowerStem(), fl, null, 'gfx-flower-stems', 0);
-  inst(flowerHeads(), fl, (x, z, i) => flowerCol[i], 'gfx-flowers', 0);
+  inst(flowerStem(), fl, null, 'gfx-flower-stems', 0, true);
+  inst(flowerHeads(), fl, (x, z, i) => flowerCol[i], 'gfx-flowers', 0, true);
   if (bake.length) { const m = new THREE.Mesh(mergeGeometries(bake), mat); m.name = 'gfx-detail'; m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; scene.add(m); out.parts.detailTris = m.geometry.attributes.position.count / 3; }
   // animation: clouds creep round the sky; ripples drift
   let t = 0;
-  out.update = dt => { t += dt || 0; if (out.clouds) out.clouds.rotation.y = t * 0.004; for (const w of out.water) { w.offset.x = t * 0.012; w.offset.y = t * 0.02; } };
+  out.update = dt => { t += dt || 0; uWind.value = t; if (out.clouds) out.clouds.rotation.y = t * 0.004; for (const w of out.water) { w.offset.x = t * 0.012; w.offset.y = t * 0.02; } };
   out.setTime = v => { t = v; out.update(0); };   // v2.6.2 QC freeze
   return out;
 }

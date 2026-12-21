@@ -244,12 +244,12 @@ function iconTex(txt) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (ICONS[txt] = t);
 }
 export function labelSprite(text, w = 6, sub) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = sub ? 150 : 110; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = 'rgba(255,247,226,0.93)'; x.strokeStyle = '#2a1a0c'; x.lineWidth = 6; const r = 26;
   x.beginPath(); x.roundRect ? x.roundRect(6, 6, 500, c.height - 12, r) : x.rect(6, 6, 500, c.height - 12); x.fill(); x.stroke();
   x.fillStyle = '#2a1a0c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 44px "Segoe UI","Noto Sans",sans-serif, "Noto Color Emoji"';
-  x.fillText(text, 256, sub ? 56 : c.height / 2 + 2, 480);
-  if (sub) { x.font = '32px "Segoe UI","Noto Sans",sans-serif'; x.fillStyle = '#5a4126'; x.fillText(sub, 256, 108, 480); }
+  x.fillText(text, 256, sub ? 48 : c.height / 2 + 2, 480);
+  if (sub) { x.font = '30px "Segoe UI","Noto Sans",sans-serif'; x.fillStyle = '#5a4126'; x.fillText(sub, 256, 98, 480); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true })); s.scale.set(w, w * c.height / 512, 1); s.userData.noMerge = true; return s;
 }
@@ -271,7 +271,7 @@ export function setRingState(r, state) {
 }
 // painted hide map (drawn in code, north up and WEST ON THE LEFT, like any map): region symbols in red ochre and black
 function hideMapTex() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 400; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d'); x.save(); x.scale(1, 512 / 400);
   x.fillStyle = '#e2cfa4'; x.beginPath(); x.moveTo(40, 30); x.quadraticCurveTo(256, 0, 472, 30); x.quadraticCurveTo(505, 200, 472, 370); x.quadraticCurveTo(256, 400, 40, 370); x.quadraticCurveTo(5, 200, 40, 30); x.fill();
   x.strokeStyle = '#7a3a22'; x.lineWidth = 5; x.stroke();
   const ink = '#2a1a0c', red = '#a8352a';
@@ -290,7 +290,7 @@ function hideMapTex() {
   x.beginPath(); x.moveTo(320, 330); x.lineTo(345, 290); x.lineTo(395, 290); x.lineTo(420, 330); x.closePath(); x.fill(); x.fillStyle = ink; x.fillRect(358, 270, 24, 20);
   // council fire at the centre + north arrow
   x.fillStyle = '#e07a2a'; x.beginPath(); x.arc(256, 220, 12, 0, Math.PI * 2); x.fill();
-  x.fillStyle = ink; x.beginPath(); x.moveTo(470, 60); x.lineTo(458, 92); x.lineTo(482, 92); x.closePath(); x.fill(); x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText('N', 470, 122);
+  x.fillStyle = ink; x.beginPath(); x.moveTo(470, 60); x.lineTo(458, 92); x.lineTo(482, 92); x.closePath(); x.fill(); x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText('N', 470, 122); x.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // the compass painted on the ground around the council fire (labels drawn in code: N, E, S, W; west = +x)

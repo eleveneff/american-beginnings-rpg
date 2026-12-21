@@ -182,11 +182,11 @@ function elmGeo(rnd) {   // the Liberty Tree: a great old elm, vase-shaped
 function teaChestGeo() { return M([P(BOX(0.7, 0.55, 0.55), '#8a5a32', 0, 0.28, 0), P(BOX(0.72, 0.05, 0.57), '#3a2a1a', 0, 0.56, 0), P(BOX(0.3, 0.2, 0.02), '#e8dcc0', 0, 0.3, 0.29)]); }
 function sheepGeo() { return M([P(new THREE.SphereGeometry(0.42, 7, 5), '#ece6d6', 0, 0.55, 0, 0, 0, 0, 1, 0.85, 1.35), P(new THREE.SphereGeometry(0.16, 6, 4), '#3a3530', 0, 0.68, 0.56), ...[[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]].map(([x, z]) => P(CYL(0.05, 0.05, 0.36, 4), '#3a3530', x, 0.18, z))]); }
 function broadsideTex(title, lines) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.save(); x.scale(1, 256 / 320);
   x.fillStyle = '#efe4c8'; x.fillRect(0, 0, 256, 320); x.fillStyle = '#2a2018'; x.textAlign = 'center';
   x.font = 'bold 30px Georgia, serif'; x.fillText(title, 128, 52); x.fillRect(30, 68, 196, 3);
   x.font = '20px Georgia, serif'; lines.forEach((l, i) => x.fillText(l, 128, 112 + i * 34));
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  x.restore(); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), new THREE.MeshLambertMaterial({ map: tex })); m.userData.noMerge = true; return m;
 }
 

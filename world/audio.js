@@ -8,7 +8,7 @@ const MG_KEY = 'abrpg-mg-mute'; // pre-v3.6 mini-game mute; migrated once
 
 let ac = null, master = null, sfxG = null, ambG = null, duckG = null;
 let unlocked = false, asked = false, on = true, vol = 0.8, held = false;
-let amb = null, ambSid = null, ducking = false, footT = 0, lastUi = 0, askTimer = 0, inited = false;
+let amb = null, ambSid = null, ambStopTimer = 0, ducking = false, footT = 0, lastUi = 0, askTimer = 0, inited = false;
 
 function quiet() { return !!(window.__world && window.__world.quiet); }
 function load() {
@@ -126,62 +126,85 @@ function noiseLoop(type, freq, q, dest, v) {
   src.connect(f); f.connect(g); g.connect(dest); src.start();
   return { src, f, g };
 }
-function pulse(fn, lo, hi) {
+function pulse(isAlive, fn, lo, hi) {
   let to = 0;
-  const tick = () => { if (!amb) return; try { fn(); } catch (e) { } to = setTimeout(tick, lo + Math.random() * (hi - lo)); };
+  const tick = () => { if (!isAlive()) return; if (!silenced()) { try { fn(); } catch (e) { } } to = setTimeout(tick, lo + Math.random() * (hi - lo)); };
   to = setTimeout(tick, lo + Math.random() * (hi - lo));
   return () => clearTimeout(to);
 }
 
 function buildAmbience(sid) {
-  const dest = ambG, stops = [];
-  const add = (node) => { stops.push(() => { try { node.src && node.src.stop(); } catch (e) { } }); };
-  const chirp = (freq) => { if (silenced()) return; const a = ctx(), t = a.currentTime, o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * (0.7 + Math.random() * 0.5), t + 0.12); env(o, dest, t, 0.14 + Math.random() * 0.08, 0.07 + Math.random() * 0.05); };
-  const creak = (freq) => { if (silenced()) return; const a = ctx(), t = a.currentTime, o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t); o.frequency.linearRampToValueAtTime(freq * 0.7, t + 0.35); env(o, dest, t, 0.4, 0.04, 0.05); };
+  const dest = ambG, stops = [], subTimers = [];
+  let alive = true;
+  const isAlive = () => alive;
+  const later = (fn, ms) => { const id = setTimeout(() => { if (alive && !silenced()) try { fn(); } catch (e) { } }, ms); subTimers.push(id); };
+  const add = (node) => {
+    stops.push(() => {
+      try { node.src && node.src.stop(); } catch (e) { }
+      try { node.src && node.src.disconnect(); } catch (e) { }
+      try { node.f && node.f.disconnect(); } catch (e) { }
+      try { node.g && node.g.disconnect(); } catch (e) { }
+    });
+  };
+  const chirp = (freq) => { const a = ctx(), t = a.currentTime, o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * (0.7 + Math.random() * 0.5), t + 0.12); env(o, dest, t, 0.14 + Math.random() * 0.08, 0.07 + Math.random() * 0.05); };
+  const creak = (freq) => { const a = ctx(), t = a.currentTime, o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t); o.frequency.linearRampToValueAtTime(freq * 0.7, t + 0.35); env(o, dest, t, 0.4, 0.04, 0.05); };
+  const bell = (freq, dur = 0.7, v = 0.035) => { beep(freq, dur, 'sine', v, freq * 0.996, dest); beep(freq * 2.0, dur * 0.45, 'triangle', v * 0.28, freq * 1.99, dest); };
   if (sid === 's1') {
     add(noiseLoop('lowpass', 280, 0.4, dest, 0.22));
     add(noiseLoop('bandpass', 900, 0.6, dest, 0.08));
-    stops.push(pulse(() => creak(90 + Math.random() * 40), 1800, 4200));
-    stops.push(pulse(() => { if (!silenced()) noise(0.04, 0.04, 2200 + Math.random() * 800, 'bandpass', dest); }, 650, 2100));
+    stops.push(pulse(isAlive, () => creak(90 + Math.random() * 40), 1800, 4200));
+    stops.push(pulse(isAlive, () => noise(0.04, 0.04, 2200 + Math.random() * 800, 'bandpass', dest), 650, 2100));
+    stops.push(pulse(isAlive, () => beep(1480 + Math.random() * 420, 0.22, 'sine', 0.018, 1240, dest), 5200, 9800));
   } else if (sid === 's2') {
     add(noiseLoop('bandpass', 500, 0.5, dest, 0.12));
     add(noiseLoop('lowpass', 220, 0.4, dest, 0.08));
-    stops.push(pulse(() => chirp(1800 + Math.random() * 1400), 700, 2200));
+    stops.push(pulse(isAlive, () => chirp(1800 + Math.random() * 1400), 700, 2200));
+    stops.push(pulse(isAlive, () => { const f = 392 + Math.random() * 40; beep(f, 0.42, 'sine', 0.025, f * 1.01, dest); later(() => beep(f * 1.5, 0.48, 'sine', 0.02, f * 1.49, dest), 280); }, 7000, 13000));
   } else if (sid === 's3') {
     add(noiseLoop('lowpass', 240, 0.35, dest, 0.2));
     add(noiseLoop('bandpass', 700, 0.5, dest, 0.12));
-    stops.push(pulse(() => creak(120 + Math.random() * 50), 2200, 5000));
-    stops.push(pulse(() => { if (!silenced()) noise(0.28, 0.06, 320 + Math.random() * 140, 'lowpass', dest); }, 2400, 5200));
+    stops.push(pulse(isAlive, () => creak(120 + Math.random() * 50), 2200, 5000));
+    stops.push(pulse(isAlive, () => noise(0.45, 0.065, 300 + Math.random() * 140, 'lowpass', dest), 2400, 5200));
   } else if (sid === 's4') {
     add(noiseLoop('lowpass', 260, 0.4, dest, 0.16));
     add(noiseLoop('bandpass', 800, 0.5, dest, 0.08));
-    stops.push(pulse(() => chirp(1400 + Math.random() * 800), 1400, 3200));
-    stops.push(pulse(() => noise(0.4, 0.06, 400, 'lowpass', dest), 3000, 7000));
+    stops.push(pulse(isAlive, () => chirp(1400 + Math.random() * 800), 1400, 3200));
+    stops.push(pulse(isAlive, () => noise(0.4, 0.06, 400, 'lowpass', dest), 3000, 7000));
   } else if (sid === 's5') {
     add(noiseLoop('lowpass', 230, 0.4, dest, 0.14));
-    stops.push(pulse(() => chirp(1600 + Math.random() * 1200), 900, 2600));
-    stops.push(pulse(() => creak(150), 4000, 8000));
+    stops.push(pulse(isAlive, () => chirp(1600 + Math.random() * 1200), 900, 2600));
+    stops.push(pulse(isAlive, () => creak(150), 4000, 8000));
   } else if (sid === 's6') {
     add(noiseLoop('lowpass', 200, 0.35, dest, 0.1));
     add(noiseLoop('bandpass', 600, 0.4, dest, 0.06));
-    stops.push(pulse(() => chirp(1500 + Math.random() * 1000), 1200, 3000));
-    stops.push(pulse(() => noise(0.25, 0.05, 350, 'lowpass', dest), 2500, 6000));
+    stops.push(pulse(isAlive, () => chirp(1500 + Math.random() * 1000), 1200, 3000));
+    stops.push(pulse(isAlive, () => noise(0.25, 0.05, 350, 'lowpass', dest), 2500, 6000));
+    stops.push(pulse(isAlive, () => bell(587, 0.65, 0.022), 9500, 15500));
   } else if (sid === 's7') {
     add(noiseLoop('lowpass', 180, 0.4, dest, 0.14));
-    stops.push(pulse(() => chirp(1200 + Math.random() * 800), 1600, 4000));
-    stops.push(pulse(() => { if (silenced()) return; beep(70, 0.18, 'sine', 0.08, 55, dest); }, 2200, 3800));
+    stops.push(pulse(isAlive, () => chirp(1200 + Math.random() * 800), 1600, 4000));
+    stops.push(pulse(isAlive, () => beep(70, 0.18, 'sine', 0.08, 55, dest), 2200, 3800));
   } else if (sid === 's8') {
     add(noiseLoop('lowpass', 250, 0.35, dest, 0.16));
     add(noiseLoop('bandpass', 500, 0.5, dest, 0.08));
-    stops.push(pulse(() => creak(110 + Math.random() * 40), 1800, 4500));
-    stops.push(pulse(() => noise(0.5, 0.07, 300, 'lowpass', dest), 2000, 5000));
+    stops.push(pulse(isAlive, () => creak(110 + Math.random() * 40), 1800, 4500));
+    stops.push(pulse(isAlive, () => noise(0.5, 0.07, 300, 'lowpass', dest), 2000, 5000));
+    stops.push(pulse(isAlive, () => bell(440, 0.85, 0.024), 9000, 15000));
   } else {
     add(noiseLoop('lowpass', 200, 0.4, dest, 0.1));
-    stops.push(pulse(() => chirp(1700 + Math.random() * 1100), 800, 2400));
-    stops.push(pulse(() => { if (silenced()) return; beep(784, 0.6, 'sine', 0.05, 660, dest); }, 8000, 14000));
-    stops.push(pulse(() => { if (silenced()) return; beep(100, 0.06, 'sine', 0.07, null, dest); setTimeout(() => beep(90, 0.06, 'sine', 0.06, null, dest), 160); setTimeout(() => beep(1175, 0.24, 'triangle', 0.025, 1318, dest), 380); }, 5000, 11000));
+    stops.push(pulse(isAlive, () => chirp(1700 + Math.random() * 1100), 800, 2400));
+    stops.push(pulse(isAlive, () => bell(784, 0.75, 0.032), 8000, 14000));
+    stops.push(pulse(isAlive, () => { beep(100, 0.06, 'sine', 0.07, null, dest); later(() => beep(90, 0.06, 'sine', 0.06, null, dest), 160); later(() => beep(1175, 0.24, 'triangle', 0.025, 1318, dest), 380); }, 5000, 11000));
   }
-  return { stop() { for (const s of stops) try { s(); } catch (e) { } } };
+  return {
+    stop() {
+      if (!alive) return;
+      alive = false;
+      for (const id of subTimers) clearTimeout(id);
+      subTimers.length = 0;
+      for (const s of stops) try { s(); } catch (e) { }
+    }
+  };
 }
 
 export function startAmbience(sid) {
@@ -197,12 +220,17 @@ export function startAmbience(sid) {
 }
 export function stopAmbience(clearSid = true) {
   if (clearSid) ambSid = null;
+  if (ambStopTimer) { clearTimeout(ambStopTimer); ambStopTimer = 0; }
   if (!amb) { if (ambG && ac) ambG.gain.setTargetAtTime(0, ac.currentTime, 0.08); return; }
   try {
     const dying = amb; amb = null;
     if (ac && ambG) { const t = ac.currentTime; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(ambG.gain.value, t); ambG.gain.linearRampToValueAtTime(0, t + 0.45); }
-    setTimeout(() => { try { dying.stop(); } catch (e) { } }, 500);
+    ambStopTimer = setTimeout(() => { ambStopTimer = 0; try { dying.stop(); } catch (e) { } }, 500);
   } catch (e) { }
+}
+export function dispose() {
+  stopAmbience(true);
+  if (askTimer) { clearTimeout(askTimer); askTimer = 0; }
 }
 
 export function setDuck(onDuck) {

@@ -112,7 +112,7 @@
      retroactively (1 per correct answer so far, 30 per badge, 50 for the crown). */
   function migrate(d) {
     if (!d || typeof d !== "object" || Array.isArray(d)) return blankSave();
-    var ver = (typeof d.version === "number" || (typeof d.version === "string" && d.version.trim() !== "")) ? Number(d.version) : NaN;
+    var ver = typeof d.version === "number" ? d.version : (typeof d.version === "string" && /^\d+$/.test(d.version.trim()) ? Number(d.version.trim()) : NaN);
     if (!isFinite(ver) || ver < 1) return blankSave();
     d.version = ver;
     var b = blankSave(), wasV1 = d.version < 2, seedReview = d.version < 5;

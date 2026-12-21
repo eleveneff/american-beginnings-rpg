@@ -8,7 +8,7 @@ const MG_KEY = 'abrpg-mg-mute'; // pre-v3.6 mini-game mute; migrated once
 
 let ac = null, master = null, sfxG = null, ambG = null, duckG = null;
 let unlocked = false, asked = false, on = true, vol = 0.8, held = false;
-let amb = null, ambSid = null, ambStopTimer = 0, ducking = false, footT = 0, lastUi = 0, askTimer = 0, inited = false;
+let amb = null, ambSid = null, ducking = false, footT = 0, lastUi = 0, askTimer = 0, inited = false;
 
 function quiet() { return !!(window.__world && window.__world.quiet); }
 function load() {
@@ -220,17 +220,12 @@ export function startAmbience(sid) {
 }
 export function stopAmbience(clearSid = true) {
   if (clearSid) ambSid = null;
-  if (ambStopTimer) { clearTimeout(ambStopTimer); ambStopTimer = 0; }
   if (!amb) { if (ambG && ac) ambG.gain.setTargetAtTime(0, ac.currentTime, 0.08); return; }
   try {
     const dying = amb; amb = null;
     if (ac && ambG) { const t = ac.currentTime; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(ambG.gain.value, t); ambG.gain.linearRampToValueAtTime(0, t + 0.45); }
-    ambStopTimer = setTimeout(() => { ambStopTimer = 0; try { dying.stop(); } catch (e) { } }, 500);
+    setTimeout(() => { try { dying.stop(); } catch (e) { } }, 500);
   } catch (e) { }
-}
-export function dispose() {
-  stopAmbience(true);
-  if (askTimer) { clearTimeout(askTimer); askTimer = 0; }
 }
 
 export function setDuck(onDuck) {

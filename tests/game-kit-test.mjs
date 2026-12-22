@@ -1,15 +1,16 @@
-// v4.1 game-kit sync test (plain node, no build): node --import ./tests/three-hook.mjs tests/game-kit-test.mjs
+// v4.1 game-kit sync test (plain node, no build): node tests/game-kit-test.mjs (registers ./three-hook.mjs automatically)
 // Checks the vendored shared/game-kit copy against its HASHES, then runs the game-kit minigame checks through this game's own
 // world/minigames/feel.js and ride.js (so the re-exports are what the games really import), and the kit version.
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
-import * as F from '../world/minigames/feel.js';
-import * as R from '../world/minigames/ride.js';
-import { KIT_VERSION, makeKit, tuftGeo, rockGeo, vc, P, M } from '../world/minigames/lib.js';
-import { jitterInst } from '../world/inst-jitter.js';
-import * as GK from '../shared/game-kit/clutter.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import './three-hook.mjs';
+const THREE = await import('three');
+const F = await import('../world/minigames/feel.js');
+const R = await import('../world/minigames/ride.js');
+const { KIT_VERSION, makeKit, tuftGeo, rockGeo, vc, P, M } = await import('../world/minigames/lib.js');
+const { jitterInst } = await import('../world/inst-jitter.js');
+const GK = await import('../shared/game-kit/clutter.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ok - ' + m); };
 const dir = new URL('../shared/game-kit/', import.meta.url);
 const want = readFileSync(new URL('HASHES', dir), 'utf8').trim().split('\n').map(l => l.split(/\s+/));

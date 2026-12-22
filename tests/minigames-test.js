@@ -40,8 +40,9 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
   const REG = await p.evaluate(() => { const o = {}; for (const s of __mg.live) o[s] = __mg.reg[s].map(g => g.id); return o; });
   check(Object.keys(REG).length >= 1 && Object.values(REG).every(a => a.length >= 2 && a.length <= 3), 'registry: 2–3 games in each live level (' + Object.keys(REG).join(', ') + ': ' + Object.values(REG).flat().length + ' games)');
   { const off = await p.evaluate(() => Object.keys(__mg.reg).filter(s => !__mg.live.includes(s))); if (off.length) { await enter(off[0]); check((await p.evaluate(() => __world.rings().filter(r => /^mg-/.test(r.id)).length)) === 0 && !(await p.evaluate(s => __mg.open(s, __mg.reg[s][0].id), off[0])), off[0] + ': games of levels not yet live show no rings and do not open'); } }
+  const RESTORE_ONLY = process.argv.includes('--restore-only'), LEVEL_FILTER = process.env.LEVELS || process.env.ONLY;
   for (const sid of Object.keys(REG)) {
-    if (process.env.ONLY && !process.env.ONLY.split(',').includes(sid)) continue;
+    if (LEVEL_FILTER && !LEVEL_FILTER.split(',').includes(sid)) continue;
     console.log(sid + ':'); if ((await p.evaluate(() => __world.level)) !== sid) await enter(sid);
     const rings = await p.evaluate(() => __world.rings().filter(r => /^mg-/.test(r.id)).map(r => r.id));
     check(rings.length === REG[sid].length, sid + ': a ring for each mini-game (' + rings.join(', ') + ')');
@@ -66,6 +67,7 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
       check(await p.evaluate(() => __mg.phase === 'play'), id + ': E resumes from pause');
       await p.click('#mg-quit'); await sleep(400);
       check(!(await p.evaluate(() => __mg.active)), id + ': Quit button leaves the game'); await same(S0, id + ': scene (visibility, layers, fog, lights) put back after Quit');
+      if (RESTORE_ONLY) continue;
       // a real loss with keys, then the gentle retry, then a second loss offers easy mode
       await p.evaluate((s, i) => __mg.open(s, i), sid, id); await sleep(900); await p.keyboard.press('KeyE'); await sleep(400);
       if (!process.env.NOBOT) { const r = await waitEnd(true, 170); await sleep(1500); check(r.ph === 'lost', id + ': a careless player loses (' + r.ph + ', ' + r.secs.toFixed(1) + ' s)'); }
@@ -96,7 +98,7 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
     const c = await p.evaluate(() => [__world.pos.x, __world.pos.z]); check(Math.hypot(c[0] - a[0], c[1] - a[1]) > 0.5, sid + ': she can walk after the games');
   }
   // practice cap: 3 a day, then 0 stars
-  { const sid = Object.keys(REG).find(s => !process.env.ONLY || process.env.ONLY.split(',').includes(s)), id = REG[sid][0];
+  if (!RESTORE_ONLY) { const sid = Object.keys(REG).find(s => !LEVEL_FILTER || LEVEL_FILTER.split(',').includes(s)), id = REG[sid][0];
     let paid = []; for (let i = 0; i < 3; i++) { const s0 = await stars(); await p.evaluate((s, i) => __mg.open(s, i), sid, id); await sleep(800); await p.keyboard.press('KeyE'); await sleep(400); await p.evaluate(() => __mg.cheatWin()); await sleep(1400); paid.push((await stars()) - s0); await p.keyboard.press('Escape'); await sleep(400); }
     check(paid.join(',') === '2,2,0', 'practice stars stop after 3 a day (' + paid.join(',') + ' after the first practice)'); }
   check(await p.evaluate(() => !!(window.ABWorld && typeof ABWorld.miniGames === 'function' && ABWorld.miniGames('s1').length === 2 && typeof ABWorld.playMiniGame === 'function')), 'Classic-mode entry: ABWorld.miniGames / playMiniGame are available');

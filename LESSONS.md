@@ -88,3 +88,20 @@ All four pieces Princess Prep asked for are in game-kit as of 0.3.0 (her next re
 - **Follows `JOH-17` (`world/s3-cards.js`) pattern:** Extracted **13 static Level 5 (Jamestown & Plymouth) definitions** (`ARRIVE5` + `croatoanCard`, `ships5Card`, `jfortCard`, `starvingCard`, `assemblyCard`, `tobaccoCard`, `powhatanCard`, `mayshipCard`, `plymouthCard`, `coloniesCard`, `wampanoagCard`, `cornhillsCard`) verbatim from `world.js` into `world/s5-cards.js` with zero behavioral, visual, PRNG, draw-call, or triangle changes.
 - **Static test audit:** Grepped `tests/` for all 13 moved symbols — `0` matches (`tests/world-test.js:407` only checks `"33 days"` across `s3`), so `tests/` and `specs/` remain completely untouched.
 - **Screenshot sanity note (if spot-checked on host):** Pure-move refactor; `s5` visuals, camera framing, and counts are byte-identical to `d8b092a` (standard iPad landscape `dpr: 1`, `1194×834`, `1024×768`, `2732×2048`).
+## JOH-24 v2 — True Beveled/Chamfered Colonial Hero Props & Colliders (`s8`, on live `main` `d8b092a`, PR #60)
+- **Fixes Round 1 (`68d87d1`) visual review:** Replaced every sharp-edged `BoxGeometry` previously commented as "beveled/chamfered" with a genuine 45° chamfered **`cBox(w, h, d, b)`** helper (`THREE.ExtrudeGeometry`, `bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 1`, exact centered outer dimensions `w × h × d`), warmed the wagon wood palette toward honey/golden oak (`#c89450`, `#d4a05c`, `#a87638`, `#b87e42`), built a **true 3D recessed doorway** on the King Street sentry box, and widened both colliders to match.
+- **King Street Sentry Box (`sentryBoxGeo()` at `(-3.6, -7.4)`, `STATIONS.kingstreet`):**
+  - Replaced flat dark front panel with a real hollow 3D cavity: solid cedar back wall, left/right jamb walls, top doorway header, deep inset dark back lining (`z = +0.305`), stone floor step, and projecting threshold sill; open cream baseboard/casing/lintel framing `-z` toward Private White.
+  - Collider widened from `±0.50` (`cx - 6.1..cx - 5.1, cz + 4.1..cz + 5.1`) to **`±0.59`** (`box(cx - 6.19, cx - 5.01, cz + 4.01, cz + 5.19)`), matching the `1.18 m` plinth & eave skirt while leaving Private White (`cz + 3.4`) clear.
+  - Triangles: Round 0→1 live Sentry Box `24 → 336` (v1 analytic `20 → 332`); v2 (`34` `cBox` + `Cone(4)` + `CYL(8)` + `Sphere(8,5)`) **`1,056`–`1,600`** tris analytic.
+- **Faneuil Hall Post Rider's Wagon (`postWagonGeo()` at `(13.0, 42.5)`, `ry = 0.1`, `STATIONS.faneuil`):**
+  - True chamfered golden/honey-oak chassis, deck, bolsters, sideboards, cream headboard/footboard/rail caps, stakes, draw shafts with iron hitch tips, driver's bench with beveled golden cushion, strapped mail chest with brass clasp, angled supply crate, and 4 spoked iron-rimmed wheels (`Torus(5,12)` tires & felloes, `CYL(8)` hubs, 6×`CYL(5)` spokes).
+  - Collider extended toward `-z` to cover the forward draw shafts: `box(cx + 10.0, cx + 12.0, cz + 4.2, cz + 7.9)` (was `cz + 5.1..cz + 7.9`).
+  - Triangles: Round 0→1 `172 → 1,904`; v2 (`29` `cBox` + `2` `CYL(6)` + 4 wheels) **`2,428`–`2,892`** tris analytic.
+- **Live `s8` rendered budget (host-measured Round 1 vs. projected Round 2):**
+  - Base `d8b092a`: **`198` draws / `202,032` rendered tris** / `35` NPCs.
+  - Round 1 (`68d87d1`): **`198` draws (`+0`) / `204,076` rendered tris (`+2,044`)** / `35` NPCs.
+  - Round 2 (v2 analytic projection): **`198` draws (`+0`, merged into `statics` via `mergeAO.mergeStatic(statics, { cell: 0 })`) / `205,324`–`206,332` rendered tris (`+3,292` to `+4,300` vs. `d8b092a`; `13,668`–`14,676` tris headroom under `220,000`)** / `0` PRNG shifts (`13` `rnd(` calls unchanged).
+- **Host screenshot verification poses (iPad landscape `dpr: 1`, `1194×834`, `1024×768`, `2732×2048`):**
+  - King Street Sentry Box (front-3/4, recessed doorway visible): camera `(-1.2, 2.2, -10.8)` looking at `(-3.6, 1.3, -7.4)`.
+  - Faneuil Hall Post Rider's Wagon (front-3/4, honey-oak + draw shafts visible): camera `(9.2, 2.4, 39.2)` looking at `(13.0, 1.1, 42.5)`.

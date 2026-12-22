@@ -1511,6 +1511,7 @@ function placeCamera(dt, snap) {
   }
   allow = Math.max(CAM_MIN, Math.min(len, allow)); L.camAllow = allow;
   // damped distance: fast pull-in, slow ease-out after a short hold (hysteresis: no in/out flutter)
+  const prevCamD = L.camD == null ? allow : L.camD;
   if (snap || L.camD == null) { L.camD = allow; L.camHold = 0; }
   else if (allow < L.camD) { const gap = L.camD - allow; L.camD -= Math.min(gap, Math.min(CAM_IN_MAX, 3 + gap * 14) * dt); L.camHold = 0.35; }   // quick but never a one-frame snap (a moment inside a wall looks through it: back faces are culled)
   else if (allow > L.camD + 0.15) { L.camHold = Math.max(0, (L.camHold || 0) - dt); if (L.camHold <= 0) L.camD += (allow - L.camD) * Math.min(1, dt * 2.2); }
@@ -1522,7 +1523,21 @@ function placeCamera(dt, snap) {
   // (eased up quickly, down slowly), so the view looks down past the roof edge instead of through the back faces
   let lift = 0;
   if (L.zone !== "cave" && L.camD <= CAM_MIN + 0.05 && camBlocked(L.camPos.x, L.camPos.y, L.camPos.z, 0, occ)) { for (let h = 0.25; h <= 2.5; h += 0.25) if (!camBlocked(L.camPos.x, L.camPos.y + h, L.camPos.z, 0.15, occ)) { lift = h; break; } }   // no clear height (ice walls): no lift
-  if (snap || L.camLift == null) L.camLift = lift; else if (lift > L.camLift) L.camLift = Math.min(lift, L.camLift + 6 * dt); else L.camLift += (lift - L.camLift) * Math.min(1, dt * 2.2);
+  if (snap || L.camLift == null) { L.camLift = lift; L.camLiftIdle = 0; }
+  else if (lift > L.camLift) { L.camLift = Math.min(lift, L.camLift + 6 * dt); L.camLiftIdle = 0; }
+  else if (lift < L.camLift) {
+    // JOH-26 v2: lock lift release to outward camD recovery during active walk-by (prevents in -> lift-up -> lift-down -> out = 3 reversals).
+    // Once camD settles at full distance (past the 0.15 m hysteresis) OR settles at a partial distance, release camLift smoothly to 0.00 m.
+    const dOut = Math.max(0, L.camD - prevCamD);
+    const atFull = L.camD >= len - 0.2;
+    const settled = (L.camD > CAM_MIN + 0.05) && (Math.abs(allow - L.camD) <= 0.18) && (dOut < 0.01);
+    L.camLiftIdle = settled ? (L.camLiftIdle || 0) + dt : 0;
+    if (dOut > 0) L.camLift = Math.max(lift, L.camLift - Math.min(dOut * 0.45, (L.camLift - lift) * Math.min(1, dt * 2.2)));
+    else if (atFull || L.camLiftIdle > 0.35) {
+      L.camLift = Math.max(lift, L.camLift - (L.camLift - lift) * Math.min(1, dt * 2.2));
+      if (Math.abs(L.camLift - lift) < 0.005) L.camLift = lift;
+    }
+  } else { L.camLiftIdle = 0; }
   L.camPos.y += L.camLift;
   L.cam.position.copy(L.camPos); L.cam.lookAt(tgt.x, tgt.y + LOOK_UP * Math.min(1, L.camD / 7), tgt.z);   // aim a little above her head (eases with the smoothed distance, so no tilt jumps)
 }

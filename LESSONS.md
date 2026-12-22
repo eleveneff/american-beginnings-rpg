@@ -105,3 +105,14 @@ All four pieces Princess Prep asked for are in game-kit as of 0.3.0 (her next re
 - **Host screenshot verification poses (iPad landscape `dpr: 1`, `1194×834`, `1024×768`, `2732×2048`):**
   - King Street Sentry Box (front-3/4, recessed doorway visible): camera `(-1.2, 2.2, -10.8)` looking at `(-3.6, 1.3, -7.4)`.
   - Faneuil Hall Post Rider's Wagon (front-3/4, honey-oak + draw shafts visible): camera `(9.2, 2.4, 39.2)` looking at `(13.0, 1.1, 42.5)`.
+
+## JOH-26 v2 — `s6` `camera-test.js` Reversal Fix + Partial-Distance `camLift` Release & `8c6195f` Baselines (on live `main` `8c6195f`, PR #62)
+- **`s6 (-53.4, -46.7)` 3-reversal root cause (`world.js`):** Round 1 (`8ddd6c2`) passed `node tests/camera-test.js` **`126/126`** (`s6` walk `3 → 1` reversals, `0` errors) by locking `L.camLift` release to outward `L.camD` recovery (`dOut = Math.max(0, L.camD - prevCamD)`). However, gating release strictly on `dOut > 0` or `atFull` (`len - 0.05`, tighter than the `0.15 m` hysteresis) left `L.camLift` stuck at `1.30–1.66 m` after `6 s` when `camD` settled at a partial distance (`3.07–3.86 m`), and left `0.07 m` residual lift on open recovery.
+- **v2 fix (`world.js`):** Keeps the `dOut * 0.45` outward-recovery lock during active walk-bys (`rev <= 1`), loosens `atFull` to **`len - 0.2`** (past the `0.15 m` hysteresis), and adds a `0.35 s` `L.camLiftIdle` settle release whenever `L.camD > CAM_MIN + 0.05 && Math.abs(allow - L.camD) <= 0.18 && dOut < 0.01`, snapping to exact `lift` below `0.005 m`.
+- **Deterministic Node proof:**
+  - (a) `s6 (-53.4, -46.7)` walk (`exit = 14 / 18 / 22 / 26`, `dt = 0.033 / 0.055 / 0.083 s`): **`rev = 1`** on every case.
+  - (b) Partial-distance settle (`allow = 3.07 / 3.50 / 3.86 m`, `6 s` from `lift = 2.50 m`): **`camLift = 0.000 m`** on all three.
+  - (c) Open recovery (`allow = 7.00 m`, `6 s` from `lift = 2.50 m`): **`camD = 6.86 m`, `camLift = 0.000 m`** (zero `0.07 m` residual).
+- **Live `8c6195f` budget baselines (`tests/budget-baseline.json`):**
+  - `s8` (post-`JOH-24 v2`): **`calls`: `198`, `tris`: `205,296`** (was `215 / 192,402`).
+  - `s3` (live): **`calls`: `111`, `tris`: `147,532`** (was `110 / 147,516`).

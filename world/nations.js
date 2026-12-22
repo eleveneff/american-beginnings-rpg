@@ -118,10 +118,10 @@ function herd(geo, n, mat, ink) {
 // ---------------- animals ----------------
 function plainsBisonGeo() {   // modern Plains bison: big shaggy hump and head, SHORT curved horns (not the long Ice Age horns)
   const B = '#6a4a2c', D = '#3b2614', H = '#24190f';
-  const g = [P(new THREE.SphereGeometry(1, 12, 9), D, 0, 1.35, 0.5, 0, 0, 0, 0.62, 0.66, 0.78, 0.12), P(new THREE.SphereGeometry(1, 12, 9), B, 0, 1.05, -0.45, 0, 0, 0, 0.46, 0.46, 0.85, 0.1),
-    P(new THREE.SphereGeometry(0.36, 10, 8), D, 0, 0.82, 1.22, 0.5, 0, 0, 0.85, 0.95, 1.05), P(new THREE.SphereGeometry(0.3, 8, 6), D, 0, 0.55, 1.22, 0, 0, 0, 0.7, 1, 0.8),
+  const g = [P(new THREE.SphereGeometry(1, 8, 6), D, 0, 1.35, 0.5, 0, 0, 0, 0.62, 0.66, 0.78, 0.12), P(new THREE.SphereGeometry(1, 8, 6), B, 0, 1.05, -0.45, 0, 0, 0, 0.46, 0.46, 0.85, 0.1),
+    P(new THREE.SphereGeometry(0.36, 8, 5), D, 0, 0.82, 1.22, 0.5, 0, 0, 0.85, 0.95, 1.05), P(new THREE.SphereGeometry(0.3, 6, 4), D, 0, 0.55, 1.22, 0, 0, 0, 0.7, 1, 0.8),
     tube([[0.22, 1.0, 1.28], [0.38, 1.04, 1.3], [0.4, 1.2, 1.26]], 0.04, H, 5), tube([[-0.22, 1.0, 1.28], [-0.38, 1.04, 1.3], [-0.4, 1.2, 1.26]], 0.04, H, 5), tube([[0, 1.15, -1.2], [0, 0.65, -1.28]], 0.035, D)];
-  for (const [x, z] of [[0.27, 0.5], [-0.27, 0.5], [0.24, -0.75], [-0.24, -0.75]]) g.push(P(CYL(0.1, 0.075, 0.95, 8), x * z > 0 ? B : D, x, 0.47, z));
+  for (const [x, z] of [[0.27, 0.5], [-0.27, 0.5], [0.24, -0.75], [-0.24, -0.75]]) g.push(P(CYL(0.1, 0.075, 0.95, 6), x * z > 0 ? B : D, x, 0.47, z));
   return M(g);
 }
 function dogTravoisGeo() {    // a dog harnessed to a small travois: two poles crossed over the shoulders, a frame carrying a hide bundle
@@ -135,7 +135,7 @@ function dogTravoisGeo() {    // a dog harnessed to a small travois: two poles c
 }
 // ---------------- props ----------------
 function fireRing(rnd) {
-  const g = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; g.push(P(new THREE.DodecahedronGeometry(0.2, 0), '#7f7c76', Math.sin(a) * 0.7, 0.1, Math.cos(a) * 0.7, rnd(), rnd(), 0, 1, 0.75, 1, 0.2, rnd)); }
+  const g = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; g.push(P(new THREE.OctahedronGeometry(0.2, 0), '#7f7c76', Math.sin(a) * 0.7, 0.1, Math.cos(a) * 0.7, rnd(), rnd(), 0, 1, 0.75, 1, 0.2, rnd)); }
   for (let i = 0; i < 4; i++) g.push(P(CYL(0.06, 0.07, 0.9, 5), '#5a3f26', 0, 0.14, 0, Math.PI / 2, i * 0.8, 0));
   g.push(P(new THREE.CircleGeometry(0.6, 12), '#2a2420', 0, 0.03, 0, -Math.PI / 2)); return M(g);
 }
@@ -147,7 +147,7 @@ function tepeeGeo(rnd, paint) {   // a dog-days hide tepee (smaller than later h
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3; g.push(P(CYL(0.03, 0.04, 4.6, 5), '#7a5a36', Math.sin(a) * 0.95, 2.25, Math.cos(a) * 0.95, Math.cos(a) * -0.46, 0, Math.sin(a) * 0.46)); }
   for (const s of [-1, 1]) g.push(P(new THREE.PlaneGeometry(0.5, 0.9), '#cbb688', s * 0.32, 3.1, 0.42, -0.35, s * 0.5, 0));
   g.push(P(new THREE.CircleGeometry(0.42, 10), '#3a2818', 0, 0.5, 1.68, -0.48, 0, 0, 1, 1.3, 1));
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.push(P(new THREE.DodecahedronGeometry(0.13, 0), '#8c8a84', Math.sin(a) * 1.95, 0.06, Math.cos(a) * 1.95, rnd(), rnd(), 0, 1, 0.7, 1, 0.2, rnd)); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.push(P(new THREE.OctahedronGeometry(0.13, 0), '#8c8a84', Math.sin(a) * 1.95, 0.06, Math.cos(a) * 1.95, rnd(), rnd(), 0, 1, 0.7, 1, 0.2, rnd)); }
   return M(g);
 }
 function meatRackGeo(meat = '#7a2e22') {   // drying rack: forked poles, cross pole, strips of meat (Plains) or split salmon (coast)
@@ -158,7 +158,7 @@ function meatRackGeo(meat = '#7a2e22') {   // drying rack: forked poles, cross p
 function salmonRackGeo() {    // salmon split and hung to dry/smoke on a two-tier pole rack
   const W = '#5f4630', g = []; for (const x of [-1.4, 1.4]) for (const z of [-0.5, 0.5]) g.push(P(CYL(0.05, 0.06, 2.4, 5), W, x, 1.2, z));
   for (const y of [1.3, 2.1]) for (const z of [-0.5, 0.5]) g.push(P(CYL(0.035, 0.035, 3.0, 5), W, 0, y, z, 0, 0, Math.PI / 2));
-  for (const y of [1.3, 2.1]) for (let i = 0; i < 7; i++) { const x = -1.15 + i * 0.38; g.push(P(new THREE.SphereGeometry(0.16, 6, 5), i % 3 ? '#d4573a' : '#e2774f', x, y - 0.3, 0, 0, 0, 0, 0.55, 1.7, 0.25)); }
+  for (const y of [1.3, 2.1]) for (let i = 0; i < 7; i++) { const x = -1.15 + i * 0.38; g.push(P(new THREE.SphereGeometry(0.16, 5, 3), i % 3 ? '#d4573a' : '#e2774f', x, y - 0.3, 0, 0, 0, 0, 0.55, 1.7, 0.25)); }
   return M(g);
 }
 function canoeGeo() {         // cedar dugout canoe (one log, hollowed), high carved prow and stern
@@ -192,7 +192,7 @@ function plankHouseGeo(rnd, W = 12, D = 9, H = 3.2) {   // cedar plank house: wi
   for (const s of [-1, 1]) g.push(P(BOX(1.6, 0.18, 0.06), '#141010', s * 2.4, H - 0.4, D / 2 + 0.1), P(BOX(1.0, 0.14, 0.06), '#a8352a', s * 2.4, H - 0.75, D / 2 + 0.1));   // painted front design (abstract)
   return M(g);
 }
-function coniferGeo(rnd) { return M([P(CYL(0.22, 0.32, 3.0, 6), '#5a3d28', 0, 1.5, 0), P(new THREE.ConeGeometry(2.0, 4.2, 8), '#2f5a3a', 0, 3.6, 0, 0, 0, 0, 1, 1, 1, 0.12, rnd), P(new THREE.ConeGeometry(1.6, 3.6, 8), '#356644', 0, 5.6, 0, 0, 0.3, 0, 1, 1, 1, 0.12, rnd), P(new THREE.ConeGeometry(1.1, 2.8, 8), '#3b7049', 0, 7.4, 0, 0, 0.6, 0, 1, 1, 1, 0.12, rnd)]); }
+function coniferGeo(rnd) { return M([P(CYL(0.22, 0.32, 3.0, 6), '#5a3d28', 0, 1.5, 0), P(new THREE.ConeGeometry(2.0, 4.2, 6), '#2f5a3a', 0, 3.6, 0, 0, 0, 0, 1, 1, 1, 0.12, rnd), P(new THREE.ConeGeometry(1.6, 3.6, 6), '#356644', 0, 5.6, 0, 0, 0.3, 0, 1, 1, 1, 0.12, rnd), P(new THREE.ConeGeometry(1.1, 2.8, 6), '#3b7049', 0, 7.4, 0, 0, 0.6, 0, 1, 1, 1, 0.12, rnd)]); }
 function decidGeo(rnd, c = '#4f8a3c') { return M([P(CYL(0.22, 0.3, 2.6, 6), '#5e452e', 0, 1.3, 0), P(new THREE.IcosahedronGeometry(1.7, 0), c, 0, 3.6, 0, 0, 0, 0, 1, 0.85, 1, 0.14, rnd), P(new THREE.IcosahedronGeometry(1.25, 0), c, 0.9, 3.0, 0.5, 0, 0, 0, 1, 0.9, 1, 0.14, rnd), P(new THREE.IcosahedronGeometry(1.2, 0), c, -0.7, 3.2, -0.6, 0, 0, 0, 1, 0.9, 1, 0.14, rnd)]); }
 function whitePineGeo(rnd) {  // the Great White Pine (Tree of Peace): tall, with layered flat branch tiers
   const g = [P(CYL(0.4, 0.6, 12, 8), '#5a4232', 0, 6, 0)];
@@ -202,14 +202,14 @@ function whitePineGeo(rnd) {  // the Great White Pine (Tree of Peace): tall, wit
 function juniperGeo(rnd) { return M([P(CYL(0.12, 0.18, 0.8, 5), '#6a4e36', 0, 0.4, 0, 0, 0, 0.2), P(new THREE.DodecahedronGeometry(0.9, 0), '#5e7448', 0.1, 1.3, 0, 0, 0, 0, 1, 1.2, 1, 0.16, rnd), P(new THREE.DodecahedronGeometry(0.6, 0), '#677d4e', -0.4, 1.0, 0.3, 0, 0, 0, 1, 1, 1, 0.16, rnd)]); }
 function cornGeo(rnd, h = 1.7) {    // a maize plant: stalk, long leaves, an ear and a tassel
   const g = [P(CYL(0.025, 0.035, h, 4), '#6f9a3a', 0, h / 2, 0)];
-  for (let i = 0; i < 4; i++) { const a = i * 2.1 + rnd(), y = 0.4 + i * h * 0.18; g.push(P(BOX(0.06, 0.02, 0.6), '#7caa42', Math.cos(a) * 0.22, y + 0.1, Math.sin(a) * 0.22, 0.5, -a + Math.PI / 2, 0)); }
+  for (let i = 0; i < 4; i++) { const a = i * 2.1 + rnd(), y = 0.4 + i * h * 0.18; g.push(P(new THREE.ConeGeometry(0.04, 0.6, 3, 1, true), '#7caa42', Math.cos(a) * 0.22, y + 0.1, Math.sin(a) * 0.22, 1.07, -a + Math.PI / 2, 0)); }
   g.push(P(CYL(0.05, 0.04, 0.24, 5), '#d8c060', 0.07, h * 0.55, 0, 0, 0, 0.4), P(new THREE.ConeGeometry(0.08, 0.25, 4), '#c9a94a', 0, h + 0.1, 0)); return M(g);
 }
 function threeSistersGeo(rnd) {   // one planting hill: corn stalks, a bean vine climbing them, squash leaves spread on the ground
-  const g = [P(new THREE.SphereGeometry(0.55, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), '#6e5236', 0, 0, 0, 0, 0, 0, 1, 0.4, 1)];
+  const g = [P(new THREE.SphereGeometry(0.55, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), '#6e5236', 0, 0, 0, 0, 0, 0, 1, 0.4, 1)];
   for (let i = 0; i < 3; i++) { const a = i * 2.1; const c = cornGeo(rnd, 1.6 + rnd() * 0.3); c.translate(Math.cos(a) * 0.18, 0.15, Math.sin(a) * 0.18); g.push(c); g.push(tube([[Math.cos(a) * 0.2, 0.2, Math.sin(a) * 0.2], [Math.cos(a + 1) * 0.2, 0.7, Math.sin(a + 1) * 0.2], [Math.cos(a + 2) * 0.18, 1.2, Math.sin(a + 2) * 0.18]], 0.018, '#3f7a2a', 6)); }
   for (let i = 0; i < 4; i++) { const a = i * 1.6 + rnd(); g.push(P(new THREE.CircleGeometry(0.3, 6), '#4c8a34', Math.cos(a) * 0.75, 0.12, Math.sin(a) * 0.75, -Math.PI / 2 + 0.2, 0, 0)); }
-  g.push(P(new THREE.SphereGeometry(0.2, 8, 6), '#e0a03a', 0.7, 0.18, -0.3, 0, 0, 0, 1.2, 0.8, 1)); return M(g);
+  g.push(P(new THREE.SphereGeometry(0.2, 6, 4), '#e0a03a', 0.7, 0.18, -0.3, 0, 0, 0, 1.2, 0.8, 1)); return M(g);
 }
 function ladderGeo(h, tilt = 0.18) { const W = '#7a5a3a', g = []; for (const s of [-0.28, 0.28]) g.push(P(CYL(0.045, 0.05, h + 0.9, 5), W, s, (h + 0.9) / 2, 0)); for (let y = 0.35; y < h; y += 0.4) g.push(P(CYL(0.03, 0.03, 0.6, 4), W, 0, y, 0, 0, 0, Math.PI / 2)); const L = M(g); L.applyMatrix4(new THREE.Matrix4().makeRotationX(-tilt)); return L; }
 function thatchHutGeo(rnd, w = 4, d = 4) {   // Mississippian house: wattle-and-daub walls, steep thatched roof
@@ -503,7 +503,7 @@ export function buildNations({ mergeAO, rings: ringDefs, matLabels = {} }) {
   for (const [x, z, s] of conifers) if (inB(x, z)) { circ(x, z, 0.35 * s + 0.15); occC(x, z, 2.0 * s, groundH(x, z) + 9 * s, groundH(x, z) + 1.6 * s); occC(x, z, 0.35 * s, groundH(x, z) + 2 * s); }
   for (const [x, z, s] of decids) if (inB(x, z)) { circ(x, z, 0.3 * s + 0.15); occC(x, z, 1.9 * s, groundH(x, z) + 5.2 * s, groundH(x, z) + 2.0 * s); occC(x, z, 0.3 * s, groundH(x, z) + 2.4 * s); }
   for (const [x, z, s] of junip) if (inB(x, z)) circ(x, z, 0.6 * s);
-  const shrubGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#7a8a4a', 0.2, rnd), sageGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#a3ad86', 0.15, rnd), tuftGeo = vc(new THREE.ConeGeometry(0.12, 0.5, 4, 1, true), '#b8aa6a', 0.2, rnd), tallGeo = vc(new THREE.ConeGeometry(0.1, 0.8, 4, 1, true), '#c8b46a', 0.2, rnd);
+  const shrubGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#7a8a4a', 0.2, rnd), sageGeo = vc(new THREE.IcosahedronGeometry(1, 0), '#a3ad86', 0.15, rnd), tuftGeo = vc(new THREE.ConeGeometry(0.12, 0.5, 3, 1, true), '#b8aa6a', 0.2, rnd), tallGeo = vc(new THREE.ConeGeometry(0.1, 0.8, 3, 1, true), '#c8b46a', 0.2, rnd);
   inst(sageGeo, spots(70, (x, z, r) => r === 'sw', 2.2, 0.6).map(([x, z]) => [x, z, 0.35 + rnd() * 0.3, 0.6]), true, 'sage');
   inst(shrubGeo, spots(70, (x, z, r) => r !== 'sw' && r !== 'plains', 2.2, 0.6).map(([x, z]) => [x, z, 0.4 + rnd() * 0.4, 0.6]), true, 'shrubs');
   inst(tallGeo, spots(650, (x, z, r) => r === 'plains', 1.8, 0.3).map(([x, z]) => [x, z, 0.8 + rnd() * 0.7, 1]), false, 'tallgrass');

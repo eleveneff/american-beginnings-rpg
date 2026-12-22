@@ -1659,7 +1659,7 @@ window.addEventListener("resize", resize); resize();
       // v3.9.1: skip the 3D world while a mini-game intro/pause/win/lose card covers it (play and attract still draw the isolated arena)
       const draw3d = !(MGM && MGM.active() && typeof MGM.needs3d === "function" && !MGM.needs3d());
       if (draw3d) {
-        if (L.gfx) L.gfx.frame(t.raw);
+        if (L.gfx) L.gfx.frame(t.raw, !!(MGM && MGM.active()));
         renderLevel(); fpsN++; fpsT += t.raw; if (fpsT >= 1) { L.fps.last = fpsN / fpsT; fpsN = 0; fpsT = 0; }
       } else { zeroWorldDraws(); }
     } else if (L.phase === "panel") {

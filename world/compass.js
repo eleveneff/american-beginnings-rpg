@@ -8,7 +8,8 @@ export const COMPASS_HELP = {
   brass: "<li><b>Compass</b> (top): the gold pointer shows the way to your next stop, and <b>N</b> marks north. Sailors of 1492 really steered by a magnetic compass.</li>",
   wood: "<li><b>Compass</b> (top): the gold pointer shows the way to your next stop, and <b>N</b> marks north. Glowing footprints on the ground lead the first few steps.</li>"
 };
-export const compassHelpFor = sid => COMPASS_HELP_SID[sid] || COMPASS_HELP[COMPASS[sid]] || "";
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const compassHelpFor = sid => (hasOwn(COMPASS_HELP_SID, sid) ? COMPASS_HELP_SID[sid] : (hasOwn(COMPASS, sid) ? COMPASS_HELP[COMPASS[sid]] : undefined));
 export function compassSVG(style) {
   const ticks = Array.from({ length: 16 }, (_, k) => { const a = k * Math.PI / 8, r0 = k % 4 === 0 ? 33 : k % 2 === 0 ? 36 : 38; return '<line x1="' + (Math.sin(a) * r0).toFixed(1) + '" y1="' + (-Math.cos(a) * r0).toFixed(1) + '" x2="' + (Math.sin(a) * 41).toFixed(1) + '" y2="' + (-Math.cos(a) * 41).toFixed(1) + '"/>'; }).join("");
   const T = {

@@ -220,11 +220,13 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i); v.set(groundH(x - e, z) - groundH(x + e, z), 2 * e, groundH(x, z - e) - groundH(x, z + e)).normalize(); nrm.set([v.x, v.y, v.z], i * 3); }
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); };
   const terrain = new THREE.Group(); terrain.name = 'terrain'; scene.add(terrain);
-  for (let tx = 0; tx < 4; tx++) for (let tz = 0; tz < 4; tz++) { const W = 46, D = 46, geo = new THREE.PlaneGeometry(W, D, 40, 40); geo.rotateX(-Math.PI / 2); geo.translate(-92 + W * (tx + 0.5), 0, -92 + D * (tz + 0.5));
-    const p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3), c = new THREE.Color();
-    for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, groundH(x, z)); terrColor(x, z, c); col.set([c.r, c.g, c.b], i * 3); }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); terrNormals(geo); geo.computeBoundingSphere();
-    const t = new THREE.Mesh(geo, lam); t.receiveShadow = true; t.name = 'terrain-tile'; t.userData.noMerge = true; terrain.add(t); }
+  { const terrGeos = [];
+    for (let tx = 0; tx < 4; tx++) for (let tz = 0; tz < 4; tz++) { const W = 46, D = 46, geo = new THREE.PlaneGeometry(W, D, 40, 40); geo.rotateX(-Math.PI / 2); geo.translate(-92 + W * (tx + 0.5), 0, -92 + D * (tz + 0.5));
+      const p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3), c = new THREE.Color();
+      for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, groundH(x, z)); terrColor(x, z, c); col.set([c.r, c.g, c.b], i * 3); }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); terrNormals(geo); terrGeos.push(geo); }
+    const mGeo = M(terrGeos); terrGeos.forEach(g => g.dispose()); mGeo.computeBoundingSphere();
+    const t = new THREE.Mesh(mGeo, lam); t.receiveShadow = true; t.name = 'terrain-tile'; t.userData.noMerge = true; terrain.add(t); }
   { const g = new THREE.PlaneGeometry(1000, 1000); g.rotateX(-Math.PI / 2); const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#1f4458' })); f.position.y = -3.05; f.userData.noMerge = true; f.name = 'river-bed'; scene.add(f); }
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 1, 1), new THREE.MeshLambertMaterial({ color: '#3a7088', transparent: true, opacity: 0.82, depthWrite: false }));
   water.geometry.rotateX(-Math.PI / 2); water.position.y = WATER_Y; water.userData.noMerge = true; water.renderOrder = 2; water.name = 'water'; scene.add(water);
@@ -386,7 +388,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const rings = ringDefs.map(d => makeRing(scene, d, walkY(d.x, d.z)));
   mergeAO.buildAO();
   if (bollardSpots.length) { const bg = bollardGeo(), bm = new THREE.InstancedMesh(bg, lam, bollardSpots.length), o = new THREE.Object3D(); bollardSpots.forEach(([x, z], idx) => { o.position.set(x, 0.17, z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); bm.setMatrixAt(idx, o.matrix); }); bm.castShadow = true; bm.receiveShadow = true; bm.userData.noMerge = true; bm.name = 'wharf-bollards'; scene.add(bm); }
-  mergeAO.mergeStatic(statics, { cell: 70 });
+  mergeAO.mergeStatic(statics, { cell: 0 });
 
   let t = 0;
   function update(dt, hero) {

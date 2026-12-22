@@ -477,6 +477,19 @@ function clearSpot(x, z, cols, rings, pads, sid) {
 function trimToCap(placed, capN) {
   if (placed.length <= capN) return placed;
   const list = placed.slice();
+  // Pass 1: drop non-level extras first across ALL roles (largest extra group first)
+  while (list.length > capN) {
+    const extraGroups = {};
+    list.forEach((p, i) => { if (p.from === 'level') return; const r = p.role || 'man'; (extraGroups[r] || (extraGroups[r] = [])).push(i); });
+    let drop = -1, best = -1;
+    for (const r of Object.keys(extraGroups)) {
+      const idx = extraGroups[r];
+      if (idx.length > best) { best = idx.length; drop = idx[idx.length - 1]; }
+    }
+    if (drop < 0) break;
+    list.splice(drop, 1);
+  }
+  // Pass 2: if still over capN with no extras left, trim the largest level role group (>1)
   while (list.length > capN) {
     const groups = {};
     list.forEach((p, i) => { const r = p.role || 'man'; (groups[r] || (groups[r] = [])).push(i); });
@@ -484,13 +497,12 @@ function trimToCap(placed, capN) {
     for (const r of Object.keys(groups)) {
       const idx = groups[r];
       if (idx.length <= 1) continue;
-      const extras = idx.filter(i => list[i].from !== 'level');
-      const cand = extras.length ? extras : idx;
-      if (idx.length > best) { best = idx.length; drop = cand[cand.length - 1]; }
+      if (idx.length > best) { best = idx.length; drop = idx[idx.length - 1]; }
     }
     if (drop < 0) break;
     list.splice(drop, 1);
   }
+  // Hard cap guarantee: never exceed capN (36)
   if (list.length > capN) list.length = capN;
   return list;
 }

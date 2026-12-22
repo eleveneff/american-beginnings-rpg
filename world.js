@@ -43,7 +43,7 @@ const W = loadW();
 function migrateW(w) {
   const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {} };
   if (!w || typeof w !== "object" || Array.isArray(w)) return d;
-  const wVer = typeof w.ver === "number" ? w.ver : (typeof w.ver === "string" && /^\d+(?:\.0+)?$/.test(w.ver.trim()) ? Number(w.ver.trim()) : NaN);
+  const wVer = typeof w.ver === "number" ? w.ver : (typeof w.ver === "string" && /^\d+(?:\.\d*)?$/.test(w.ver.trim()) ? Number(w.ver.trim()) : NaN);
   d.ver = Number.isInteger(wVer) && wVer >= 1 ? wVer : 1;
   if (w.mode === "walk" || w.mode === "classic") d.mode = w.mode;
   if (w.zone === "cave") d.zone = "cave";
@@ -949,7 +949,7 @@ window.ABWorld = {
     try {
       if (failed || mode() !== "walk") return false;
       if (kind === "home") {
-        if (L.userMap || L.phase === "off") { L.userMap = false; if (L.phase !== "off") exitLevel(false); return false; }
+        if (L.userMap || L.phase === "off") { L.userMap = false; ++_enterSeq; if (L.phase !== "off") exitLevel(false); return false; }
         resume(); return true;
       }
       if (!WALK.includes(sid)) { if (L.phase !== "off") exitLevel(false); return false; }
@@ -1250,7 +1250,7 @@ function openPanel(fn) {
   setPhase("panel"); fn(); window.scrollTo(0, 0);
 }
 function exitLevel(toClassic) {
-  saveWorldPos(); closeCard(); setPhase("off");
+  ++_enterSeq; saveWorldPos(); closeCard(); setPhase("off");
   if (toClassic) window.ABRPG.home();
 }
 function setPhase(p) {

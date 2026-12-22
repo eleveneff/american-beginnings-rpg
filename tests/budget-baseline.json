@@ -18,8 +18,8 @@
   "fpsMedian": 12.7
  },
  "s3": {
-  "calls": 110,
-  "tris": 147516,
+  "calls": 111,
+  "tris": 147532,
   "geometries": 146,
   "textures": 26,
   "dpr": 1,
@@ -63,8 +63,8 @@
   "fpsMedian": 15.7
  },
  "s8": {
-  "calls": 215,
-  "tris": 192402,
+  "calls": 198,
+  "tris": 205296,
   "geometries": 198,
   "textures": 40,
   "dpr": 1,

@@ -50,7 +50,7 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     // v2.3: a step-down sticks for this visit (coming back from a lesson panel used to reset it and re-run the slow ramp)
     st.dpr = renderer.getPixelRatio();   // the Classic background may have changed it behind our back
     if (degMode !== st.mode) { degMode = st.mode; st.deg = 0; setDPR(st.cap); } else if (st.mode === 'auto' && st.deg) { setDPR(st.floor); reDeg(); } else setDPR(st.cap);
-    st.slowFor = 0; st.skip = 1; fxCache = null;
+    st.slowFor = 0; st.skip = 1; fxCache = null; wasPausedAuto = false; savedDeg = null;
     recompile();
     setEffects();
     inkT = 0;
@@ -78,9 +78,23 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
   let inkLast = null, inkFull = 0; const inkSeen = new WeakMap();
   function inkPass(force) { if (!toon || !chars) return; const on = inkOn(), full = force === true || on !== inkLast || --inkFull <= 0; if (full) { inkLast = on; inkFull = 5; }
     for (const c of chars()) { if (!c) continue; const sig = c.children.length; if (!full && inkSeen.get(c) === sig) continue; inkSeen.set(c, sig); if (on) toon.decorate(c, { width: 0.012, rimMin: 0.18 }); toon.setVisible(c, on); } }
-  function frame(dt) {
+  let wasPausedAuto = false, savedDeg = null;
+  function frame(dt, pauseAuto) {
     follow(); if (sparks) sparks.step(dt || 0);
     inkT -= dt || 0; if (inkT <= 0) { inkT = 1; inkPass(); }
+    if (pauseAuto) {
+      if (!wasPausedAuto) { wasPausedAuto = true; savedDeg = st.deg || 0; st.acc = 0; st.n = 0; }
+      return;   // v2.3: do not let isolated minigame frames degrade Auto DPR/deg or gfx-motes
+    }
+    if (wasPausedAuto) {
+      wasPausedAuto = false;
+      st.acc = 0; st.n = 0; st.slowFor = 0;
+      st.skip = Math.max(st.skip || 0, 2);   // settle grace after Esc/Quit before judging Auto FPS again
+      if (savedDeg !== null && (st.deg || 0) !== savedDeg) { st.deg = savedDeg; reDeg(); recompile(); }
+      else setEffects();
+      savedDeg = null;
+      return;
+    }
     if (!(dt > 0) || dt > 0.25) return;   // v2.3: a one-off stall (shader compile, tab switch) is not a slow device
     st.acc += dt; st.n++;
     if (st.acc < 1.5) return;
@@ -111,5 +125,5 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     fxCache = null;
   }
   apply(); follow();
-  return { frame, inkPass: () => inkPass(true), setMode, cycle, follow, dispose, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
+  return { frame, inkPass: () => inkPass(true), setEffects, setMode, cycle, follow, dispose, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
 }

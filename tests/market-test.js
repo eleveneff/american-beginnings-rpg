@@ -1,5 +1,5 @@
 /* v2.9 market + wardrobe purchase suite: every look change costs stars (buy once, wear free).
-   Covers: v3 -> v4 migration (owned stays owned, badge dyes granted), locks, unlock modal Buy-now, category tabs,
+   Covers: v3 -> v5 migration (owned stays owned, badge dyes granted), locks, unlock modal Buy-now, category tabs,
    teaching / confirm / unlock cards fit 440px, can't afford (toast + where to earn, no charge), back out, idempotent buy,
    free own hair + bought styles and colours, hats hide hair, study panel, every item priced >= 20 with a teaching card.
    Usage: NODE_PATH=<dir with puppeteer-core> BASE=http://localhost:8765/ SHOTS=/tmp/shots/ node tests/market-test.js */
@@ -29,7 +29,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
   const per = {}; cat.filter(i => i.src === 'market').forEach(i => { const k = i.sec + '/' + (i.cat === 'clothing' ? 'clothing' : i.cat === 'hair' ? 'hair' : 'other'); per[k] = (per[k] || 0) + 1; });
   for (const s of ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9']) assert(per[s + '/clothing'] >= 4 && per[s + '/other'] >= 5 && per[s + '/hair'] >= 1, s + ' market: ' + per[s + '/clothing'] + ' clothing, ' + per[s + '/hair'] + ' hair, ' + per[s + '/other'] + ' gear/keepsakes');
 
-  console.log('migration v3 -> v4:');
+  console.log('migration v3 -> v5:');
   await p.evaluate(k => { localStorage.setItem(k, JSON.stringify({ version: 3, created: '2026-10-01T00:00:00Z', players: { s1: { gender: 'girl', name: 'Ava' }, s2: { gender: 'girl', name: 'Ava' } },
     sections: { s1: { attempts: 1, history: [{ pct: 96 }], bestPct: 96, completed: true, completedAt: '2026-10-01T00:00:00Z', correctCount: 25, gearEarned: 5, topics: {}, missed: {} }, s2: { attempts: 1, history: [{ pct: 96 }], bestPct: 96, completed: true, completedAt: '2026-10-02T00:00:00Z', correctCount: 10, gearEarned: 2, topics: {}, missed: {} } },
     final: { attempts: 0, bestPct: 0, passed: false, history: [] }, gear: [], badges: [{ name: 'B1', icon: '🦣', section: 's1', at: '2026-10-01T00:00:00Z' }, { name: 'B2', icon: '🌽', section: 's2', at: '2026-10-02T00:00:00Z' }],
@@ -37,7 +37,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); console.log('  
     stars: { balance: 300, earned: 320, spent: 20, bySource: {} }, starLog: [], acts: {}, totalCorrect: 35, totalAnswered: 40, run: null })); }, KEY);
   await go(); let s = await st();
   const keys0 = ['created', 'players', 'sections', 'final', 'gear', 'badges', 'owned', 'equip', 'purchases', 'stars'];
-  assert(s.version === 4 && keys0.every(k => k in s), 'v3 save migrates to v4 with the same fields');
+  assert(s.version === 5 && keys0.every(k => k in s), 'v3 save migrates to v5 with the same fields');
   assert(['fur-cloak', 'clovis-spear', 'moccasins', 'dye-s1', 'dye-s2'].every(k => s.owned.includes(k)) && s.equip.dye === 'dye-s2' && s.equip.cloak === 'fur-cloak', 'owned items stay owned; earned badge dyes granted, latest worn (' + s.owned.join(',') + ')');
   assert(s.stars.balance === 300 && s.purchases.length === 1, 'migration does not charge or refund');
   const kept = JSON.stringify(s); await go(); assert(JSON.stringify((await st()).owned) === JSON.stringify(JSON.parse(kept).owned), 'migration is idempotent on reload');

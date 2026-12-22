@@ -43,7 +43,7 @@ const W = loadW();
 function migrateW(w) {
   const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {} };
   if (!w || typeof w !== "object" || Array.isArray(w)) return d;
-  const wVer = (typeof w.ver === "number" || (typeof w.ver === "string" && w.ver.trim() !== "")) ? Number(w.ver) : NaN;
+  const wVer = typeof w.ver === "number" ? w.ver : (typeof w.ver === "string" && /^\d+(?:\.0+)?$/.test(w.ver.trim()) ? Number(w.ver.trim()) : NaN);
   d.ver = Number.isInteger(wVer) && wVer >= 1 ? wVer : 1;
   if (w.mode === "walk" || w.mode === "classic") d.mode = w.mode;
   if (w.zone === "cave") d.zone = "cave";

@@ -14,15 +14,15 @@ const hex = h => { const c = new THREE.Color(h), o = {}; c.getRGB(o, THREE.SRGBC
 // top: zenith, mid: mid sky, hor: horizon band = fog colour, glow: warm bloom colour, cloud: strength 0..1, cloudCol, disc: sun disc strength
 // fog: [near, far]; light: sun colour, sun intensity, hemisphere sky colour, ground colour, hemisphere intensity, exposure
 const ERA = {
-  s1: { top: '#3f79bd', mid: '#86aed4', hor: '#c1d2df', glow: '#fff1dc', cloud: 0.30, cloudCol: '#f4f7fa', disc: 0.55, fog: [95, 330], light: ['#f2f6ff', 1.85, '#b8d4f4', '#8e988c', 1.12, 0.97] },
-  s2: { top: '#3f84cc', mid: '#86b6dc', hor: '#cbdde8', glow: '#fff0d4', cloud: 0.32, cloudCol: '#ffffff', disc: 0.6, fog: [90, 330], light: ['#ffe8c8', 2.0, '#e6eef6', '#8f9370', 1.10, 0.99] },
-  s3: { top: '#2f7fd2', mid: '#7eb6e4', hor: '#c4dcea', glow: '#fff0d4', cloud: 0.36, cloudCol: '#ffffff', disc: 0.6, fog: [95, 340], light: ['#ffeacc', 2.0, '#e2eefa', '#969478', 1.10, 0.99] },
-  s4: { top: '#3a82cc', mid: '#84b4dc', hor: '#cfdde6', glow: '#ffeccc', cloud: 0.30, cloudCol: '#ffffff', disc: 0.6, fog: [90, 330], light: ['#ffe6c2', 2.0, '#e6edf4', '#8e8c70', 1.10, 0.98] },
-  s5: { top: '#4a82bc', mid: '#8cb0d0', hor: '#d0dce2', glow: '#ffe8c4', cloud: 0.34, cloudCol: '#fbfcfd', disc: 0.5, fog: [90, 330], light: ['#ffe2b8', 1.95, '#e3eaf0', '#8c8a6c', 1.10, 0.98] },
-  s6: { top: '#3f80c8', mid: '#88b4da', hor: '#d0dee6', glow: '#fff0d6', cloud: 0.36, cloudCol: '#ffffff', disc: 0.6, fog: [90, 340], light: ['#ffecd0', 2.0, '#e6eef8', '#84987a', 1.10, 0.99] },
-  s7: { top: '#4a82c0', mid: '#94b4d0', hor: '#dad6c6', glow: '#ffe6c0', cloud: 0.36, cloudCol: '#fdf8ee', disc: 0.55, fog: [90, 330], light: ['#ffe6c0', 2.0, '#ece9f2', '#8a8468', 1.10, 0.98] },
-  s8: { top: '#5c88b4', mid: '#98b2c8', hor: '#cdd5da', glow: '#fff0dc', cloud: 0.50, cloudCol: '#eef1f4', disc: 0.25, fog: [90, 320], light: ['#f4efe6', 1.85, '#b4cae8', '#787b74', 1.14, 0.96] },
-  s9: { top: '#4a82c0', mid: '#8eb2d6', hor: '#d3dce4', glow: '#fff2d8', cloud: 0.38, cloudCol: '#ffffff', disc: 0.55, fog: [90, 340], light: ['#fff2d8', 1.95, '#e6ecf6', '#7a8a68', 1.10, 0.98] },
+  s1: { top: '#3570b8', mid: '#7ea8d4', hor: '#bcd2e4', glow: '#eaf4ff', cloud: 0.28, cloudCol: '#f2f7fc', disc: 0.52, fog: [95, 330], light: ['#eff6ff', 1.88, '#b4d2f4', '#869492', 1.12, 0.97] },
+  s2: { top: '#3b82cc', mid: '#86b6dc', hor: '#d2e0e6', glow: '#ffefd0', cloud: 0.32, cloudCol: '#ffffff', disc: 0.60, fog: [90, 330], light: ['#ffe6be', 2.0, '#e6eef6', '#8f9370', 1.10, 0.99] },
+  s3: { top: '#2478d4', mid: '#76b4e6', hor: '#bde0ec', glow: '#fff0d0', cloud: 0.34, cloudCol: '#ffffff', disc: 0.62, fog: [95, 340], light: ['#ffeed0', 2.02, '#dff0fa', '#92967c', 1.10, 0.99] },
+  s4: { top: '#347ec8', mid: '#82b2da', hor: '#d2dce2', glow: '#ffebd0', cloud: 0.30, cloudCol: '#fffdf8', disc: 0.58, fog: [90, 330], light: ['#ffe4be', 2.0, '#e6edf4', '#8c8a70', 1.10, 0.98] },
+  s5: { top: '#447cb8', mid: '#86accb', hor: '#cbd9df', glow: '#ffe6c0', cloud: 0.36, cloudCol: '#f8fafc', disc: 0.48, fog: [90, 330], light: ['#ffe0b2', 1.94, '#dfe8f0', '#888a6e', 1.11, 0.98] },
+  s6: { top: '#387bc4', mid: '#86b2d8', hor: '#d4dfe4', glow: '#fff0d4', cloud: 0.35, cloudCol: '#ffffff', disc: 0.60, fog: [90, 340], light: ['#ffebd0', 2.0, '#e6eef8', '#84987a', 1.10, 0.99] },
+  s7: { top: '#4279b6', mid: '#8fb0cc', hor: '#ddd3c0', glow: '#ffe2b6', cloud: 0.38, cloudCol: '#fcf6ea', disc: 0.52, fog: [90, 330], light: ['#ffe0b0', 1.98, '#eae6f0', '#8a8266', 1.10, 0.98] },
+  s8: { top: '#507ca8', mid: '#90aec6', hor: '#c8d4dc', glow: '#f8eee0', cloud: 0.52, cloudCol: '#eaf0f4', disc: 0.24, fog: [90, 320], light: ['#f2ebde', 1.84, '#b0c8e6', '#767a74', 1.14, 0.96] },
+  s9: { top: '#3c7bc8', mid: '#88b2d8', hor: '#d6e0e8', glow: '#fff2d6', cloud: 0.36, cloudCol: '#ffffff', disc: 0.58, fog: [90, 340], light: ['#fff0d0', 1.98, '#e4ecf6', '#7a8a68', 1.10, 0.98] },
 };
 export const SUN_DIR = new THREE.Vector3(...SUN_OFFSET).normalize();   // the one sun vector: gfx.js puts the shadow sun at this offset from Abigail (elevation about 42°)
 

@@ -180,6 +180,91 @@ function elmGeo(rnd) {   // the Liberty Tree: a great old elm, vase-shaped
   return M(g);
 }
 function teaChestGeo() { return M([P(BOX(0.7, 0.55, 0.55), '#8a5a32', 0, 0.28, 0), P(BOX(0.72, 0.05, 0.57), '#3a2a1a', 0, 0.56, 0), P(BOX(0.3, 0.2, 0.02), '#e8dcc0', 0, 0.3, 0.29)]); }
+// JOH-24 v2: true chamfered/beveled colonial hero props (0 extra draw calls — merged into statics via mergeAO cell:0, 0 PRNG calls)
+function cBox(w, h, d, b = 0.025) {   // centered ExtrudeGeometry with real 45° chamfered bevels (exact outer w × h × d)
+  const bv = Math.max(0.004, Math.min(b, w * 0.22, h * 0.22, d * 0.22));
+  const hw = w / 2 - bv, hh = h / 2 - bv;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.002, d - 2 * bv), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 1, curveSegments: 1 });
+  g.translate(0, 0, -(d - 2 * bv) / 2);
+  return g;
+}
+function sentryBoxGeo() {   // King Street sentry box: stepped beveled stone plinth, true 3D recessed doorway (-z), cedar walls, cream trim, iron straps, hipped slate roof, brass finial
+  const g = [
+    P(cBox(1.18, 0.12, 1.18, 0.022), '#9a9488', 0, 0.06, 0),              // chamfered stone plinth base
+    P(cBox(1.08, 0.07, 1.08, 0.018), '#b4ac9c', 0, 0.155, 0),             // beveled plinth cap
+    P(cBox(0.92, 0.07, 0.92, 0.014), '#8a8276', 0, 0.225, 0),             // recessed stone floor step
+    P(cBox(0.60, 0.05, 0.18, 0.010), '#a8a092', 0, 0.21, -0.49),          // projecting front threshold sill
+    // True 3D recessed doorway cavity (solid back, left/right jamb walls, top header — no flat dark front panel)
+    P(cBox(0.92, 1.82, 0.14, 0.020), '#a6764c', 0, 1.15, 0.39),           // warm cedar back wall
+    P(cBox(0.56, 1.54, 0.04, 0.008), '#2c2219', 0, 1.03, 0.305),          // deep shadowed inner back lining
+    P(cBox(0.19, 1.82, 0.78, 0.020), '#a6764c', -0.365, 1.15, -0.07),     // left cedar jamb wall
+    P(cBox(0.19, 1.82, 0.78, 0.020), '#a6764c', 0.365, 1.15, -0.07),      // right cedar jamb wall
+    P(cBox(0.58, 0.26, 0.14, 0.018), '#a6764c', 0, 1.93, -0.39),          // front doorway header wall
+    // Cream chamfered trim & corner pilasters (front doorway kept open)
+    P(cBox(0.98, 0.11, 0.10, 0.014), '#efe8d6', 0, 0.26, 0.44),           // rear baseboard trim
+    P(cBox(0.10, 0.11, 0.94, 0.014), '#efe8d6', -0.44, 0.26, 0.01),       // left baseboard trim
+    P(cBox(0.10, 0.11, 0.94, 0.014), '#efe8d6', 0.44, 0.26, 0.01),        // right baseboard trim
+    P(cBox(0.08, 1.56, 0.09, 0.014), '#efe8d6', -0.29, 1.04, -0.45),      // left doorway casing
+    P(cBox(0.08, 1.56, 0.09, 0.014), '#efe8d6', 0.29, 1.04, -0.45),       // right doorway casing
+    P(cBox(0.70, 0.10, 0.10, 0.016), '#efe8d6', 0, 1.83, -0.46),          // chamfered doorway lintel
+    P(cBox(0.99, 0.12, 0.99, 0.018), '#efe8d6', 0, 2.02, 0),              // beveled eaves frieze trim
+    P(cBox(1.08, 0.09, 1.08, 0.020), '#efe8d6', 0, 2.11, 0),              // stepped beveled cornice lip
+    P(cBox(1.18, 0.08, 1.18, 0.022), '#424a58', 0, 2.18, 0),              // beveled slate eave skirt
+    P(new THREE.ConeGeometry(0.84, 0.56, 4), '#4e5868', 0, 2.50, 0, 0, Math.PI / 4, 0), // hipped slate roof
+    P(cBox(0.22, 0.06, 0.22, 0.014), '#3d4452', 0, 2.74, 0),              // beveled roof apex cap
+    P(CYL(0.06, 0.11, 0.12, 8), '#c9a227', 0, 2.82, 0),                   // brass finial collar
+    P(new THREE.SphereGeometry(0.075, 8, 5), '#e2be44', 0, 2.93, 0),      // gilded brass finial ball
+  ];
+  for (const sx of [-0.44, 0.44]) for (const sz of [-0.44, 0.44]) g.push(P(cBox(0.10, 1.84, 0.10, 0.016), '#efe8d6', sx, 1.12, sz)); // chamfered corner pilasters
+  for (const sx of [-0.47, 0.47]) g.push(P(cBox(0.045, 0.07, 0.24, 0.008), '#3a3a40', sx, 1.38, -0.24), P(cBox(0.045, 0.07, 0.24, 0.008), '#3a3a40', sx, 0.66, -0.24)); // forged iron side straps
+  for (const y of [0.60, 1.48]) {
+    g.push(P(cBox(0.95, 0.055, 0.07, 0.010), '#825a38', 0, y, 0.445));    // rear timber rail band
+    for (const sx of [-0.455, 0.455]) g.push(P(cBox(0.07, 0.055, 0.90, 0.010), '#825a38', sx, y, 0.0)); // side timber rail bands
+  }
+  return M(g);
+}
+function postWagonGeo() {   // Faneuil Hall post rider's wagon: warm honey/golden oak chamfered body, cream rail caps, stakes, draw shafts, bench, mail chest & spoked wheels
+  const g = [
+    P(cBox(1.44, 0.14, 2.36, 0.022), '#a87638', 0, 0.62, 0),              // honey-oak under-chassis frame
+    P(cBox(1.64, 0.12, 2.50, 0.022), '#c89450', 0, 0.74, 0),              // stepped golden-oak cargo deck
+    P(cBox(1.54, 0.11, 0.17, 0.018), '#7a5228', 0, 0.46, 0.80),           // front axle bolster
+    P(cBox(1.54, 0.11, 0.17, 0.018), '#7a5228', 0, 0.46, -0.80),          // rear axle bolster
+    P(cBox(1.68, 0.42, 0.10, 0.018), '#efe8d6', 0, 1.00, 1.20),           // cream chamfered rear headboard
+    P(cBox(1.68, 0.42, 0.10, 0.018), '#efe8d6', 0, 1.00, -1.20),          // cream chamfered front footboard
+    P(cBox(1.46, 0.10, 0.36, 0.018), '#a87638', 0, 1.12, -0.92),          // honey-oak driver's bench
+    P(cBox(1.48, 0.06, 0.38, 0.016), '#d9aa62', 0, 1.19, -0.92),          // beveled golden seat cushion
+    P(cBox(0.76, 0.48, 0.56, 0.022), '#b87e42', -0.22, 1.04, 0.42),       // warm oak colonial mail chest
+    P(cBox(0.81, 0.09, 0.61, 0.022), '#8f5e2e', -0.22, 1.32, 0.42),       // beveled mail chest lid
+    P(cBox(0.08, 0.06, 0.61, 0.010), '#c9a227', -0.44, 1.06, 0.42),       // brass chest strap left
+    P(cBox(0.08, 0.06, 0.61, 0.010), '#c9a227', 0.00, 1.06, 0.42),        // brass chest strap right
+    P(cBox(0.12, 0.09, 0.05, 0.008), '#e2be44', -0.22, 1.22, 0.14),       // brass clasp plate
+    P(cBox(0.50, 0.34, 0.44, 0.018), '#cfa062', 0.34, 0.97, 0.12, 0, 0.2, 0),  // golden supply crate
+    P(cBox(0.54, 0.06, 0.48, 0.014), '#a87638', 0.34, 1.16, 0.12, 0, 0.2, 0),  // beveled crate lid
+  ];
+  for (const sx of [-0.78, 0.78]) {
+    g.push(
+      P(cBox(0.10, 0.46, 2.50, 0.018), '#d4a05c', sx, 1.02, 0),           // warm golden-oak sideboard
+      P(cBox(0.14, 0.075, 2.54, 0.016), '#efe8d6', sx, 1.275, 0),         // cream chamfered rail cap
+      P(cBox(0.09, 0.09, 1.12, 0.016), '#a87638', sx * 0.58, 0.56, -1.72, 0.08, 0, 0), // chamfered draw shaft
+      P(CYL(0.042, 0.042, 0.10, 6), '#3a3430', sx * 0.58, 0.515, -2.26, Math.PI / 2, 0, 0), // iron shaft hitch tip
+    );
+    for (const sz of [-1.06, -0.35, 0.35, 1.06]) g.push(P(cBox(0.095, 0.58, 0.095, 0.016), '#a87638', sx, 1.08, sz)); // chamfered corner stakes
+  }
+  for (const [wx, wz] of [[0.86, 0.80], [-0.86, 0.80], [0.86, -0.80], [-0.86, -0.80]]) {
+    g.push(
+      P(new THREE.TorusGeometry(0.41, 0.055, 5, 12), '#3a3430', wx, 0.46, wz, 0, Math.PI / 2, 0), // iron-rimmed tire
+      P(new THREE.TorusGeometry(0.37, 0.036, 5, 12), '#a87638', wx, 0.46, wz, 0, Math.PI / 2, 0), // honey-oak felloe rim
+      P(CYL(0.085, 0.085, 0.16, 8), '#7a5228', wx, 0.46, wz, 0, 0, Math.PI / 2),                 // wheel hub
+    );
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3;
+      g.push(P(CYL(0.024, 0.024, 0.72, 5), '#c89450', wx, 0.46, wz, a, 0, 0));                   // 6 golden-oak spokes
+    }
+  }
+  return M(g);
+}
 function sheepGeo() { return M([P(new THREE.SphereGeometry(0.42, 7, 5), '#ece6d6', 0, 0.55, 0, 0, 0, 0, 1, 0.85, 1.35), P(new THREE.SphereGeometry(0.16, 6, 4), '#3a3530', 0, 0.68, 0.56), ...[[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]].map(([x, z]) => P(CYL(0.05, 0.05, 0.36, 4), '#3a3530', x, 0.18, z))]); }
 function broadsideTex(title, lines) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); x.save(); x.scale(1, 256 / 320);
@@ -297,7 +382,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
   { const { x: cx, z: cz } = STATIONS.kingstreet;
     building(towerHallGeo(6, 4, 4.2, rnd, { lion: true, tower: 2.6, spire: 2.2 }), cx + 2, cz + 9, Math.PI, 6, 6.2, 11);   // the Old State House (tower behind, lion and unicorn facing the street)
     building(brickHouseGeo(5.5, 3.6, 3.8, rnd, '#8a5a42'), cx - 8, cz + 2, Math.PI / 2, 5.5, 3.6, 5.8);   // the Custom House
-    add(M([P(BOX(0.9, 2.0, 0.9), '#6a4a3a', 0, 1.0, 0), P(new THREE.ConeGeometry(0.75, 0.6, 4), '#3a3e48', 0, 2.3, 0, 0, Math.PI / 4, 0)]), cx - 5.6, cz + 4.6); box(cx - 6.1, cx - 5.1, cz + 4.1, cz + 5.1);   // the sentry box
+    add(sentryBoxGeo(), cx - 5.6, cz + 4.6); box(cx - 6.19, cx - 5.01, cz + 4.01, cz + 5.19);   // the sentry box (JOH-24 v2 chamfered + recessed doorway; collider widened to ±0.59 m)
     // v3.5.3: Private White stands in front of the box (not inside it); the other regulars form up along the street, clear of the collider
     figure(REDCOAT(), cx - 5.6, cz + 3.4, [cx + 6, cz + 3]);
     line(() => REDCOAT(), cx - 6.0, cz + 0.5, cx - 6.15, cz + 2.7, 5, [cx + 6, cz + 3]);
@@ -336,7 +421,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M([P(CYL(0.07, 0.09, 12.0, 6), '#5a3d24', 0, 6.0, 0), P(BOX(1.8, 0.65, 0.06), '#c99a27', 0.9, 11.5, 0)]), cx + 4.8, cz + 7.5);
     box(cx + 5.2, cx + 9.4, cz - 4.8, cz - 1.8);
     for (let i = 0; i < 3; i++) add(barrelGeo(), cx - 7 + i * 0.8, cz - 3); box(cx - 7.6, cx - 4.8, cz - 3.6, cz - 2.4);   // rice from South Carolina
-    add(M([P(BOX(1.6, 0.9, 2.4), '#7a5a3a', 0, 0.9, 0), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', 0.85, 0.45, 0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', -0.85, 0.45, 0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', 0.85, 0.45, -0.8, 0, 0, Math.PI / 2), P(CYL(0.45, 0.45, 0.12, 10), '#3a2a1a', -0.85, 0.45, -0.8, 0, 0, Math.PI / 2)]), cx + 11, cz + 6.5, 0.1); box(cx + 10, cx + 12, cz + 5.1, cz + 7.9);   // the post rider's wagon (the post road south)
+    add(postWagonGeo(), cx + 11, cz + 6.5, 0.1); box(cx + 10.0, cx + 12.0, cz + 4.2, cz + 7.9);   // the post rider's wagon (JOH-24 v2 honey-oak chamfered; collider covers draw shafts)
     line(TOWN, cx - 3, cz + 3.6, cx + 2, cz + 3.6, 4, [cx, cz]);
     // a British warship closing the harbor (the Boston Port Act, June 1, 1774)
     add(shipGeo('nao', 'square', { flag: 'britain', furled: true }), SHORE_X(cz) - 14, cz, -Math.PI / 2, 0.8, true, WATER_Y - 0.15); occBox(SHORE_X(cz) - 21, SHORE_X(cz) - 7, cz - 3, cz + 3, WATER_Y + 5);

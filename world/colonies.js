@@ -134,6 +134,131 @@ function carvedPost(text) {   // a post with letters cut into it (a canvas textu
 }
 
 // ---------------- build ----------------
+// JOH-29: stylized chunky chamfered/beveled Jamestown (s5) hero props (0 extra draw calls — merged into statics, 0 PRNG calls)
+function cBox(w, h, d, b = 0.032) {   // centered ExtrudeGeometry with chunky 45° chamfered bevels (exact outer w × h × d)
+  const bv = Math.max(0.008, Math.min(b, w * 0.22, h * 0.22, d * 0.22));
+  const hw = w / 2 - bv, hh = h / 2 - bv;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.004, d - 2 * bv), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 1, curveSegments: 1 });
+  g.translate(0, 0, -(d - 2 * bv) / 2);
+  return g;
+}
+function innerCyl(r, h, seg = 12) {   // open-ended cylinder with inward-facing winding for dark recessed interiors
+  const g = new THREE.CylinderGeometry(r, r, h, seg, 1, true);
+  const idx = g.getIndex();
+  if (idx) {
+    const a = idx.array;
+    for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; }
+    idx.needsUpdate = true;
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function fortWellGeo() {   // James Fort courtyard well: stepped stone plinth, hollow masonry ring, 8 chamfered cap stones, dark shaft (#2c2219), visible water (#1f3644), oak windlass, bucket & beveled gable roof
+  const g = [
+    P(CYL(0.90, 0.96, 0.14, 12), '#9a9488', 0, 0.07, 0),                    // stepped stone apron plinth (top y=0.14)
+    P(new THREE.CylinderGeometry(0.76, 0.80, 0.50, 12, 1, true), '#a8a092', 0, 0.39, 0), // hollow outer masonry wall (open top)
+    P(new THREE.RingGeometry(0.56, 0.76, 12), '#9f9688', 0, 0.64, 0, -Math.PI / 2, 0, 0), // annular stone lip under cap blocks
+    P(innerCyl(0.56, 0.50, 12), '#2c2219', 0, 0.39, 0),                     // inward-facing dark recessed interior shaft wall
+    P(CYL(0.555, 0.555, 0.04, 12), '#1f3644', 0, 0.50, 0),                  // visible recessed water surface (top y=0.52)
+    // Twin chamfered honey-oak roof posts with iron base collars & top tie beam
+    P(cBox(0.14, 1.56, 0.14, 0.026), '#b88442', -0.64, 1.28, 0),            // left support post
+    P(cBox(0.14, 1.56, 0.14, 0.026), '#b88442', 0.64, 1.28, 0),             // right support post
+    P(cBox(0.20, 0.10, 0.20, 0.022), '#3a3430', -0.64, 0.72, 0),            // left iron collar
+    P(cBox(0.20, 0.10, 0.20, 0.022), '#3a3430', 0.64, 0.72, 0),             // right iron collar
+    P(cBox(1.44, 0.11, 0.14, 0.022), '#a87638', 0, 1.98, 0),                // top tie beam
+    // Windlass drum, rope wraps & wrought-iron crank handle
+    P(CYL(0.08, 0.08, 1.18, 8), '#c89450', 0, 1.38, 0, 0, 0, Math.PI / 2),  // oak windlass drum
+    P(CYL(0.095, 0.095, 0.30, 8), '#d4b888', 0, 1.38, 0, 0, 0, Math.PI / 2),// coiled hemp rope wrap
+    P(CYL(0.022, 0.022, 0.56, 6), '#d4b888', 0, 1.10, 0),                   // hanging bucket rope
+    P(cBox(0.04, 0.22, 0.04, 0.008), '#3a3430', 0.74, 1.46, 0),             // iron crank arm
+    P(cBox(0.16, 0.05, 0.05, 0.010), '#7a5228', 0.80, 1.56, 0),             // wooden crank grip
+    // Hanging oak water bucket with dark iron bands & dark inner mouth (#2c2219)
+    P(CYL(0.15, 0.12, 0.26, 8), '#a87638', 0, 0.82, 0),                     // bucket body
+    P(CYL(0.135, 0.135, 0.03, 8), '#2c2219', 0, 0.94, 0),                   // bucket dark interior
+    P(new THREE.TorusGeometry(0.145, 0.016, 5, 10), '#3a3430', 0, 0.90, 0, Math.PI / 2, 0, 0), // upper iron hoop
+    P(new THREE.TorusGeometry(0.125, 0.016, 5, 10), '#3a3430', 0, 0.73, 0, Math.PI / 2, 0, 0), // lower iron hoop
+    // Chunky beveled cedar gable roof + cream gable trim + ridge beam
+    P(cBox(1.76, 0.10, 0.88, 0.026), '#8f5e2e', 0, 2.24, 0.34, 0.54, 0, 0), // south roof slope
+    P(cBox(1.76, 0.10, 0.88, 0.026), '#8f5e2e', 0, 2.24, -0.34, -0.54, 0, 0), // north roof slope
+    P(cBox(1.82, 0.12, 0.16, 0.026), '#6b4522', 0, 2.48, 0),                // beveled ridge cap beam
+    P(cBox(0.12, 0.38, 0.74, 0.022), '#efe8d6', -0.70, 2.16, 0),            // west cream gable board
+    P(cBox(0.12, 0.38, 0.74, 0.022), '#efe8d6', 0.70, 2.16, 0),             // east cream gable board
+  ];
+  // 8 chunky chamfered stone cap blocks around the well rim
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    g.push(P(cBox(0.46, 0.13, 0.24, 0.026), i % 2 ? '#b4ac9c' : '#9f9688', Math.sin(a) * 0.68, 0.65, Math.cos(a) * 0.68, 0, a, 0));
+  }
+  return M(g);
+}
+function supplyCartGeo() {   // Jamestown supply/work cart: chamfered honey-oak trough, dark inner bed (#2c2219), sturdy legs, brass-bound chest, barrel & tool
+  const g = [
+    // Sturdy timber trestle legs + cross-stretchers (fit strictly inside 1.72 × 0.76 m footprint)
+    P(cBox(0.14, 0.66, 0.14, 0.026), '#8f5e2e', -0.68, 0.33, -0.24),        // front-left leg
+    P(cBox(0.14, 0.66, 0.14, 0.026), '#8f5e2e', -0.68, 0.33, 0.24),         // rear-left leg
+    P(cBox(0.14, 0.66, 0.14, 0.026), '#8f5e2e', 0.68, 0.33, -0.24),         // front-right leg
+    P(cBox(0.14, 0.66, 0.14, 0.026), '#8f5e2e', 0.68, 0.33, 0.24),          // rear-right leg
+    P(cBox(1.36, 0.10, 0.10, 0.022), '#7a5228', 0, 0.28, 0),                // lower center stretcher
+    P(cBox(0.12, 0.10, 0.56, 0.022), '#7a5228', -0.68, 0.28, 0),            // left cross tie
+    P(cBox(0.12, 0.10, 0.56, 0.022), '#7a5228', 0.68, 0.28, 0),             // right cross tie
+    // Chunky chamfered honey-oak trough bed + cream top rails + dark recessed floor & 4 inner wall liners (#2c2219)
+    P(cBox(1.68, 0.11, 0.72, 0.026), '#a87638', 0, 0.66, 0),                // base deck plank
+    P(cBox(1.48, 0.04, 0.52, 0.008), '#2c2219', 0, 0.72, 0),                // dark inner bed backing
+    P(cBox(1.68, 0.38, 0.10, 0.022), '#c89450', 0, 0.88, 0.31),             // south sideboard
+    P(cBox(1.68, 0.38, 0.10, 0.022), '#c89450', 0, 0.88, -0.31),            // north sideboard
+    P(cBox(0.10, 0.38, 0.72, 0.022), '#b88442', -0.79, 0.88, 0),            // west endboard
+    P(cBox(0.10, 0.38, 0.72, 0.022), '#b88442', 0.79, 0.88, 0),             // east endboard
+    P(BOX(1.48, 0.35, 0.008), '#2c2219', 0, 0.895, 0.256),                  // dark south inner liner (full wall height)
+    P(BOX(1.48, 0.35, 0.008), '#2c2219', 0, 0.895, -0.256),                 // dark north inner liner (full wall height)
+    P(BOX(0.008, 0.35, 0.504), '#2c2219', -0.736, 0.895, 0),                // dark west inner liner (full wall height)
+    P(BOX(0.008, 0.35, 0.504), '#2c2219', 0.736, 0.895, 0),                 // dark east inner liner (full wall height)
+    P(cBox(1.74, 0.075, 0.13, 0.0165), '#efe8d6', 0, 1.09, 0.31),           // cream south rail cap
+    P(cBox(1.74, 0.075, 0.13, 0.0165), '#efe8d6', 0, 1.09, -0.31),          // cream north rail cap
+    // Strapped brass-bound English supply chest inside bed
+    P(cBox(0.62, 0.36, 0.44, 0.024), '#a86f38', -0.32, 0.90, 0),            // chest body
+    P(cBox(0.66, 0.09, 0.48, 0.0198), '#8f5e2e', -0.32, 1.11, 0),           // beveled chest lid
+    P(cBox(0.07, 0.06, 0.48, 0.012), '#c9a227', -0.50, 0.95, 0),            // brass strap left
+    P(cBox(0.07, 0.06, 0.48, 0.012), '#c9a227', -0.14, 0.95, 0),            // brass strap right
+    P(cBox(0.10, 0.08, 0.04, 0.0088), '#e2be44', -0.32, 1.02, -0.226),      // brass clasp (clears north liner)
+    // Small oak supply barrel nested beside chest + iron-bound oar/tool handle
+    P(CYL(0.20, 0.17, 0.46, 10), '#b88442', 0.36, 0.95, -0.02),             // nested oak barrel
+    P(new THREE.TorusGeometry(0.195, 0.018, 5, 10), '#3a3430', 0.36, 1.10, -0.02, Math.PI / 2, 0, 0), // barrel top hoop
+    P(new THREE.TorusGeometry(0.18, 0.018, 5, 10), '#3a3430', 0.36, 0.84, -0.02, Math.PI / 2, 0, 0),  // barrel lower hoop
+    P(CYL(0.028, 0.028, 1.12, 6), '#c89450', 0.56, 1.06, 0.16, 0.15, 0, -0.35), // angled tool shaft
+  ];
+  return M(g);
+}
+function hearthPitGeo() {   // Jamestown hearth / cooking campfire: 10 chunky chamfered flagstones, dark ash pit (#2c2219), logs, layered flame & iron tripod kettle
+  const g = [
+    P(CYL(0.68, 0.72, 0.09, 10), '#2c2219', 0, 0.045, 0),                   // deep dark ash/charcoal bed
+    // 3 crossed split firewood logs with bright tan ends
+    P(CYL(0.065, 0.075, 0.86, 6), '#6b4522', 0, 0.14, 0, 0, 0.3, Math.PI / 2 - 0.16),
+    P(CYL(0.065, 0.075, 0.86, 6), '#5e3c1e', 0, 0.14, 0, 0, 2.35, Math.PI / 2 - 0.16),
+    P(CYL(0.060, 0.070, 0.82, 6), '#7a5228', 0, 0.16, 0, 0, 4.45, Math.PI / 2 - 0.18),
+    // Layered warm low-poly flames
+    P(new THREE.ConeGeometry(0.28, 0.52, 6), '#e87a1e', 0, 0.38, 0),        // outer amber flame
+    P(new THREE.ConeGeometry(0.18, 0.42, 5), '#f5b832', 0.02, 0.42, -0.02), // mid golden flame
+    P(new THREE.ConeGeometry(0.10, 0.28, 5), '#ffe066', -0.01, 0.36, 0.02), // bright core
+    // Hanging cast-iron stew kettle with dark rim & iron bail handle
+    P(new THREE.SphereGeometry(0.19, 8, 6), '#323030', 0, 0.72, 0, 0, 0, 0, 1.0, 0.85, 1.0), // kettle belly
+    P(new THREE.TorusGeometry(0.14, 0.024, 5, 10), '#444040', 0, 0.85, 0, Math.PI / 2, 0, 0), // kettle rim
+    P(CYL(0.018, 0.018, 0.34, 5), '#3a3430', 0, 1.04, 0),                   // hanging chain link bar
+  ];
+  // 10 chunky chamfered flagstones ringing the pit
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI * 2 / 10;
+    g.push(P(cBox(0.32, 0.20, 0.24, 0.042), ['#a49a8c', '#8f8578', '#b8ae9e'][i % 3], Math.sin(a) * 0.66, 0.10, Math.cos(a) * 0.66, 0, a, 0));
+  }
+  // 3 wrought-iron cooking tripod legs converging cleanly over the kettle
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.4;
+    g.push(P(CYL(0.026, 0.032, 1.44, 5), '#3a3430', Math.sin(a) * 0.38, 0.64, Math.cos(a) * 0.38, -Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46));
+  }
+  g.push(P(new THREE.TorusGeometry(0.06, 0.018, 5, 8), '#3a3430', 0, 1.24, 0, Math.PI / 2, 0, 0)); // tripod top iron collar
+  return M(g);
+}
 export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
   const rnd = rng(20261607);
   const scene = new THREE.Scene(); scene.name = 'colonies';
@@ -213,9 +338,9 @@ export function buildColonies({ mergeAO, rings: ringDefs, matLabels = {} }) {
     building(englishHouseGeo(3.6, 3.0, 2.3, rnd, '#a89068'), -22, -19.5, Math.PI, 3.6, 3.0, 4.4);   // the storehouse, its door toward the gate
     // v3.9: a second house on the east side of the yard (toward the church gate), kept off the fort5 and centre rings. Strachey 1610 and Historic Jamestowne describe more than one building inside the 1607 triangle.
     building(englishHouseGeo(3.2, 2.8, 2.2, rng(160709), '#9a8460'), -29.2, -18.6, Math.PI * 0.78, 3.2, 2.8, 4.2);
-    add(M([P(CYL(0.7, 0.8, 0.55, 12), '#8a867c', 0, 0.28, 0), P(CYL(0.55, 0.55, 0.2, 12), '#5a5850', 0, 0.52, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', -0.55, 0.9, 0), P(CYL(0.05, 0.05, 1.3, 5), '#5a3d24', 0.55, 0.9, 0), P(CYL(0.04, 0.04, 1.2, 5), '#5a3d24', 0, 1.5, 0, 0, 0, Math.PI / 2)]), -18.2, -26.8); circ(-18.2, -26.8, 0.85);
-    add(M([P(CYL(0.55, 0.65, 0.22, 8), '#5a4a3a', 0, 0.12, 0), P(new THREE.ConeGeometry(0.32, 0.45, 5), '#e0802a', 0, 0.42, 0)]), -25.6, -27.4);
-    add(M([P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', -0.7, 0.45, 0), P(CYL(0.08, 0.1, 0.9, 5), '#5a3d24', 0.7, 0.45, 0), P(BOX(1.6, 0.7, 0.55), '#6b4f36', 0, 0.7, 0)]), -16.4, -23.2, 0.4); circ(-16.4, -23.2, 0.8);
+    add(fortWellGeo(), -18.2, -26.8); circ(-18.2, -26.8, 0.96);   // JOH-29 v2 courtyard well (clears stepped stone plinth r=0.96)
+    add(hearthPitGeo(), -25.6, -27.4);   // JOH-29 hearth & tripod kettle
+    add(supplyCartGeo(), -16.4, -23.2, 0.4); circ(-16.4, -23.2, 0.95);   // JOH-29 v2 supply cart (clears cream rail cap corners r=0.947)
     add(flagGeo(), -28.5, -29.2); add(barrelGeo(), -19.4, -21.6); add(barrelGeo(), -18.9, -22.4); add(crateGeo(), -25, -21.5, 0.3); add(barrelGeo(), -16.8, -22.0); add(crateGeo('#8a6a48'), -17.2, -24.0, 0.2);
     labels.push([STATIONS.jamestown, '2 · James Fort, 1607', 'Virginia · the first lasting English colony']);
     // the church outside the fort, where the General Assembly met on July 30, 1619

@@ -1,16 +1,74 @@
 // Mini-game s3 · Sail the Trade Winds (1492). Steer the Santa María into gusts of wind to keep the sails full; slide around
 // calm patches. A date counter runs from 9 Sept (land lost from sight) to 2 a.m. 12 Oct (land sighted from the Pinta).
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, rubber, turnRoll } from './feel.js';
 import { swellRoll } from './ride.js';
 
 const START = Date.UTC(1492, 8, 9), END = Date.UTC(1492, 9, 12);
+const RUDDER_LAMBDA = 6.5, ROLL_LAMBDA = 5.0, WIND_LAMBDA = 7.0;
+const damp = (cur, tgt, lambda, dt) => cur + (tgt - cur) * (1 - Math.exp(-lambda * Math.max(0, dt)));
 const SIGNS = [   // [fraction of the trip, message]
   [0.24, '🌿 Mid-September: floating seaweed everywhere! (the Sargasso Sea)'],
   [0.84, '🐦 Oct 7: flocks of birds fly southwest. Columbus turns to follow them.'],
   [0.95, '🌿 Oct 11: a green branch with berries floats by. Land must be near!'],
 ];
+const PILL_CSS = 'display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .46rem;border-radius:999px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;border:1.5px solid ';
+function compassLabel(deg) {
+  const d = ((Math.round(deg) % 360) + 360) % 360;
+  const dir = d >= 282 ? 'WNW' : d <= 258 ? 'WSW' : 'W';
+  return `${d}° ${dir}`;
+}
+function attachHullWakeShader(mat, wakeU) {
+  mat.customProgramCacheKey = () => 'ab-tradewinds-hull-wake-v2';
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uWakeShipX = wakeU.shipX;
+    shader.uniforms.uWakeSpeed = wakeU.speed;
+    shader.uniforms.uWakeTime = wakeU.time;
+    shader.uniforms.uWakeYaw = wakeU.yaw;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWakeXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWakeXZ = position.xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uWakeShipX;\nuniform float uWakeSpeed;\nuniform float uWakeTime;\nuniform float uWakeYaw;\nvarying vec2 vWakeXZ;')
+      .replace('#include <opaque_fragment>', [
+        '#include <opaque_fragment>',
+        'float wDz = -vWakeXZ.y;', // world -z: positive behind stern (camera side), negative toward bow (+z)
+        'float wBend = clamp(uWakeYaw, -0.35, 0.35) * max(0.0, wDz + 2.6) * 0.48;',
+        'float wDx = vWakeXZ.x - uWakeShipX - wBend;',
+        'float wAdx = abs(wDx);',
+        // Crisp Kelvin V-arms flaring clearly outside the ±1.45 hull beam and centered Wind-in-the-sails bar
+        'float wArmZ = max(0.0, wDz + 3.2);',
+        'float wHalf = 1.48 + wArmZ * 0.40;',
+        'float wEdge = abs(wAdx - wHalf);',
+        'float wSpan = smoothstep(-3.6, -2.0, wDz) * (1.0 - smoothstep(5.8, 10.8, wDz));',
+        'float wRipple = 0.72 + 0.28 * sin(wDz * 4.4 - uWakeTime * 8.2 + wAdx * 2.4);',
+        'float wCrest = (1.0 - smoothstep(0.0, 0.34, wEdge)) * wSpan * wRipple;',
+        'float wApron = (1.0 - smoothstep(0.22, 0.85, wEdge)) * wSpan * 0.46;',
+        // Port/starboard bow-shoulder spray flaring visibly past hull flanks (z ≈ +1.4..+4.6, |x| ≈ 1.35..3.05)
+        'float wBowZ = wDz + 3.1;', // 0 at world z = +3.1
+        'float wBowCurve = 1.45 + max(0.0, wBowZ + 1.1) * 0.46;',
+        'float wBowEdge = abs(wAdx - wBowCurve);',
+        'float wBowMask = smoothstep(-1.5, -0.45, wBowZ) * (1.0 - smoothstep(1.3, 2.5, wBowZ));',
+        'float wBowRipple = 0.78 + 0.22 * sin(wBowZ * 7.0 - uWakeTime * 10.5 + wAdx * 3.0);',
+        'float wBowSpray = (1.0 - smoothstep(0.0, 0.44, wBowEdge)) * wBowMask * wBowRipple;',
+        // Side-hull whitewater wash just outside the flanks (world z ∈ [-2.8, +2.6], |x| ≈ 1.42..2.25)
+        'float wSideMask = smoothstep(-2.8, -1.2, wDz) * (1.0 - smoothstep(2.0, 3.6, wDz));',
+        'float wSideWash = (1.0 - smoothstep(0.0, 0.48, abs(wAdx - 1.68))) * wSideMask * (0.68 + 0.32 * sin(wDz * 5.8 - uWakeTime * 9.0)) * 0.62;',
+        // Tight foaming stern wake bars visible on either side behind the hull
+        'float wSternBars = (1.0 - smoothstep(0.7, 2.15, wAdx)) * smoothstep(2.4, 3.4, wDz) * (1.0 - smoothstep(5.4, 8.8, wDz)) * (0.5 + 0.5 * sin(wDz * 5.4 - uWakeTime * 9.4)) * 0.68;',
+        'float wSpeedGain = 0.62 + 0.38 * clamp(uWakeSpeed, 0.0, 1.0);',
+        'float wFroth = clamp((wApron + wSideWash * 0.5 + wSternBars * 0.55) * wSpeedGain, 0.0, 1.0);',
+        'float wPeak = clamp((wCrest * 1.15 + wBowSpray * 1.12 + wSideWash * 0.65 + wSternBars * 0.72) * wSpeedGain, 0.0, 1.0);',
+        'float wAlphaMask = max(wPeak, wFroth * 0.78);',
+        'vec3 wTint = mix(vec3(0.68, 0.92, 1.0), vec3(0.97, 0.995, 1.0), smoothstep(0.22, 0.68, wPeak));',
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, wTint, clamp(wAlphaMask * 1.05, 0.0, 1.0));',
+        'gl_FragColor.a = max(gl_FragColor.a, clamp(wAlphaMask * 0.92, 0.0, 0.92));',
+      ].join('\n'));
+  };
+  mat.needsUpdate = true;
+}
+
 export default {
   title: 'Sail the Trade Winds', icon: '⛵', era: 'Columbus · 1492', act: 'Steer west',
   intro: 'In 1492 <b>Columbus</b> sailed west with three ships: the <b>Santa María</b>, the <b>Pinta</b> and the <b>Niña</b>. Steady winds from the east, the <b>trade winds</b>, pushed them across the Atlantic.',
@@ -21,8 +79,11 @@ export default {
   build(ctx) {
     const { kit, root, easy } = ctx, LEN = easy ? 62 : 58, DECAY = easy ? 0.045 : 0.06;
     ctx.heroVisible(true); ctx.isolate();
+    const wakeU = { shipX: { value: 0 }, speed: { value: 0.65 }, time: { value: 0 }, yaw: { value: 0 } };
     const sea = scrollStrip(ctx, { w: 14, z0: -12, z1: 34, rep: 4, y: 0.05, opacity: 0.45, draw: (x, w, h) => {
       x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2.5; for (let i = 0; i < 30; i++) { const a = Math.random() * w, b = Math.random() * h; x.beginPath(); x.arc(a, b, 10 + Math.random() * 10, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); } } });
+    // JOH-66: crisp V-shaped hull wake rendered directly on the sea strip via onBeforeCompile (zero extra draw calls)
+    attachHullWakeShader(sea.mesh.material, wakeU);
     // a small nao (Santa María): hull, castles, three masts, square sails
     const ship = new THREE.Group(), sails = [];
     ship.add(kit.mesh([P(SPH(1, 12, 8), '#6a4526', 0, 0.35, 0, 0, 0, 0, 1.45, 0.95, 4.2), P(BOX(2.7, 0.3, 7.2), '#8a6238', 0, 1.15, 0), P(BOX(2.7, 1.1, 1.9), '#6a4526', 0, 1.7, -2.9), P(BOX(2.8, 0.12, 2.0), '#4a2e18', 0, 2.3, -2.9),
@@ -32,8 +93,6 @@ export default {
     for (const [w, h, y, z] of [[3.8, 3.2, 5.7, 0.3], [2.9, 2.4, 3.8, 2.7]]) { const m = new THREE.Mesh(sailGeo(w, h), kit.mat({ color: '#f2ead6', side: THREE.DoubleSide })); m.position.set(0, y, z + 0.1); m.castShadow = true; m.userData.base = m.geometry.attributes.position.array.slice(); ship.add(m); sails.push(m); }
     const lat = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 6.2, -2.4), new THREE.Vector3(0, 2.2, -1.4), new THREE.Vector3(0, 2.6, -3.9)]), kit.mat({ color: '#efe6d0', side: THREE.DoubleSide })); lat.geometry.computeVertexNormals(); ship.add(lat);
     root.add(ship); kit.ink(ship);
-    const wakeM = kit.basic({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false });
-    for (const sx of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 6), wakeM); m.rotation.x = -Math.PI / 2; m.rotation.z = sx * 0.25; m.position.set(sx * 1.2, 0.08, -6); ship.add(m); }
     // Castile-and-León style flag (quartered red and gold) and two distinct caravels alongside the nao
     const flag = () => { const t = kit.canvasTex(64, 48, (x, w, h) => { x.fillStyle = '#c8202a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8c040'; x.fillRect(0, 0, w/2, h/2); x.fillRect(w/2, h/2, w/2, h/2); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), kit.mat({ map: t, side: THREE.DoubleSide })); return m; };
     const caravel = (lateenMain, scale) => {
@@ -56,7 +115,7 @@ export default {
     const geoBranch = () => kit.mesh([P(CYL(0.04, 0.05, 1.6, 5), '#5a3a1e', 0, 0.1, 0, 0, 0, Math.PI / 2), P(SPH(0.25, 6, 4), '#3e8a34', 0.4, 0.2, 0), P(SPH(0.2, 6, 4), '#4a9a3a', -0.3, 0.2, 0.1), P(SPH(0.06, 5, 4), '#c0242a', 0.5, 0.35, 0.1), P(SPH(0.06, 5, 4), '#c0242a', 0.3, 0.38, -0.1)], { cast: false });
     const land = new THREE.Group(); land.add(kit.mesh([P(SPH(1, 14, 6), '#d8c890', 0, -0.3, 0, 0, 0, 0, 16, 1.4, 5), P(SPH(1, 12, 6), '#3e7a3a', 0, 0.2, 1, 0, 0, 0, 12, 2.6, 3.5), P(CYL(0.12, 0.16, 3.4, 5), '#6a4a2a', -3, 2, 0), P(CONE(1.6, 0.7, 7), '#2e7a32', -3, 3.8, 0), P(CYL(0.12, 0.16, 3.0, 5), '#6a4a2a', 4, 1.8, 0.5), P(CONE(1.5, 0.6, 7), '#2e7a32', 4, 3.4, 0.5)]));
     land.visible = false; root.add(land); kit.ink(land);
-    let wind = 1, sT = 0.6, ended = false, si = 0, dayShown = '';
+    let wind = 1, windShown = 1, rudder = 0, shipYaw = 0, shipRoll = 0, sT = 0.6, ended = false, si = 0;
     const R = makeRunner(ctx, { W: 3.6, speed: easy ? 7.5 : 8.5, lat: 3.6, player: ship, py: () => 0, pr: 1.0, lean: 0.5,
       spawn(dt, sp, R) {
         const f = R.t / LEN;
@@ -73,7 +132,17 @@ export default {
     });
     R.bumpT = 0;
     const date = () => { const d = new Date(START + (END - START) * clamp(R.t / LEN, 0, 1)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
-    const st = () => { const d = date(); ctx.status('📅 ' + d + ', 1492'); if (!ended) ctx.meter(wind, { fill: true, zone: [0, 0.2], label: '💨 Wind in the sails' }); };
+    const st = () => {
+      const d = date(), pct = Math.round(clamp(windShown, 0, 1) * 100);
+      const wBorder = pct < 20 ? '#ff6b5a' : pct < 45 ? '#ffd45a' : '#56e8ff';
+      const wColor = pct < 20 ? '#ffd0c9' : pct < 45 ? '#fff0b3' : '#d8fbff';
+      const deg = 270 - shipYaw * (180 / Math.PI) * 0.85;
+      const pills = `<span style="${PILL_CSS}#7aa7d6;background:#0b172b;color:#f4f8ff">📅 ${d}, 1492</span> ` +
+        `<span style="${PILL_CSS}${wBorder};background:#0b172b;color:${wColor}">💨 ${pct}%</span> ` +
+        `<span style="${PILL_CSS}#ffe07a;background:#0b172b;color:#fff4c2">🧭 ${compassLabel(deg)}</span>`;
+      ctx.status(pills);
+      if (!ended) ctx.meter(wind, { fill: true, zone: [0, 0.2], label: '💨 Wind in the sails' });
+    };
     ctx.placeHero(0, 1.3, -1.2, 0); ctx.cam(0, 6.5, -12.5, 0, 2.6, 10, true);
     ctx.actLabel('Steer with A / S', 'A/S');
     let pt = 0, grumbled = false;
@@ -81,15 +150,24 @@ export default {
       start() { st(); ctx.actLabel('Steer into the gusts', 'A/S'); ctx.prompt('Steer with A/S into the pale wind gusts. Go around the dark calm patches to reach Guanahani.', 3.4); ctx.msg('Land drops out of sight. Sail west with the trade winds!', 'info', 2.4); },
       bot: lose => R.bot(lose),
       action() { ctx.msg('Use A / S (or ◀ ▶) to steer into the gusts. You do not need E on this crossing.', 'info', 1.6); },
-      idle(dt) { pt += dt; ship.position.y = Math.sin(pt * 1.4) * 0.08; },
+      idle(dt) { pt += dt; ship.position.y = Math.sin(pt * 1.4) * 0.08; wakeU.time.value = pt; wakeU.speed.value = 0.35; },
       update(dt, inp) {
         if (ended) return; pt += dt;
         R.bumpT = 0; R.speed = (easy ? 7.5 : 8.5) * (0.45 + 0.55 * wind);
         R.update(dt, inp); sea.tick(R.dist);
-        wind = Math.max(0, wind - DECAY * dt); st();
-        const bob = ctx.wave(R.px, 0, 'salt');
-        ship.rotation.x = Math.sin(pt * 1.3) * 0.02; ship.position.y = bob;
+        wind = Math.max(0, wind - DECAY * dt);
+        windShown = damp(windShown, wind, WIND_LAMBDA, dt);
+        // JOH-66: frame-rate-independent exponential rudder damping 1 - exp(-λ·dt)
+        rudder = damp(rudder, clamp(-inp.x, -1, 1), RUDDER_LAMBDA, dt);
+        const targetYaw = clamp(-R.vx * 0.048, -0.22, 0.22) + rudder * 0.055;
+        const targetRoll = clamp(R.vx * 0.045, -0.2, 0.2) + swellRoll(pt, 0.025, 0.55);
+        shipYaw = damp(shipYaw, targetYaw, RUDDER_LAMBDA, dt);
+        shipRoll = damp(shipRoll, targetRoll, ROLL_LAMBDA, dt);
         const top = (easy ? 7.5 : 8.5);
+        wakeU.shipX.value = R.px; wakeU.speed.value = clamp(R.speed / top, 0, 1); wakeU.time.value = pt; wakeU.yaw.value = shipYaw;
+        st();
+        const bob = ctx.wave(R.px, 0, 'salt');
+        ship.rotation.x = Math.sin(pt * 1.3) * 0.02; ship.rotation.y = shipYaw; ship.rotation.z = shipRoll; ship.position.y = bob;
         // v4.1 (kit v1.1/1.2): lean into the steer plus a slow Atlantic swell roll; the camera never drops below 2.5 m over the sea
         chaseCam(ctx, { x: R.px, y: bob, speed: R.speed, top, behind: 12, height: 6.3, look: 14, lookY: 2.4, fov0: 60, fovKick: 8, minY: 2.5, roll: turnRoll(clamp(-R.vx / 3.6, -1, 1), R.speed / top, 0.05) + swellRoll(pt, 0.02, 0.6) });
         for (const [s, want] of [[pinta, 12], [nina, 8]]) {
@@ -97,7 +175,7 @@ export default {
           s.position.z += nudge * R.speed * dt;
           s.position.y = ctx.wave(s.position.x, s.position.z, 'salt');
         }
-        for (const s of sails) { const a = s.geometry.attributes.position, b = s.userData.base, puff = 0.25 + 0.55 * wind; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = s.geometry.parameters.width / 2, h = s.geometry.parameters.height / 2; a.setZ(i, puff * (1 - (x / w) ** 2) * (1 - 0.6 * (y / h) ** 2) + Math.sin(pt * 3 + y) * 0.03 * (1 - wind)); } a.needsUpdate = true; }
+        for (const s of sails) { const a = s.geometry.attributes.position, b = s.userData.base, puff = 0.25 + 0.55 * windShown; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = s.geometry.parameters.width / 2, h = s.geometry.parameters.height / 2; a.setZ(i, puff * (1 - (x / w) ** 2) * (1 - 0.6 * (y / h) ** 2) + Math.sin(pt * 3 + y) * 0.03 * (1 - windShown)); } a.needsUpdate = true; }
         ctx.placeHero(R.px, 1.3 + ship.position.y, -1.2, 0);
         if (wind < 0.2 && !grumbled) { grumbled = true; ctx.msg('😟 The crew grumbles... catch some wind!', 'bad', 1.8); } if (wind > 0.35) grumbled = false;
         if (wind <= 0) { ended = true; ctx.sfx('miss'); return ctx.lose('The wind died, and the tired crew wanted to turn back. On the real voyage, Columbus kept sailing west.'); }

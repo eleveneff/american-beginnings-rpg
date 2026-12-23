@@ -82,7 +82,7 @@ export default {
     let packsLeft = PACKS, hull0 = HULL, hullN = HULL, ended = false, sT = 1.2, dT = 0, eT = 4, rowT = 0, pt = 0, paddled = false;
     let lacPhase = 0, signIt = null, fallsIt = null, portW = false, portT = 0, PORT = 3.4, carryX = 0, postIt = null, gateCost = 0;
     let gx0 = 0, duckT = 0, duckCD = 0, vT = 0, vol = null, nVol = 0, rapK = 0, lastRap = -1, dodges = 0, hits = 0;
-    const R = makeRunner(ctx, { W, speed: SPEED, lat: 4.6, player: canoe, py: () => 0, pr: 0.5, lean: 0.6,
+    const R = makeRunner(ctx, { W, speed: SPEED, lat: 5.5, player: canoe, py: () => 0, pr: 0.5, lean: 0.6,
       spawn(dt, sp, R) {
         sT -= dt; dT -= dt; eT -= dt; rowT -= dt; const ahead = R.dist + 30, inRapAhead = RAPS.findIndex(([a, b]) => ahead > a * DIST && ahead < b * DIST);
         if (lacPhase === 0 && R.dist >= LAC * DIST - 30) { lacPhase = 1; signIt = R.add(geoSign(), { x: 5.9, z: 30, y: 0.24, kind: 'deco' }); fallsIt = R.add(geoFalls(), { x: 0, z: 46, kind: 'deco' }); portW = true;
@@ -173,7 +173,7 @@ export default {
         wake.forEach(w => w.material.opacity = k > 0 ? 0 : 0.22 + 0.2 * (R.speed / SPEED) + 0.25 * rapK + 0.08 * Math.sin(pt * 6));
         // v4.1: lean into the steer, a swell roll that grows in white water (+-1.3 deg calm, about +-2.5 in rapids), and a floor 1.6 m over the water
         { const port = ctx.portrait(); chaseCam(ctx, { x: (R.px + hull.position.x) * (port ? 0.45 : 0.8), y: bob, speed: R.speed, top: SPEED * 1.3, behind: port ? 10.5 : 7.4, height: port ? 5.4 : 3.8, look: 12, lookY: 0.9, fov0: port ? 66 : 58, fovKick: 12, minY: 1.6,
-          roll: k > 0 ? 0 : turnRoll(clamp(-R.vx / 4.6, -1, 1), R.speed / SPEED, 0.06) + swellRoll(pt, 0.02 + 0.014 * rapK, 1.1) + rapK * 0.012 * Math.sin(pt * 6.5) }); }   // fixed frequencies: amplitude alone grows, so no phase jump
+          roll: k > 0 ? 0 : turnRoll(clamp(-R.vx / 5.5, -1, 1), R.speed / SPEED, 0.06) + swellRoll(pt, 0.02 + 0.014 * rapK, 1.1) + rapK * 0.012 * Math.sin(pt * 6.5) }); }   // fixed frequencies: amplitude alone grows, so no phase jump
         { const hit = k <= 0 && duckT <= 0 && Math.sin(pt * (5 + 3 * rapK)) > 0.92; if (hit && !paddled) { ctx.sfx('paddle'); const sd = (Math.floor(pt * (5 + 3 * rapK) / Math.PI / 2) % 2) ? 1 : -1; for (const z of [1.75, -1.75]) ripples.spawn(R.px + sd * 0.75, 0.12, z + 0.2, 0.9 + 0.4 * rapK); } paddled = hit; }
         ripples.step(dt, -sp * dt);   // rings drift back with the river
         if (k <= 0 && rapK > 0.4) spray.step(dt, R.px, 0.35, 2.4, sp);

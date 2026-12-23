@@ -138,7 +138,7 @@ export default {
         guide.geometry.setDrawRange(0, Math.round(guideK * 21));
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
         if (ended) return;
-        saz = clamp(saz - inp.x * 13 * dt, -40, 40); sel = clamp(sel + inp.y * 13 * dt, 2, 55); placeSight();
+        saz = clamp(saz - inp.x * 16 * dt, -40, 40); sel = clamp(sel + inp.y * 16 * dt, 2, 55); placeSight();
         if (phase === 'hold') {
           const inside = off() <= HOLDR;
           // a cloud over Polaris pauses the reading (it never undoes it): keep the ring on the star and wait for the gap

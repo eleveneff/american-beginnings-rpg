@@ -89,7 +89,7 @@ export default {
       update(dt, inp) {
         t += dt; if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
         if (ended) return;
-        nx = clamp(nx - inp.x * 4.2 * dt, -5.5, 5.5);
+        nx = clamp(nx - inp.x * 5.1 * dt, -5.5, 5.5);
         scoop = Math.max(0, scoop - dt); const sk = scoop > 0 ? Math.sin((0.45 - scoop) / 0.45 * Math.PI) : 0;
         net.position.set(nx, NY + 0.1 + sk * 0.6, NETZ - sk * 0.4); net.rotation.x = -sk * 0.5;
         ctx.placeHero(clamp(nx * 0.25, -1.2, 1.2) + 1.0, bed + 2.07, 1.2, 0);

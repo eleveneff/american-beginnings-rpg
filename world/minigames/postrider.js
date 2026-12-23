@@ -38,7 +38,7 @@ export default {
     town.add(kit.mesh([P(BOX(4, 3, 3), '#9a4a32', -4.5, 1.5, 0), P(CONE(3.0, 1.6, 4), '#4a3a32', -4.5, 3.8, 0, 0, Math.PI / 4), P(BOX(3.6, 2.6, 3), '#d8cbb0', 4.5, 1.3, 0), P(CONE(2.7, 1.4, 4), '#5a4a3a', 4.5, 3.3, 0, 0, Math.PI / 4), P(BOX(0.1, 3.2, 0.1), '#5a3a1e', -2.2, 1.6, -1.6), P(BOX(1.4, 0.7, 0.06), '#e8d9a8', -2.2, 2.8, -1.6)]));
     kit.ink(town);
     let got = 0, bumps = 0, spawnT = 0.8, decoT = 0, ended = false, n = 0;
-    const R = makeRunner(ctx, { W: 2.5, speed: easy ? 9 : 10.5, lat: 5.2, player: horse, py: () => 0, pr: 0.4,
+    const R = makeRunner(ctx, { W: 2.5, speed: easy ? 9 : 10.5, lat: 6.2, player: horse, py: () => 0, pr: 0.4,
       spawn(dt, sp, R) {
         if (R.t > LEN - 4) { if (!town.visible) { town.visible = true; town.position.set(0, ctx.gy(0, 34), 34); } town.position.z -= sp * dt; return; }
         spawnT -= dt; decoT -= dt;
@@ -68,7 +68,7 @@ export default {
         if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
         const top = easy ? 9 : 10.5;
         // v4.1 (kit v1.1): the camera leans into the steer (turnRoll on the eased lateral speed) with a light gallop bob
-        chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12, roll: turnRoll(clamp(-R.vx / 5.2, -1, 1), R.speed / top) });
+        chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12, roll: turnRoll(clamp(-R.vx / 6.2, -1, 1), R.speed / top) });
         if (R.speed / top > 0.7 && ctx.rnd() < dt * 6) kit.puff(new THREE.Vector3(R.px, 0.08, -0.8), '#c8b080', 2, { spread: 0.35, up: 0.4, life: 0.4, size: 0.25 });
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
         { const hit = Math.sin(gal) > 0.92; if (hit && !hoofed) ctx.sfx('hoof'); hoofed = hit; }

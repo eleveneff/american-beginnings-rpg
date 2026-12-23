@@ -11,7 +11,7 @@ export default {
   fact: 'James Fort was a <b>triangle</b> with a round lookout bastion for cannon at each corner. The colonists finished the wall in about <b>19 days</b>. In the 1990s archaeologists found the dark stains left in the soil by its rotted posts, so we know where the fort really stood.',
   build(ctx) {
     const { kit, root, easy } = ctx, N = 6, MISS = easy ? 5 : 3, TIME = easy ? 120 : 90, TOL = easy ? 0.3 : 0.2, TILT = easy ? 0.3 : 0.2;
-    const WZ = 3.2, HZ = WZ - 0.75, LH = 2.4, SP = easy ? 1.8 : 2.2, XMAX = 3.6;
+    const WZ = 3.2, HZ = WZ - 0.75, LH = 2.4, SP = easy ? 2.1 : 2.6, XMAX = 3.6;
     ctx.isolate();
     // v4.0 graphics (kit v1.1): instanced tufts and rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots parked at y=-100)
     { const okc = (x, z) => !(Math.abs(x) < 13 && z > -4 && z < 17); kit.clutter(root, { geo: tuftGeo('#4f7a36', '#86a850', 0.5), n: 130, box: [-40, 40, -24, 17], ok: okc, y: 0, scale: [0.8, 1.6], rnd: rng(91) });
@@ -86,7 +86,7 @@ export default {
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } }
         // walking and the log's sway (an upside-down pendulum she keeps upright; starts and stops push it over)
         const ok = !ended && !drop && log;
-        const vT = ok ? -clamp(inp.x, -1, 1) * SP : 0, v0 = v; v = lerp(v, vT, Math.min(1, dt * 5)); hx = clamp(hx + v * dt, -XMAX, XMAX); if (Math.abs(hx) >= XMAX) v = 0;
+        const vT = ok ? -clamp(inp.x, -1, 1) * SP : 0, v0 = v; v = lerp(v, vT, Math.min(1, dt * 6.2)); hx = clamp(hx + v * dt, -XMAX, XMAX); if (Math.abs(hx) >= XMAX) v = 0;
         const acc = (v - v0) / Math.max(dt, 1e-3);
         const wob = (easy ? 0.5 : 0.8) * (Math.sin(t * 1.7) + 0.6 * Math.sin(t * 2.9 + 1)) * (0.6 + done * 0.1);
         w += (-7 * th - 1.1 * w + acc * 0.32 + wob) * dt; th = clamp(th + w * dt, -0.8, 0.8);

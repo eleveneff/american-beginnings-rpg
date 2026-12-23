@@ -40,7 +40,8 @@ GAME_CONTENT.videos = {
       { q: "What were the Ice Age hunters following across Beringia?",
         choices: ["Herds of big game such as woolly mammoths", "Spanish treasure ships", "Herds of cattle and sheep", "Trade caravans with camels"],
         explain: "Mammoths, mastodons, and bison were key food sources." }
-    ]
+    ],
+    checkPool: [{"q": "About how much lower was the sea level 21,000 years ago during the Ice Age?", "choices": ["About 400 feet (120 m) lower", "About 40 feet (12 m) lower", "About 4,000 feet (1,200 m) lower", "About the same as today"], "explain": "Glaciers locked up so much water that seas dropped about 400 feet, exposing Beringia."}, {"q": "About how wide is the Bering Strait today where Beringia once stood?", "choices": ["About 51 miles (82 km)", "About 500 miles (800 km)", "About 5 miles (8 km)", "About 1,200 miles (1,900 km)"], "explain": "Rising seas covered the bridge about 11,000 years ago, leaving the 51-mile Bering Strait."}]
   },
   "s1-clovis-points": {
     title: "Clovis Points: Ice Age Ingenuity",
@@ -67,7 +68,8 @@ GAME_CONTENT.videos = {
       { q: "Which animals did Clovis hunters use these points on?",
         choices: ["Large Ice Age animals such as mammoths and bison", "Horses and cattle brought by the Spanish", "Whales from canoes", "Chickens and pigs"],
         explain: "Clovis points have been found with mammoth and bison bones." }
-    ]
+    ],
+    checkPool: [{"q": "Where were the first Clovis points discovered in 1929?", "choices": ["Blackwater Draw near Clovis, New Mexico", "Plymouth Harbor in Massachusetts", "Mesa Verde in Colorado", "Cahokia near St. Louis"], "explain": "The points take their name from Blackwater Draw, near Clovis, New Mexico."}, {"q": "Roughly how old are Clovis points?", "choices": ["About 13,000 years old", "About 1,300 years old", "About 500 years old", "About 100,000 years old"], "explain": "Clovis points date to about 13,000 years ago, near the end of the Ice Age."}]
   },
   "s1-paleo-indians": {
     title: "The Paleo-Indians: America's First Pioneers",
@@ -95,7 +97,8 @@ GAME_CONTENT.videos = {
       { q: "What does an archaeologist study?",
         choices: ["Artifacts: tools, beads, and other objects people made", "Only living animals", "Stars and planets", "Modern laws and courts"],
         explain: "Archaeologists study artifacts to learn how people lived long ago." }
-    ]
+    ],
+    checkPool: [{"q": "What does the word 'paleo' in Paleo-Indians mean?", "choices": ["Ancient", "Northern", "Farmer", "Seafarer"], "explain": "Paleo means ancient, referring to the earliest peoples of the Americas."}, {"q": "Why are footprints at White Sands, New Mexico, being closely studied by scientists?", "choices": ["They may be 21,000 to 23,000 years old", "They were left by Spanish explorers in 1540", "They prove pyramids were built in New Mexico", "They show horses lived in towns before 1000 CE"], "explain": "Scientists are still testing dates suggesting White Sands footprints could be 21,000–23,000 years old."}]
   },
   "s1-olmec-maya-aztec": {
     title: "Olmec, Maya, and Aztec",
@@ -123,7 +126,8 @@ GAME_CONTENT.videos = {
       { q: "What were chinampas?",
         choices: ["\"Floating gardens\" built up from a lake bed", "Rope bridges over canyons", "Knotted cords for keeping records", "Stone heads carved by the Olmec"],
         explain: "Aztec farmers built chinampas in Lake Texcoco to grow crops." }
-    ]
+    ],
+    checkPool: [{"q": "Which mathematical concept did the Maya develop alongside glyph writing and an accurate calendar?", "choices": ["The idea of zero", "Roman numerals", "The metric system", "Arabic paper currency"], "explain": "The Classic Maya mastered glyph writing, accurate calendars, and the concept of zero."}, {"q": "Where did the Aztec found their capital city of Tenochtitlán in 1325?", "choices": ["On an island in Lake Texcoco", "High in the Andes Mountains", "Along the Gulf Coast rainforest", "On the bank of the Mississippi River"], "explain": "Tenochtitlán was built on an island in Lake Texcoco, where Mexico City stands today."}]
   },
   "s1-inca-empire": {
     title: "The Inca: Empire of the Andes",
@@ -151,7 +155,8 @@ GAME_CONTENT.videos = {
       { q: "What was the Inca mit'a?",
         choices: ["A labor tax: work on roads, farms, and buildings", "A floating garden", "A type of rope bridge", "The Inca capital city"],
         explain: "Instead of paying money, people paid the government with their work." }
-    ]
+    ],
+    checkPool: [{"q": "What was the capital city of the Inca Empire in the Andes?", "choices": ["Cusco", "Tenochtitlán", "Tikal", "Cahokia"], "explain": "Cusco was the capital of the vast Inca Empire along the Andes Mountains."}, {"q": "Who carried knotted-cord quipus along the Inca road system?", "choices": ["Relay runners called chasquis", "Mounted Spanish couriers", "Riverboat traders from the Amazon", "Pilgrim scribes from Cusco"], "explain": "Chasquis were relay runners who raced along more than 20,000 miles of Inca roads."}]
   },
   "s1-mound-builders": {
     title: "Mound Builders and Ancestral Puebloans",
@@ -179,7 +184,8 @@ GAME_CONTENT.videos = {
       { q: "How did the Hohokam farm in the dry Arizona desert?",
         choices: ["They dug long irrigation canals to bring river water", "They built chinampas in a lake", "They waited for monsoon floods only", "They traded for all their food"],
         explain: "Hohokam canals carried river water to fields of corn, beans, squash, and cotton." }
-    ]
+    ],
+    checkPool: [{"q": "What is the largest earthen mound in North America, located at Cahokia?", "choices": ["Monks Mound", "Cliff Palace", "Pueblo Bonito", "Mount Vernon"], "explain": "Monks Mound rises about 100 feet tall and is the largest earthen mound in North America."}, {"q": "What kind of homes did Ancestral Puebloans build at Mesa Verde in the 1200s?", "choices": ["Cliff dwellings such as Cliff Palace", "Wooden plank houses along the coast", "Snow houses for winter hunting", "Floating island gardens"], "explain": "Cliff Palace at Mesa Verde had about 150 rooms built into a cliff face."}]
   },
   "s2-culture-regions": {
     title: "Land Shapes Life: Culture Regions",
@@ -205,7 +211,8 @@ GAME_CONTENT.videos = {
       { q: "How did Inuit hunters travel on the Arctic waters?",
         choices: ["In light skin boats called kayaks", "In birchbark canoes with sails", "On horseback along the shore", "In large wooden ships"],
         explain: "Kayaks were light boats of skin stretched over a frame of wood or bone." }
-    ]
+    ],
+    checkPool: [{"q": "What winter shelter did Inuit hunters build while hunting in the Arctic?", "choices": ["Snow houses (igloos)", "Adobe pueblos", "Bark-covered longhouses", "Cedar plank houses"], "explain": "Inuit hunters built snow houses (igloos) for shelter during winter hunting trips."}, {"q": "Which peoples of the Great Basin gathered seeds, nuts, and roots and hunted small animals?", "choices": ["The Shoshone and Ute", "The Haida and Tlingit", "The Cherokee and Choctaw", "The Mohawk and Seneca"], "explain": "In the dry Great Basin, groups such as the Shoshone and Ute adapted by gathering and small-game hunting."}]
   },
   "s2-pacific-northwest": {
     title: "The Pacific Northwest: People of the Cedar and Salmon",
@@ -230,7 +237,8 @@ GAME_CONTENT.videos = {
       { q: "Which tree gave Pacific Northwest peoples wood for plank houses and canoes?",
         choices: ["Cedar", "Palm", "Saguaro cactus", "Birch only"],
         explain: "Giant western red cedars grow in the rainy Northwest forests." }
-    ]
+    ],
+    checkPool: [{"q": "What did the carved cedar house posts of Pacific Northwest homes display?", "choices": ["Family crests", "Harvest calendars for corn", "Routes across the Great Plains", "Names of Spanish governors"], "explain": "Carved cedar house posts displayed family crests; taller freestanding totem poles grew common mostly in the 1800s."}, {"q": "Which Pacific Northwest foods were central to peoples like the Haida and Tlingit?", "choices": ["Salmon, shellfish, whales, and berries", "Buffalo, wild rice, and maple sugar", "Corn, beans, and squash grown in deserts", "Wheat, cattle, and sheep"], "explain": "Rich coastal waters and forests supplied salmon, shellfish, whales, and berries."}]
   },
   "s2-great-plains": {
     title: "The Great Plains: People of the Buffalo",
@@ -256,7 +264,8 @@ GAME_CONTENT.videos = {
       { q: "Why were tepees a good home for Plains peoples?",
         choices: ["They could be packed up and moved quickly", "They were built of stone to last forever", "They floated on rivers", "They were made of snow blocks"],
         explain: "Tepees of poles and buffalo hides moved with the people as they followed the herds." }
-    ]
+    ],
+    checkPool: [{"q": "How did Plains hunters move heavy loads before horses reached the Plains?", "choices": ["Dogs pulled travois loads", "Boats carried goods up paved canals", "Donkeys pulled wheeled wagons", "Llamas carried packs over mountains"], "explain": "Before horses spread north in the 1600s–1700s, dogs pulled A-frame travois sleds."}, {"q": "Which three nations are named as Plains peoples who depended on the buffalo?", "choices": ["Lakota (Sioux), Cheyenne, and Comanche", "Hopi, Zuni, and Pueblo", "Haida, Tlingit, and Kwakiutl", "Cherokee, Creek, and Choctaw"], "explain": "The Lakota, Cheyenne, and Comanche used nearly every part of the buffalo for food, hides, and tools."}]
   },
   "s2-southwest": {
     title: "The Southwest: Pueblos, Kivas, and Corn",
@@ -281,7 +290,8 @@ GAME_CONTENT.videos = {
       { q: "What were many-family adobe buildings in the Southwest called?",
         choices: ["Pueblos", "Longhouses", "Igloos", "Plank houses"],
         explain: "Pueblos were several stories tall and were reached by ladders." }
-    ]
+    ],
+    checkPool: [{"q": "What is adobe, used by Pueblo peoples to build homes in the Southwest?", "choices": ["Sun-dried clay", "Carved cedar planks", "Woven buffalo hide", "Stacked river ice"], "explain": "Pueblo peoples built sturdy, multi-family homes from stone and sun-dried clay called adobe."}, {"q": "What animals did the Navajo (Diné) begin raising after the Spanish arrived?", "choices": ["Sheep, using their wool for weaving", "Reindeer for pulling sleds", "Camels for desert mail routes", "Dairy cattle for butter exports"], "explain": "After the Spanish brought sheep to the Southwest, the Navajo raised them and became famed weavers."}]
   },
   "s2-iroquois": {
     title: "Eastern Woodlands: The Iroquois Confederacy",
@@ -307,7 +317,8 @@ GAME_CONTENT.videos = {
       { q: "Which group of nations formed the Iroquois Confederacy?",
         choices: ["Mohawk, Oneida, Onondaga, Cayuga, and Seneca", "Hopi, Zuni, and Navajo", "Lakota, Cheyenne, and Comanche", "Haida, Tlingit, and Kwakwaka'wakw"],
         explain: "These five nations united under the Great Law of Peace; the Tuscarora joined later." }
-    ]
+    ],
+    checkPool: [{"q": "What was the Great Law of Peace?", "choices": ["The founding agreement uniting the Iroquois Confederacy", "A Spanish treaty dividing South America", "A trade law passed by Parliament", "A rule requiring winter snow houses"], "explain": "The Mohawk, Oneida, Onondaga, Cayuga, and Seneca united under the Great Law of Peace."}, {"q": "How were wampum shell-bead belts used by the Iroquois?", "choices": ["To record agreements and honor ceremonies", "To measure ocean latitude", "To plow fields for winter wheat", "To waterproof cedar canoes"], "explain": "Wampum belts served as lasting records of treaties, agreements, and ceremonies."}]
   },
   "s2-southeast": {
     title: "The Southeast: Farming Towns and the Green Corn Ceremony",
@@ -333,7 +344,8 @@ GAME_CONTENT.videos = {
       { q: "Where did leaders in a Southeastern town meet to make decisions?",
         choices: ["In the council house by the central plaza", "In a kiva", "On a cedar canoe", "In a snow house"],
         explain: "The council house stood at the heart of the town." }
-    ]
+    ],
+    checkPool: [{"q": "Which three farming nations of the Southeast are highlighted in the video?", "choices": ["Cherokee, Creek (Muscogee), and Choctaw", "Inuit, Shoshone, and Ute", "Lakota, Cheyenne, and Comanche", "Mohawk, Oneida, and Seneca"], "explain": "The Cherokee, Creek, and Choctaw lived in thriving farming towns across the Southeast."}, {"q": "In Southeastern farming towns, how were farming and hunting duties usually shared?", "choices": ["Women farmed corn, beans, and squash; men hunted deer and fished", "Only elders farmed while children fished", "Everyone traveled by kayak across frozen seas", "Men farmed rice while women sailed trading ships"], "explain": "Women tended the Three Sisters crops, while men hunted deer and fished nearby rivers."}]
   },
   "s1-early-maize": {
     title: "Early Maize: The Gift of Farming",
@@ -360,7 +372,8 @@ GAME_CONTENT.videos = {
       { q: "Why did farming change how people lived?",
         choices: ["It let them stay in one place and grow extra food", "It made them move every few days", "It ended all trade", "It made hunting impossible"],
         explain: "A surplus of food supported permanent villages and growing populations." }
-    ]
+    ],
+    checkPool: [{"q": "From which wild grass of southern Mexico was maize (corn) developed?", "choices": ["Teosinte", "Bluegrass", "Papyrus", "Barley"], "explain": "Ancient farmers selectively bred teosinte, which had only 5 to 12 tiny kernels per ear."}, {"q": "How do beans help corn and squash in the Three Sisters planting method?", "choices": ["Beans enrich the soil while corn stalks hold them up", "Beans block sunlight from reaching the corn", "Beans replace water during dry winters", "Beans keep horses away from the field"], "explain": "Corn supports beans, beans enrich the soil, and squash leaves shade out weeds."}]
   },
   "s5-jamestown-settlers": {
     title: "Jamestown: The Colony That Lasted",
@@ -392,7 +405,8 @@ GAME_CONTENT.videos = {
       { q: "Why is the year 1619 important in Virginia's history?",
         choices: ["The first elected assembly met, and the first recorded Africans arrived", "The Mayflower landed", "The colony was founded", "Virginia became a state"],
         explain: "The General Assembly began self-government in America. The same year about 20 Africans were brought to Virginia against their will." }
-    ]
+    ],
+    checkPool: [{"q": "Which three ships carried the 105 settlers to Jamestown in 1607?", "choices": ["Susan Constant, Godspeed, and Discovery", "Niña, Pinta, and Santa María", "Mayflower, Speedwell, and Victoria", "Half Moon, Endeavour, and Bounty"], "explain": "King James I's Virginia Company sent those three ships, landing May 14, 1607."}, {"q": "About how many of the roughly 300 colonists survived the Starving Time winter of 1609–1610?", "choices": ["About 60", "About 250", "All 300", "Only 3"], "explain": "Only about 60 survived until Lord De La Warr arrived in June 1610 with supplies."}]
   },
   "s5-virginia-founders": {
     title: "Founders of Virginia",
@@ -424,7 +438,8 @@ GAME_CONTENT.videos = {
       { q: "Who arrived in 1610 and stopped the settlers from abandoning Jamestown?",
         choices: ["Lord De La Warr", "Bartholomew Gosnold", "John Smith", "Edwin Sandys"],
         explain: "In June 1610, De La Warr's ships met the departing settlers on the river, and he ordered them back to rebuild." }
-    ]
+    ],
+    checkPool: [{"q": "Who commanded the 1607 fleet and led the supply voyages that kept Jamestown alive?", "choices": ["Christopher Newport", "William Penn", "John Winthrop", "Samuel de Champlain"], "explain": "Captain Christopher Newport, a veteran sea captain, commanded the 1607 fleet and supply trips."}, {"q": "Which two leaders helped call America's first elected assembly at Jamestown in 1619?", "choices": ["Governor George Yeardley and Sir Edwin Sandys", "Captain John Smith and Bartholomew Gosnold", "Lord De La Warr and King James I", "John Carver and William Bradford"], "explain": "Reforms backed by Sir Edwin Sandys and called by Governor George Yeardley created the 1619 assembly."}]
   },
   "s5-virginia-struggles": {
     title: "Early Virginia: Struggles and Recovery",
@@ -451,7 +466,8 @@ GAME_CONTENT.videos = {
       { q: "What happened in Virginia in 1619?",
         choices: ["The House of Burgesses, the first elected assembly in English America, met", "The Mayflower landed at Cape Cod", "Jamestown was abandoned forever", "Spain took over Virginia"],
         explain: "It was a seed of American self-government. That same year, the first recorded Africans arrived in Virginia as forced laborers." }
-    ]
+    ],
+    checkPool: [{"q": "What early problems made Jamestown's first years so deadly?", "choices": ["Swampy ground, bad water, disease, and conflict with the Powhatan", "Blizzards, volcanoes, and earthquakes", "Heavy taxes from the Stamp Act", "Too much grain and nowhere to store it"], "explain": "Jamestown's swampy site, brackish water, illness, and conflict nearly ended the colony."}, {"q": "Who introduced the sweeter strain of tobacco that saved Virginia's economy around 1612?", "choices": ["John Rolfe", "John Smith", "George Washington", "Benjamin Franklin"], "explain": "John Rolfe's sweeter tobacco turned Virginia into a profitable colony."}]
   },
   "s5-pilgrim-voyage": {
     title: "The Mayflower Voyage, 1620",
@@ -482,7 +498,8 @@ GAME_CONTENT.videos = {
       { q: "Where did the Mayflower reach land in November 1620?",
         choices: ["Cape Cod", "Jamestown", "Florida", "Hudson Bay"],
         explain: "Cape Cod was far north of their Virginia grant, which is one reason they wrote the Compact." }
-    ]
+    ],
+    checkPool: [{"q": "Why did the Mayflower cross the Atlantic alone without its partner ship?", "choices": ["The leaky Speedwell had to turn back", "Spanish warships captured the Speedwell", "The Speedwell sailed directly to Virginia", "Storms sank the Speedwell off Plymouth"], "explain": "After leaks forced the Speedwell back, about 102 passengers crossed on the Mayflower for 66 days."}, {"q": "What key idea did the Mayflower Compact plant in America?", "choices": ["Self-government by consent under 'just and equal laws'", "Rule by an absolute royal governor with no laws", "A ban on local churches and town meetings", "A monopoly on the fur trade"], "explain": "By pledging to make 'just and equal laws' for the general good, the Pilgrims modeled self-government by consent."}]
   },
   "s5-new-england": {
     title: "Plymouth and a New England Beginning",
@@ -511,7 +528,8 @@ GAME_CONTENT.videos = {
       { q: "Who helped the Plymouth survivors after the first hard winter?",
         choices: ["Squanto and Massasoit's Wampanoag", "John Smith and the Powhatan", "Spanish soldiers from Florida", "Dutch traders from New Amsterdam"],
         explain: "Squanto taught them to plant corn, and the Wampanoag made peace with them." }
-    ]
+    ],
+    checkPool: [{"q": "What phrase did John Winthrop use in 1630 to describe his hope for the Massachusetts Bay Colony?", "choices": ["A 'city upon a hill'", "A 'holy experiment'", "The 'breadbasket colony'", "The 'last frontier'"], "explain": "Winthrop hoped Massachusetts Bay would serve as a shining 'city upon a hill' example to the world."}, {"q": "What did Massachusetts's 1647 school law require of towns with 50 households?", "choices": ["Provide a teacher of reading and writing", "Send every child to college in England", "Build a wooden fort by the harbor", "Pay taxes in silver bullion"], "explain": "New England valued literacy so families could read the Bible and take part in self-government."}]
   },
   "s3-motives": {
     title: "Why Explore? Spices, Silk, and a Sea Route",
@@ -537,7 +555,8 @@ GAME_CONTENT.videos = {
       { q: "What do \"God, gold, and glory\" stand for?",
         choices: ["Spreading Christianity, finding wealth, and winning fame", "Building churches, mining coal, and writing books", "Farming, fishing, and trading furs", "Peace, freedom, and equality"],
         explain: "These three motives drove many European explorers." }
-    ]
+    ],
+    checkPool: [{"q": "Which event in 1453 made overland trade between Europe and Asia even harder?", "choices": ["The Ottoman Turks captured Constantinople", "The British closed Boston Harbor", "Magellan's crew finished sailing around the world", "England founded Jamestown"], "explain": "After Constantinople fell in 1453, European merchants pushed harder to find sea routes to Asia."}, {"q": "Whose book about years in China made Asia's spices and silk famous across Europe?", "choices": ["Marco Polo of Venice", "Christopher Columbus of Genoa", "John Cabot of England", "Amerigo Vespucci of Florence"], "explain": "Marco Polo's writings sparked European interest in Asian spices, silk, and direct trade."}]
   },
   "s3-navigation": {
     title: "The Science of Sailing",
@@ -563,7 +582,8 @@ GAME_CONTENT.videos = {
       { q: "Who reached India by sailing around Africa in 1498?",
         choices: ["Vasco da Gama", "Bartolomeu Dias", "Christopher Columbus", "Prince Henry"],
         explain: "Dias rounded the Cape of Good Hope in 1488; ten years later da Gama reached India." }
-    ]
+    ],
+    checkPool: [{"q": "What features made the Portuguese caravel ideal for long ocean voyages?", "choices": ["It was small, fast, and used triangular lateen sails", "It was powered by coal-fired steam engines", "It carried 100 cannons and weighed 5,000 tons", "It was carved from a single cedar log"], "explain": "Caravels with triangular lateen sails could sail closer into the wind along unfamiliar coasts."}, {"q": "Which Portuguese explorer rounded the Cape of Good Hope in 1488?", "choices": ["Bartolomeu Dias", "Vasco da Gama", "Ferdinand Magellan", "Prince Henry the Navigator"], "explain": "Dias rounded southern Africa in 1488, paving the way for da Gama to reach India in 1498."}]
   },
   "s3-columbus": {
     title: "Columbus Crosses the Atlantic",
@@ -589,7 +609,8 @@ GAME_CONTENT.videos = {
       { q: "What happened to the Taíno after the Spanish arrived?",
         choices: ["Many were enslaved, and harsh treatment and disease made their population fall sharply", "They sailed to Spain and became rulers there", "Nothing changed in their lives", "They moved to the Great Plains"],
         explain: "Columbus's voyage linked two worlds, but it brought great suffering to the Taíno." }
-    ]
+    ],
+    checkPool: [{"q": "On what date did Columbus land in the Bahamas and meet the Taíno?", "choices": ["October 12, 1492", "August 3, 1492", "May 14, 1607", "July 4, 1776"], "explain": "Columbus sailed from Palos on August 3, 1492, and reached the Bahamas on October 12, 1492."}, {"q": "What lasting global change did Columbus's 1492 voyage begin?", "choices": ["It linked the Eastern and Western Hemispheres for good", "It ended all trade between Spain and Portugal", "It proved the Earth was flat", "It united North and South America under England"], "explain": "Columbus's voyage opened permanent contact between the Eastern and Western Hemispheres."}]
   },
   "s3-after-columbus": {
     title: "A New World on the Map",
@@ -615,7 +636,8 @@ GAME_CONTENT.videos = {
       { q: "What did Magellan's expedition accomplish?",
         choices: ["The first voyage all the way around the world", "The first landing in the Bahamas", "The first sea route to India", "The founding of Jamestown"],
         explain: "Magellan died in the Philippines, but the Victoria returned to Spain in 1522." }
-    ]
+    ],
+    checkPool: [{"q": "What did the Treaty of Tordesillas (1494) do?", "choices": ["Divided newly found lands between Spain and Portugal", "Ended the Seven Years' War between Britain and France", "Created the House of Burgesses in Virginia", "Guaranteed religious freedom in Pennsylvania"], "explain": "The 1494 Treaty of Tordesillas drew a line dividing new territories between Spain and Portugal."}, {"q": "Which single ship from Magellan's five-ship fleet made it back to Spain?", "choices": ["The Victoria", "The Santa María", "The Mayflower", "The Discovery"], "explain": "Out of five ships that departed in 1519, only the Victoria returned to Spain in 1522."}]
   },
   "s3-columbian-exchange": {
     title: "The Columbian Exchange",
@@ -641,7 +663,8 @@ GAME_CONTENT.videos = {
       { q: "Why did smallpox kill so many Native Americans?",
         choices: ["They had no immunity to diseases from Europe", "They refused all medicine", "It came from American crops", "It only affected children"],
         explain: "Native Americans had never been exposed to these diseases, so their bodies had no defenses." }
-    ]
+    ],
+    checkPool: [{"q": "Which set of crops came FROM the Americas to the rest of the world?", "choices": ["Corn, potatoes, tomatoes, and cacao", "Wheat, sugarcane, and apples", "Horses, cattle, pigs, and sheep", "Black pepper, cinnamon, and silk"], "explain": "New World crops such as potatoes, corn, tomatoes, and cacao transformed diets worldwide."}, {"q": "What primary source from the 1500s shows Aztec people suffering from smallpox?", "choices": ["The Florentine Codex", "The Mayflower Compact", "Poor Richard's Almanack", "The Dresden Codex"], "explain": "The 1500s Florentine Codex documents the devastating smallpox outbreak among the Aztec."}]
   },
   "s4-conquest": {
     title: "Conquistadors: Conquest and Indigenous Choices",
@@ -666,7 +689,8 @@ GAME_CONTENT.videos = {
       { q: "Which pairing is correct?",
         choices: ["Cortés—Aztec Empire; Pizarro—Inca Empire", "Pizarro—Aztec Empire; Cortés—Inca Empire", "Hudson—Inca Empire; Champlain—Aztec Empire", "Coronado—Quebec; Cortés—New Amsterdam"],
         explain: "Cortés fought in Mexico; Pizarro captured the Inca ruler in Peru." }
-    ]
+    ],
+    checkPool: [{"q": "Who was Malintzin (also called Doña Marina or La Malinche)?", "choices": ["An Indigenous interpreter and negotiator during Cortés's campaign", "The Spanish governor of St. Augustine", "A French fur trader on the St. Lawrence River", "The leader of the Pueblo Revolt of 1680"], "explain": "Malintzin translated and negotiated between Cortés and Indigenous leaders across Mexico."}, {"q": "In what year did Pizarro capture the Inca leader Atahualpa at Cajamarca?", "choices": ["1532", "1492", "1519", "1607"], "explain": "Pizarro seized Atahualpa in 1532, though Indigenous resistance continued long afterward."}]
   },
   "s4-spanish-na": {
     title: "Spain in North America",
@@ -691,7 +715,8 @@ GAME_CONTENT.videos = {
       { q: "Which settlement and founding date match?",
         choices: ["St. Augustine—1565", "Santa Fe—1492", "Quebec—1532", "New Amsterdam—1519"],
         explain: "Spain founded St. Augustine in Florida in 1565." }
-    ]
+    ],
+    checkPool: [{"q": "Why is St. Augustine (founded 1565) historically notable?", "choices": ["It is the oldest continuously occupied European-founded city on the U.S. mainland", "It was the first English settlement in Virginia", "It served as the capital of New France", "It was founded by Dutch fur traders"], "explain": "St. Augustine holds that distinction among European-founded cities, while Indigenous towns are far older."}, {"q": "Which river did Hernando de Soto's expedition reach in 1541?", "choices": ["The Mississippi River", "The St. Lawrence River", "The Hudson River", "The Ohio River"], "explain": "De Soto reached the Mississippi in 1541, disrupting southeastern Native societies with violence."}]
   },
   "s4-spanish-life": {
     title: "Life in New Spain: Labor, Reform, and Resistance",
@@ -716,7 +741,8 @@ GAME_CONTENT.videos = {
       { q: "Which outcome followed the Pueblo Revolt in 1680?",
         choices: ["Spanish colonists were driven out of New Mexico for a time", "All Pueblo people vanished", "New Amsterdam became New York", "Cortés conquered Tenochtitlán"],
         explain: "The Spanish returned beginning in 1692, but Pueblo peoples endured." }
-    ]
+    ],
+    checkPool: [{"q": "Who condemned colonial cruelty in New Spain and pushed for the New Laws of 1542?", "choices": ["Bartolomé de las Casas", "Samuel de Champlain", "Henry Hudson", "William Penn"], "explain": "Bartolomé de las Casas advocated reform, though the New Laws of 1542 did not end exploitation."}, {"q": "When did Spanish forces begin the reconquest of New Mexico after the 1680 Pueblo Revolt?", "choices": ["1692", "1681", "1565", "1763"], "explain": "Pueblo communities held independence for 12 years until Spanish reconquest began in 1692."}]
   },
   "s4-france": {
     title: "New France: Rivers, Furs, and Native Partners",
@@ -741,7 +767,8 @@ GAME_CONTENT.videos = {
       { q: "Which event happened in 1682?",
         choices: ["La Salle claimed the Mississippi basin as Louisiana", "Champlain founded Quebec", "The English took New Amsterdam", "The Pueblo Revolt began"],
         explain: "Quebec was founded in 1608; Louisiana was claimed in 1682." }
-    ]
+    ],
+    checkPool: [{"q": "Who founded Quebec in 1608 as a small trading habitation?", "choices": ["Samuel de Champlain", "La Salle", "Henry Hudson", "Francisco Coronado"], "explain": "Champlain founded Quebec in 1608 and built fur-trading partnerships with Indigenous allies."}, {"q": "What does the video note about La Salle's 1682 claim to 'Louisiana'?", "choices": ["A French claim did not mean effective control of the whole Mississippi basin", "France immediately built walled cities on every river bend", "All Native nations left the Mississippi Valley in 1682", "Britain immediately surrendered Canada to France"], "explain": "European map claims far exceeded the actual settlements or control France held."}]
   },
   "s4-dutch": {
     title: "New Netherland: Trade, Diversity, and New York",
@@ -766,7 +793,8 @@ GAME_CONTENT.videos = {
       { q: "What happened to New Amsterdam in 1664?",
         choices: ["The English took it and renamed it New York", "The French renamed it Quebec", "The Spanish renamed it Santa Fe", "It became the capital of the Aztec Empire"],
         explain: "Dutch people and traditions remained despite the English takeover." }
-    ]
+    ],
+    checkPool: [{"q": "For which company did the English sailor Henry Hudson explore in 1609?", "choices": ["The Dutch East India Company", "The Virginia Company of London", "The Hudson's Bay Company", "The Massachusetts Bay Company"], "explain": "Though English, Hudson sailed in 1609 for the Dutch East India Company."}, {"q": "What happened to Dutch rule in New York after the 1664 English takeover?", "choices": ["Dutch communities remained, and Dutch rule briefly returned in 1673–1674", "Every Dutch settler immediately sailed back to Europe", "France captured New Amsterdam the next year", "The city was abandoned for fifty years"], "explain": "Dutch culture endured under English rule, and the Dutch briefly retook the colony in 1673–1674."}]
   },
   "s5-roanoke": {
     title: "Roanoke: The Lost Colony",
@@ -792,7 +820,8 @@ GAME_CONTENT.videos = {
       { q: "What does the historical record say about the Lost Colony's fate?",
         choices: ["It remains unsolved; CROATOAN was carved, but no conclusive answer is known", "It was fully solved in 1590", "All colonists returned safely to London in 1588", "Virginia Dare governed Croatoan"],
         explain: "Honest teaching keeps the mystery open; do not invent a solved ending." }
-    ]
+    ],
+    checkPool: [{"q": "Who was the first recorded English child born in America, at Roanoke in 1587?", "choices": ["Virginia Dare", "Pocahontas", "Abigail Adams", "Phillis Wheatley"], "explain": "Virginia Dare, granddaughter of governor John White, was born August 18, 1587."}, {"q": "What delayed governor John White's return to Roanoke until 1590?", "choices": ["The Anglo-Spanish war", "The French and Indian War", "A shortage of cedar lumber", "The Boston Tea Party"], "explain": "White left for supplies in 1587, but England's war with Spain kept him away for three years."}]
   },
   "s6-newengland": {
     title: "The New England Colonies",
@@ -818,7 +847,8 @@ GAME_CONTENT.videos = {
       { q: "What happened in Salem Village in 1692?",
         choices: ["Witch trials led to the execution of 20 people", "The first Thanksgiving", "The founding of Harvard", "A battle with Spain"],
         explain: "Colony leaders later admitted the trials were a mistake." }
-    ]
+    ],
+    checkPool: [{"q": "How did New England's rocky soil shape its colonial economy?", "choices": ["It pushed colonists toward fishing, shipbuilding, and trade", "It produced huge rice and indigo plantations", "It made New England the colonies' main grain breadbasket", "It ended all coastal shipping"], "explain": "Rocky soil limited large farms, so New Englanders thrived on fishing, shipbuilding, and trade."}, {"q": "What lesson did colonial leaders draw after admitting the 1692 Salem witch trials were a mistake?", "choices": ["Fear must not be allowed to override fair trials", "Town meetings should be abolished", "Schools should stop teaching reading", "Written evidence should be ignored in court"], "explain": "The tragic execution of 20 innocent people stood as a warning to protect fair trials."}]
   },
   "s6-middle": {
     title: "The Middle Colonies",
@@ -844,7 +874,8 @@ GAME_CONTENT.videos = {
       { q: "Where was the first protest against slavery in the English colonies written in 1688?",
         choices: ["Germantown, Pennsylvania", "Jamestown, Virginia", "Charleston, South Carolina", "St. Augustine, Florida"],
         explain: "Quakers and other settlers in Germantown wrote it." }
-    ]
+    ],
+    checkPool: [{"q": "Why were the Middle Colonies called the 'breadbasket' colonies?", "choices": ["For their productive grain farms", "Because they exported baked bread to China", "Because they banned all livestock", "For their large cotton plantations"], "explain": "Fertile soil in New York, New Jersey, Pennsylvania, and Delaware yielded abundant grain."}, {"q": "Who founded Pennsylvania in 1681 as a 'holy experiment' of religious freedom?", "choices": ["William Penn, a Quaker", "John Winthrop, a Puritan", "Lord Baltimore, a Catholic", "George Whitefield, a preacher"], "explain": "William Penn established Pennsylvania for religious liberty and fair dealings with the Lenape."}]
   },
   "s6-southern": {
     title: "The Southern Colonies",
@@ -870,7 +901,8 @@ GAME_CONTENT.videos = {
       { q: "What knowledge did enslaved West Africans bring that made South Carolina planters rich?",
         choices: ["How to grow rice", "How to trap beavers", "How to mine silver", "How to build windmills"],
         explain: "Rice had long been grown in parts of West Africa." }
-    ]
+    ],
+    checkPool: [{"q": "Besides tobacco, rice, and indigo, what 'naval stores' came from North Carolina's pine forests?", "choices": ["Tar, pitch, and turpentine", "Iron cannons and brass bells", "Woolen coats and linen sails", "Whale oil and beeswax"], "explain": "Tar, pitch, and turpentine from pine forests were essential for waterproofing wooden ships."}, {"q": "How did Virginia's labor system shift after Bacon's Rebellion in 1676?", "choices": ["Many planters turned more heavily toward lifelong enslaved African labor", "Virginia immediately abolished all forced labor", "Planters switched to growing only wheat", "Colonists stopped farming tobacco completely"], "explain": "After the 1676 rebellion, many planters increasingly relied on lifelong enslaved labor."}]
   },
   "s6-government": {
     title: "Trade and Colonial Government",
@@ -896,7 +928,8 @@ GAME_CONTENT.videos = {
       { q: "What was salutary neglect?",
         choices: ["England’s loose enforcement of its trade laws for many years", "A kind of medicine", "Ignoring a church sermon", "A law against reading"],
         explain: "Colonists grew used to running their own affairs." }
-    ]
+    ],
+    checkPool: [{"q": "Under mercantilism and the Navigation Acts, what role were the colonies expected to play?", "choices": ["Supply raw materials and buy finished goods from England", "Trade freely with every empire without rules", "Manufacture all warships for Spain", "Set taxes for Parliament in London"], "explain": "Mercantilism treated colonies as suppliers of raw goods and markets for English manufactures."}, {"q": "How did years of self-rule in colonial assemblies shape American thinking?", "choices": ["It prepared Americans to insist on their rights as Englishmen and later as citizens", "It convinced colonists they did not need written laws", "It ended interest in voting and representation", "It made colonists reject the power of the purse"], "explain": "Decades of electing assemblies and voting taxes built habits of self-government."}]
   },
   "s6-dailylife": {
     title: "Daily Life and Colonial Crafts",
@@ -922,7 +955,8 @@ GAME_CONTENT.videos = {
       { q: "How were colonial candles often made?",
         choices: ["By dipping wicks again and again into melted tallow or beeswax", "By buying them only from England", "By pouring plastic molds", "By carving them from wood"],
         explain: "Families dipped candles at home." }
-    ]
+    ],
+    checkPool: [{"q": "How did colonial printers produce newspapers and books?", "choices": ["By setting metal type by hand, inking it, and pressing one sheet at a time", "With steam-powered rotary presses", "By copying every page with a feathered quill only", "By carving each page from cedar bark"], "explain": "Printing was slow, skilled hand labor—Benjamin Franklin began as a printer's apprentice."}, {"q": "Why did New England place such a high value on literacy and towns setting up schools?", "choices": ["So people could read the Bible for themselves", "So sailors could read French treaties", "So planters could manage rice paddies", "Because Parliament paid every teacher's salary"], "explain": "New England's 1647 school law reflected its belief that citizens should read Scripture and laws."}]
   },
   "s6-ideas": {
     title: "The Great Awakening and the Enlightenment",
@@ -948,7 +982,8 @@ GAME_CONTENT.videos = {
       { q: "Which Enlightenment idea did John Locke emphasize?",
         choices: ["Natural rights to life, liberty, and property", "Divine right of kings only", "That colonies must never trade", "That reading was unnecessary"],
         explain: "Locke’s rights ideas later influenced American founders." }
-    ]
+    ],
+    checkPool: [{"q": "Which two leading preachers are named for the Great Awakening of the 1730s–1740s?", "choices": ["Jonathan Edwards and George Whitefield", "John Locke and William Penn", "Thomas Paine and Benjamin Franklin", "John Smith and John Winthrop"], "explain": "Edwards and Whitefield stirred huge revivals, encouraging people to choose their own churches."}, {"q": "What did Benjamin Franklin's 1752 kite experiment prove?", "choices": ["Lightning is electricity", "Wind can power a printing press", "Compass needles point south", "Steam lifts heavy iron plows"], "explain": "Franklin's 1752 experiment demonstrated that lightning is a form of electricity."}]
   }
 };
 GAME_CONTENT.videoAttach = { s1: { beringia: "s1-beringia", clovis: "s1-clovis-points", agriculture: "s1-early-maize" } }; // newer scrolls use videoKey on the lesson
@@ -965,6 +1000,9 @@ GAME_CONTENT.videoAttach = { s1: { beringia: "s1-beringia", clovis: "s1-clovis-p
       v.check.forEach(function (c, i) {
         c.id = key + "-q" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
         if (!s.questions.some(function (q) { return q.id === c.id; })) s.questions.push(c);
+      });
+      if (v.checkPool) v.checkPool.forEach(function (c, i) {
+        c.id = key + "-p" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
       });
     });
   });

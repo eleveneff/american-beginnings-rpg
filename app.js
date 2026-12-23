@@ -20,7 +20,11 @@
   function passNeed(n) { return Math.ceil((n * C.passPercent) / 100 - 1e-9); }
   function passes(right, n) { return n > 0 && right >= passNeed(n); }
   function sectionById(id) { for (var i = 0; i < C.sections.length; i++) if (C.sections[i].id === id) return C.sections[i]; return null; }
-  function qById(id) { for (var i = 0; i < C.sections.length; i++) { var qs = C.sections[i].questions; for (var j = 0; j < qs.length; j++) if (qs[j].id === id) return { q: qs[j], s: C.sections[i] }; } return null; }
+  function qById(id) {
+    for (var i = 0; i < C.sections.length; i++) { var qs = C.sections[i].questions; for (var j = 0; j < qs.length; j++) if (qs[j].id === id) return { q: qs[j], s: C.sections[i] }; }
+    if (C.videos) for (var k in C.videos) { var v = C.videos[k], pool = v && v.checkPool; if (!pool) continue; for (var p = 0; p < pool.length; p++) if (pool[p].id === id) return { q: pool[p], s: sectionById(v.section) }; }
+    return null;
+  }
   function lessonFor(s, topic) { for (var i = 0; i < s.lessons.length; i++) if (s.lessons[i].topic === topic) return s.lessons[i]; return s.lessons[0]; }
   function topicTitle(s, topic) { return lessonFor(s, topic).title.replace(/^Scroll \d+:\s*/, ""); }
 
@@ -382,8 +386,24 @@
       cbtn.onclick = function () { openCheck(slot, key); };
     });
   }
+  var vcSeen = {}, vcTick = 0;
+  function pickVideoCheck(v, key) {
+    var base = v.check || [], pool = base.concat(v.checkPool || []), need = base.length || pool.length;
+    if (!pool.length) return [];
+    if (pool.length <= need) { pool.forEach(function (c) { vcSeen[c.id] = ++vcTick; }); return pool.slice(); }
+    var lastSet = vcSeen["_last:" + key] || {};
+    var ordered = pool.map(function (c, idx) {
+      return { c: c, idx: idx, done: S.vidQ[c.id] ? 1 : 0, prev: lastSet[c.id] ? 1 : 0, seen: vcSeen[c.id] || 0 };
+    }).sort(function (a, b) {
+      return (a.done - b.done) || (a.prev - b.prev) || (a.seen - b.seen) || (a.idx - b.idx);
+    });
+    var picked = ordered.slice(0, need).map(function (x) { return x.c; }), nextLast = {};
+    picked.forEach(function (c) { vcSeen[c.id] = ++vcTick; nextLast[c.id] = 1; });
+    vcSeen["_last:" + key] = nextLast;
+    return picked;
+  }
   function openCheck(slot, key) {
-    var v = C.videos[key], box = slot.querySelector(".vcheck"), qs = v.check, i = 0, right = 0, got = 0;
+    var v = C.videos[key], box = slot.querySelector(".vcheck"), qs = pickVideoCheck(v, key), i = 0, right = 0, got = 0;
     box.hidden = false;
     function ask() {
       if (i >= qs.length) {
@@ -557,7 +577,7 @@
     if (v) {
       var key = l.videoKey, src = v.src || "assets/video/" + key + ".mp4", rec = S.videos[key] || {};
       var facts = (v.facts || []).map(function (f) { return "<li>" + md(f) + "</li>"; }).join("");
-      var left = v.check.filter(function (c) { return !S.vidQ[c.id]; }).length;
+      var left = v.check.concat(v.checkPool || []).filter(function (c) { return !S.vidQ[c.id]; }).length;
       return '<div class="vslot" data-vkey="' + esc(key) + '">' +
         '<div class="vstage"><video controls playsinline preload="metadata" hidden data-src="' + esc(src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + '><track kind="captions" srclang="en" label="English" src="' + esc(src.replace(/\.mp4(?:[?#].*)?$/i, ".vtt")) + '"></video>' +
         '<button class="vplay" hidden aria-label="Play the video with sound">▶ Play with sound 🔊</button><button class="vsound" hidden>🔇 Tap for sound</button>' +

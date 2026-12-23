@@ -116,3 +116,9 @@ All four pieces Princess Prep asked for are in game-kit as of 0.3.0 (her next re
 - **Live `8c6195f` budget baselines (`tests/budget-baseline.json`):**
   - `s8` (post-`JOH-24 v2`): **`calls`: `198`, `tris`: `205,296`** (was `215 / 192,402`).
   - `s3` (live): **`calls`: `111`, `tris`: `147,532`** (was `110 / 147,516`).
+
+## JOH-30 — Pure-Move `world/s4-cards.js` Split Slice 3 (on live `main` `23425e7`, PR #63)
+- **Follows `JOH-17` (`world/s3-cards.js`) and `JOH-25` (`world/s5-cards.js`) pattern:** Extracted **10 static Level 4 (Three Empires) definitions** (`ARRIVE4` + `fortCard`, `timucuaCard`, `palaceCard`, `adobeCard`, `beaverCard`, `furTradeCard`, `wendatCard`, `windmillCard`, `manhattanCard`) verbatim from `world.js` into `world/s4-cards.js` with zero behavioral, visual, PRNG, draw-call, or triangle changes.
+- **Static test audit:** Grepped `tests/` for all 10 moved symbols — `0` matches (`tests/world-test.js:407` only fetches `world.js`, `world/s3-cards.js`, and `world/voyage.js` for the `s3` `"33 days"` wording check; `tests/world-test.js:520` checks Level 4 cards dynamically via `__world.use()`). `tests/` and `specs/` remain completely untouched.
+- **Rebase hygiene:** Strictly isolated from `camLift`/`CAM_MIN`, `world/boston74.js`, and Jamestown `s3` props; only touches `world.js` import line + lines 266–269 and 271–279, `world/s4-cards.js`, and `LESSONS.md`.
+- **Host-only verification note:** In this Node v18.20.4 sandbox, `tests/game-kit-test.mjs` fails to load `vendor/three.module.min.js` without a root `package.json` (`"type": "module"`), and Playwright/Chromium WebGL is not installed (`camera-test.js`, `budget-test.js`, `world-test.js` are host-only). Run those checks on the host against `23425e7` (iPad landscape `dpr: 1`, `1194×834`, `1024×768`, `2732×2048`).

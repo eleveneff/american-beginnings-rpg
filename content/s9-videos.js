@@ -27,7 +27,8 @@
       { q: "How many Lexington militiamen were killed on the Green?",
         choices: ["Eight", "Seventy", "None", "About a thousand"],
         explain: "Ten more were wounded." }
-    ]
+    ],
+    checkPool: [{"q": "What did General Gage's written order tell Lieutenant Colonel Francis Smith to do?", "choices": ["Seize and destroy military stores, and not plunder the inhabitants", "Burn every house from Boston to Albany", "Negotiate a peace treaty with France", "Arrest Benjamin Franklin in Philadelphia"], "explain": "Gage ordered Smith to destroy hidden supplies without looting townspeople."}, {"q": "What order did Captain Parker give his Lexington militiamen?", "choices": ["Not to fire unless fired upon", "To charge the British lines immediately", "To surrender their muskets at Boston Harbor", "To retreat south to New York City"], "explain": "Parker's men stood their ground under orders not to shoot first; who fired the first shot remains uncertain."}]
   };
   V["s9-concord"] = {
     title: "The North Bridge",
@@ -53,7 +54,8 @@
       { q: "About how many British soldiers were killed on April 19, 1775?",
         choices: ["About 73 killed (plus many wounded and missing)", "Eight", "None", "About 1,000"],
         explain: "Colonial losses were about 49 killed and 39 wounded." }
-    ]
+    ],
+    checkPool: [{"q": "Why did British regulars find very few military supplies when they searched Concord?", "choices": ["Most of the stores had already been hidden", "Local merchants had sold them to Spain", "A fire had destroyed the town the night before", "The militia had never gathered supplies there"], "explain": "Advance warning let townspeople hide most powder, shot, and provisions before troops arrived."}, {"q": "What major military phase began in the days immediately after April 19, 1775?", "choices": ["The siege of Boston", "The siege of Detroit", "The battle of Quebec", "The Constitutional Convention"], "explain": "Thousands of New England militiamen surrounded British-held Boston, starting a long siege."}]
   };
   V["s9-second-congress"] = {
     title: "The Second Continental Congress",
@@ -79,7 +81,8 @@
       { q: "Whom did Congress choose as commander of the Continental Army?",
         choices: ["George Washington", "Thomas Gage", "Thomas Paine", "John Hancock"],
         explain: "He took command in Cambridge on July 3, 1775." }
-    ]
+    ],
+    checkPool: [{"q": "How did King George III respond to the Olive Branch Petition?", "choices": ["He rejected it and declared the colonies in rebellion", "He immediately signed the Declaration of Independence", "He repealed the Navigation Acts forever", "He invited George Washington to Parliament"], "explain": "The king's rejection pushed reluctant colonists closer to full separation."}, {"q": "Why was choosing George Washington as commander a political act of union too?", "choices": ["It brought a Virginian leader to command a mostly New England army", "It ended the boycott against British tea", "It moved the Congress from Philadelphia to Boston", "It dissolved every colonial assembly"], "explain": "Picking a respected Virginian showed the struggle belonged to all the colonies, North and South."}]
   };
   V["s9-bunker-hill"] = {
     title: "The Battle of Bunker Hill (Breed's Hill)",
@@ -105,7 +108,8 @@
       { q: "Why did the British take the hill on the third assault?",
         choices: ["The colonial defenders ran out of powder", "The militia ran away at the first shot", "Washington ordered a retreat", "A storm flooded the redoubt"],
         explain: "It was a costly British victory: about 1,000 British killed or wounded." }
-    ]
+    ],
+    checkPool: [{"q": "Which two colonial leaders are traditionally linked with the famous order to hold fire until seeing the whites of the enemy's eyes?", "choices": ["Colonel William Prescott or General Israel Putnam", "Richard Henry Lee or Thomas Paine", "James Barrett or John Buttrick", "Benjamin Franklin or John Adams"], "explain": "To save scarce gunpowder, the defenders waited until British troops were very close."}, {"q": "What strategic effect did the Battle of Bunker Hill have on the siege of Boston?", "choices": ["It did not end the siege—the war went on, and Britain could not afford many such costly 'victories'", "It ended the Revolutionary War immediately", "It forced the Continental Congress to disband", "It drove the British out of North America in one day"], "explain": "Though Britain took the hill on the third try, its heavy losses proved colonists would fight hard."}]
   };
   V["s9-common-sense"] = {
     title: "Common Sense",
@@ -131,7 +135,8 @@
       { q: "What did Common Sense argue the colonies should do?",
         choices: ["Become an independent republic and break with the king", "Send another Olive Branch Petition", "Pay the Stamp Tax", "Let only Massachusetts fight"],
         explain: "Paine said an island should not rule a continent." }
-    ]
+    ],
+    checkPool: [{"q": "What is a republic, the form of government Thomas Paine championed?", "choices": ["A government without a king, based on law and the people", "A colony ruled directly by a royal governor", "An empire inherited by one royal family", "A system with no written laws or courts"], "explain": "Paine argued that Americans should govern themselves as a republic rather than obey a king."}, {"q": "What other important essay had Thomas Paine written in 1775 before Common Sense?", "choices": ["An essay against slavery and the slave trade", "A guide to growing rice in South Carolina", "A plan to divide lands with Portugal", "A speech supporting the Stamp Act"], "explain": "Before moving public opinion toward independence, Paine spoke out against slavery in 1775."}]
   };
   // v4.4.0: real narrated files (Gemini Bot, fact-checked). The audio was trimmed where the narration was wrong or unsourced, and the
   // cueTimes below match the trimmed files (see accuracy-log.md, v4.4.0). Narration starts about 0.5 s after each cue.
@@ -159,7 +164,8 @@
       { q: "On which date did Congress vote for independence?",
         choices: ["July 2, 1776", "July 4, 1776", "June 7, 1776", "April 19, 1775"],
         explain: "July 4 is when Congress adopted the Declaration that explained the vote." }
-    ]
+    ],
+    checkPool: [{"q": "In his July 3, 1776, letter to Abigail Adams, which date did John Adams think would be celebrated as the birth of the nation?", "choices": ["July 2, the day Congress voted for independence", "July 4, the day the wording was adopted", "August 2, when most delegates signed", "June 7, when Lee made his motion"], "explain": "Adams believed July 2—with bells, bonfires, and solemn devotion—would be remembered forever."}, {"q": "Why did John Adams want a Virginian to draft the Declaration of Independence?", "choices": ["So the cause would unite North and South", "Because no New Englander could write in English", "Because Virginia refused to send delegates otherwise", "To avoid mentioning liberty or equality"], "explain": "Choosing Thomas Jefferson of Virginia helped bind North and South to the same cause."}]
   };
   V["s9-declaration"] = {
     title: "The Declaration of Independence",
@@ -189,7 +195,8 @@
       { q: "What happened to Jefferson's clause blaming the king for the slave trade?",
         choices: ["Congress struck it out", "It became the first amendment", "George III agreed to it", "It opened the preamble"],
         explain: "South Carolina, Georgia, and some New England merchants would not accept it." }
-    ]
+    ],
+    checkPool: [{"q": "On what date did most of the 56 delegates sign the formal engrossed copy of the Declaration?", "choices": ["August 2, 1776", "July 2, 1776", "July 4, 1776", "April 19, 1775"], "explain": "Congress adopted the text on July 4, while most delegates signed the parchment copy on August 2."}, {"q": "What hard truth does the video highlight about 1776 alongside the Declaration's promise of equality?", "choices": ["About one in five people in the colonies was enslaved, and Jefferson himself enslaved people", "Every single person in 1776 already had equal voting rights", "No colony allowed slavery after 1774", "The Declaration was written in secret and never published"], "explain": "The Declaration set the nation's enduring standard of equality, even though 1776 did not yet live up to it."}]
   };
   var A = { lexington: "s9-lexington", concord: "s9-concord", congress2: "s9-second-congress", bunker: "s9-bunker-hill", sense: "s9-common-sense", decision: "s9-decision", declaration: "s9-declaration" };
   GAME_CONTENT.videoAttach.s9 = A;
@@ -201,6 +208,9 @@
       v.check.forEach(function (c, i) {
         c.id = key + "-q" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
         if (!s.questions.some(function (q) { return q.id === c.id; })) s.questions.push(c);
+      });
+      if (v.checkPool) v.checkPool.forEach(function (c, i) {
+        c.id = key + "-p" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
       });
     });
   });

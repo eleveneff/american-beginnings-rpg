@@ -25,7 +25,8 @@
       { q: "Which Seneca leader was with Washington at Jumonville Glen?",
         choices: ["Tanacharison, the \"Half King\"", "Pontiac", "Hendrick Theyanoguin", "Squanto"],
         explain: "Tanacharison was an ally of the British in 1754." }
-    ]
+    ],
+    checkPool: [{"q": "About how wide was Fort Necessity's circle of upright logs?", "choices": ["About 53 feet across", "About 530 feet across", "About 12 feet across", "Over a mile across"], "explain": "Fort Necessity was a tiny stockade about 53 feet wide around a small storehouse."}, {"q": "What dispute surrounded the French surrender document Washington signed at Fort Necessity?", "choices": ["It claimed Washington had 'assassinated' Jumonville, which he said was poorly translated", "It ceded Virginia to Spain", "It made Washington a British general", "It banned colonial militia from western rivers"], "explain": "Written in French and hastily translated, the paper used a word Washington said he never knowingly admitted."}]
   };
   V["s7-albany-plan"] = {
     title: "The Albany Plan of Union",
@@ -50,7 +51,8 @@
       { q: "What did the Iroquois promise at Albany?",
         choices: ["To stay neutral", "To join the French", "To sell the Ohio Valley", "To attack Quebec"],
         explain: "Neutral means taking no side." }
-    ]
+    ],
+    checkPool: [{"q": "Which famous cartoon did Benjamin Franklin publish in the Pennsylvania Gazette on May 9, 1754?", "choices": ["The 'JOIN, or DIE' snake", "The Liberty Tree engraving", "The Boston Massacre print", "The Stamp Act skull"], "explain": "Franklin's divided snake urged the colonies to unite for defense."}, {"q": "What three areas would the Albany Plan's Grand Council have managed?", "choices": ["Defense, Native relations, and western lands", "Tea imports, newspapers, and churches", "Shipbuilding, fishing, and town schools", "Royal courts, postage, and sugar taxes"], "explain": "The Grand Council aimed to coordinate colonial defense, Native diplomacy, and western lands."}]
   };
   V["s7-fall-of-quebec"] = {
     title: "The Fall of Quebec, 1759",
@@ -75,7 +77,8 @@
       { q: "What happened to Wolfe and Montcalm?",
         choices: ["Both were killed", "Both became governors", "Both went home to Europe", "They signed the Treaty of Paris"],
         explain: "Both commanders died of their wounds." }
-    ]
+    ],
+    checkPool: [{"q": "Roughly how long did the decisive battle on the Plains of Abraham last?", "choices": ["Less than an hour", "Three full weeks", "Six months", "Two entire winters"], "explain": "After scaling the cliffs at night, the British won the open battle in under an hour."}, {"q": "How did Wolfe's army get past French guards on the river in the dark?", "choices": ["A French-speaking officer answered a sentry's challenge", "They sailed under a Spanish flag", "They crossed the river on a frozen ice bridge", "They waited until winter storms ended"], "explain": "Quick thinking in French let the boats slip past guards below the cliffs of Quebec."}]
   };
   V["s7-treaty-1763"] = {
     title: "1763: A New Map, and New Troubles",
@@ -100,7 +103,8 @@
       { q: "Which leader besieged Detroit in 1763?",
         choices: ["Pontiac", "Montcalm", "Washington", "Braddock"],
         explain: "Pontiac was an Ottawa (Odawa) leader." }
-    ]
+    ],
+    checkPool: [{"q": "How long did Pontiac's forces besiege Fort Detroit in 1763?", "choices": ["About six months", "Two days", "Three years", "One week"], "explain": "Pontiac's siege of Detroit lasted roughly six months, showing deep Native resistance after 1763."}, {"q": "How did Britain's national debt change during the Seven Years' War?", "choices": ["It nearly doubled", "It was completely paid off", "It fell by half", "It stayed exactly the same"], "explain": "Nearly doubled debt—plus the cost of keeping 10,000 troops in America—led Britain to tax the colonies."}]
   };
   V["s7-ohio-rivals"] = {
     title: "Rivals for the Ohio Valley",
@@ -125,7 +129,8 @@
       { q: "Which fort did the French build at the Forks of the Ohio in 1754?",
         choices: ["Fort Duquesne", "Fort Necessity", "Fort Cumberland", "Fort Ticonderoga"],
         explain: "Pittsburgh stands there today." }
-    ]
+    ],
+    checkPool: [{"q": "Which two rivers meet at the Forks to form the Ohio River?", "choices": ["The Allegheny and Monongahela rivers", "The Potomac and Delaware rivers", "The Hudson and Mohawk rivers", "The St. Lawrence and Mississippi rivers"], "explain": "Where the Allegheny and Monongahela join, the Ohio River begins—a prime strategic prize."}, {"q": "Because France had far fewer colonists than Britain, what did it rely on in the Ohio Valley?", "choices": ["Forts, traders, and Native allies", "Massive grain farms and stone towns", "Naval blockades on the Chesapeake", "German-speaking militia regiments"], "explain": "Fewer French settlers meant New France depended on forts, trade networks, and Native alliances."}]
   };
   V["s7-native-nations"] = {
     title: "Native Nations Choose Sides",
@@ -150,7 +155,8 @@
       { q: "How many nations were in the Iroquois Confederacy in 1754?",
         choices: ["Six", "Two", "Thirteen", "Twenty"],
         explain: "The Tuscarora had joined the original five." }
-    ]
+    ],
+    checkPool: [{"q": "Which sixth nation joined the Iroquois Confederacy around 1722?", "choices": ["The Tuscarora", "The Cherokee", "The Shawnee", "The Powhatan"], "explain": "The Tuscarora joined the Mohawk, Oneida, Onondaga, Cayuga, and Seneca to form the Six Nations."}, {"q": "Which Mohawk leader fought beside the British and was killed at Lake George in 1755?", "choices": ["Hendrick Theyanoguin", "Tanacharison", "Pontiac", "Metacom"], "explain": "Hendrick Theyanoguin led Mohawk warriors allied with Britain until his death at Lake George."}]
   };
   V["s7-braddock-pitt"] = {
     title: "Defeats, Then a Turning Point",
@@ -175,7 +181,8 @@
       { q: "Who took charge of Britain's war effort in 1757 and turned the war around?",
         choices: ["William Pitt", "George Grenville", "Edward Braddock", "James Wolfe"],
         explain: "Fort Pitt and Pittsburgh are named for him." }
-    ]
+    ],
+    checkPool: [{"q": "What happened to Fort Duquesne in 1758 when British forces closed in?", "choices": ["The French blew it up and left, and the British built Fort Pitt", "The Spanish bought it from France", "It became the capital of Quebec", "Washington surrendered it a second time"], "explain": "After the French destroyed and abandoned Fort Duquesne, Britain built Fort Pitt, named for William Pitt."}, {"q": "How did George Washington describe his narrow escape during Braddock's defeat?", "choices": ["'4 Bullets through my Coat, and two Horses shot under me'", "'I have not yet begun to fight'", "'Join, or Die'", "'Give me liberty, or give me death'"], "explain": "Washington survived Braddock's ambush unhurt despite bullets piercing his coat and two horses shot."}]
   };
   var A = { rivalry: "s7-ohio-rivals", allies: "s7-native-nations", war: "s7-braddock-pitt", washington: "s7-fort-necessity", albany: "s7-albany-plan", quebec: "s7-fall-of-quebec", results: "s7-treaty-1763" };
   GAME_CONTENT.videoAttach.s7 = A;
@@ -187,6 +194,9 @@
       v.check.forEach(function (c, i) {
         c.id = key + "-q" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
         if (!s.questions.some(function (q) { return q.id === c.id; })) s.questions.push(c);
+      });
+      if (v.checkPool) v.checkPool.forEach(function (c, i) {
+        c.id = key + "-p" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
       });
     });
   });

@@ -27,7 +27,8 @@
       { q: "Which mountains did the Proclamation Line of 1763 follow?",
         choices: ["The Appalachian Mountains", "The Rocky Mountains", "The Alps", "The Andes"],
         explain: "Settlers were not supposed to cross it." }
-    ]
+    ],
+    checkPool: [{"q": "What power did writs of assistance give British customs officers?", "choices": ["To search almost anywhere, even homes, for smuggled goods", "To close colonial newspapers without a trial", "To elect members to the House of Burgesses", "To grant free farmland west of the Ohio"], "explain": "Broad writs of assistance angered colonists who valued protection against arbitrary searches."}, {"q": "What happened at Fort Stanwix in 1768?", "choices": ["The Iroquois sold land south of the Ohio without asking the Shawnee, Delaware, or Cherokee who hunted there", "Britain repealed all taxes on tea and glass", "Colonial delegates voted for independence", "Pontiac ended the siege of Detroit"], "explain": "The 1768 Fort Stanwix deal ignored the nations who actually lived and hunted on those lands."}]
   };
   V["s8-stamp-act"] = {
     title: "The Stamp Act Crisis",
@@ -54,7 +55,8 @@
       { q: "Where did the Stamp Act Congress meet in October 1765?",
         choices: ["New York", "Boston", "Philadelphia", "London"],
         explain: "Delegates from nine colonies attended." }
-    ]
+    ],
+    checkPool: [{"q": "What convinced British merchants to ask Parliament to repeal the Stamp Act?", "choices": ["They were losing sales because of the colonial boycott", "George Washington invaded London", "The tax raised too much money too fast", "France threatened to attack the West Indies"], "explain": "The colonists' non-importation boycott hurt British merchants' profits directly."}, {"q": "What did Parliament pass on the very same day it repealed the Stamp Act?", "choices": ["The Declaratory Act, claiming power over the colonies 'in all cases whatsoever'", "The Treaty of Paris", "The Intolerable Acts", "The Olive Branch Petition"], "explain": "Parliament repealed the Stamp Act while insisting it still held full authority to make laws for the colonies."}]
   };
   V["s8-daughters-liberty"] = {
     title: "The Daughters of Liberty",
@@ -81,7 +83,8 @@
       { q: "Which of these was taxed by the Townshend Acts?",
         choices: ["Glass", "Playing cards", "Molasses", "Furs"],
         explain: "Glass, lead, paint, paper, and tea." }
-    ]
+    ],
+    checkPool: [{"q": "What did wearing homespun cloth symbolize during the Townshend Acts protests?", "choices": ["Patriotism, even among wealthy families", "Loyalty to Parliament's new taxes", "Membership in the British navy", "A ban on colonial spinning bees"], "explain": "Making and wearing homespun cloth helped colonies replace British imports."}, {"q": "Why did off-duty British soldiers anger Boston's working men?", "choices": ["They took part-time jobs for low pay", "They refused to buy any food in town", "They burned down the spinning bees", "They banned local newspapers"], "explain": "Competition for dock and town jobs added everyday tension to the Quartering Act."}]
   };
   V["s8-boston-massacre"] = {
     title: "The Boston Massacre",
@@ -108,7 +111,8 @@
       { q: "Who defended the British soldiers in court?",
         choices: ["John Adams", "Samuel Adams", "Paul Revere", "Patrick Henry"],
         explain: "He believed everyone deserved a fair trial." }
-    ]
+    ],
+    checkPool: [{"q": "What was the verdict in the trial of Captain Preston and the British soldiers?", "choices": ["Preston and six soldiers were found not guilty; two were convicted of manslaughter", "All eight soldiers were executed", "John Adams refused to speak in court", "The trial was moved to Paris"], "explain": "John Adams's defense upheld the rule of law: even unpopular defendants deserved a fair trial."}, {"q": "Which Townshend tax did Parliament keep after repealing the others?", "choices": ["The tax on tea", "The tax on window glass", "The tax on lead", "The tax on paper"], "explain": "Keeping the tea tax preserved Parliament's claim to tax the colonies."}]
   };
   V["s8-tea-party"] = {
     title: "The Boston Tea Party",
@@ -135,7 +139,8 @@
       { q: "Where did Bostonians meet just before the Tea Party?",
         choices: ["The Old South Meeting House", "Carpenters' Hall", "Independence Hall", "The House of Burgesses"],
         explain: "Thousands of people crowded inside and outside." }
-    ]
+    ],
+    checkPool: [{"q": "How did colonists in New York, Philadelphia, and Charleston respond to British tea ships?", "choices": ["New York and Philadelphia turned ships back; Charleston locked the tea away", "All three cities dumped every ship into the harbor", "All three cities eagerly paid the tea tax", "They burned the ships and arrested the sailors"], "explain": "Opposition to the Tea Act stretched across the colonies, not just Boston."}, {"q": "Roughly how much was the dumped Boston tea worth at the time?", "choices": ["Nearly £10,000", "About £50", "About £500", "Over £1 million"], "explain": "The 342 chests destroyed nearly £10,000 in tea—a huge sum in 1773."}]
   };
   V["s8-intolerable-acts"] = {
     title: "The Intolerable Acts",
@@ -162,7 +167,8 @@
       { q: "How did other colonies respond to the closing of Boston Harbor?",
         choices: ["They sent food and supplies", "They cheered the British", "They closed their own ports to Boston", "They ignored it"],
         explain: "The acts drew the colonies together." }
-    ]
+    ],
+    checkPool: [{"q": "What did Penelope Barker and 51 women in Edenton, North Carolina, pledge in 1774?", "choices": ["Not to drink British tea or wear British cloth", "To sail warships to Boston Harbor", "To pay the cost of the dumped tea", "To move their town west of the Appalachians"], "explain": "The Edenton Tea Party showed women actively supporting the patriotic boycott."}, {"q": "In 1774, how did most colonists still view their relationship to Britain?", "choices": ["As loyal British subjects who wanted their rights back", "As citizens of an already independent republic", "As subjects of the French king", "As eager for immediate war with Spain"], "explain": "Most colonists still hoped to restore their rights as Englishmen, not yet to break away."}]
   };
   V["s8-first-congress"] = {
     title: "The First Continental Congress",
@@ -189,7 +195,8 @@
       { q: "Which colony did not send delegates?",
         choices: ["Georgia", "Virginia", "Massachusetts", "New Jersey"],
         explain: "Twelve of the thirteen colonies came." }
-    ]
+    ],
+    checkPool: [{"q": "When did the First Continental Congress agree to meet again if its complaints went unanswered?", "choices": ["May 1775", "July 1776", "December 1773", "November 1781"], "explain": "Delegates adjourned with a plan to reconvene in May 1775—by which time fighting had begun."}, {"q": "What did Boston poet Phillis Wheatley write about freedom in 1774?", "choices": ["That God put 'Love of Freedom' in 'every human Breast'", "That only landowners could ever be free", "That colonies should abandon their charters", "That Parliament should keep closing harbors"], "explain": "Formerly enslaved until 1773, Wheatley pointed out the deep tension between liberty and slavery."}]
   };
   var A = { newlaws: "s8-new-taxes", stamp: "s8-stamp-act", townshend: "s8-daughters-liberty", massacre: "s8-boston-massacre", tea: "s8-tea-party", intolerable: "s8-intolerable-acts", congress: "s8-first-congress" };
   GAME_CONTENT.videoAttach.s8 = A;
@@ -201,6 +208,9 @@
       v.check.forEach(function (c, i) {
         c.id = key + "-q" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
         if (!s.questions.some(function (q) { return q.id === c.id; })) s.questions.push(c);
+      });
+      if (v.checkPool) v.checkPool.forEach(function (c, i) {
+        c.id = key + "-p" + (i + 1); c.topic = l.topic; c.type = "mc"; c.fromVideo = key;
       });
     });
   });

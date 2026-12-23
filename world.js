@@ -1526,11 +1526,11 @@ function placeCamera(dt, snap) {
   if (snap || L.camLift == null) { L.camLift = lift; L.camLiftIdle = 0; }
   else if (lift > L.camLift) { L.camLift = Math.min(lift, L.camLift + 6 * dt); L.camLiftIdle = 0; }
   else if (lift < L.camLift) {
-    // JOH-26 v2: lock lift release to outward camD recovery during active walk-by (prevents in -> lift-up -> lift-down -> out = 3 reversals).
-    // Once camD settles at full distance (past the 0.15 m hysteresis) OR settles at a partial distance, release camLift smoothly to 0.00 m.
-    const dOut = Math.max(0, L.camD - prevCamD);
+    // JOH-26 v2 + C: lock lift release to outward camD recovery during active walk-by (prevents in -> lift-up -> lift-down -> out = 3 reversals).
+    // Once camD settles at full distance (past the 0.15 m hysteresis) OR settles at any distance (including pinned CAM_MIN with unblocked lift = 0), release camLift smoothly to 0.00 m.
+    const dD = L.camD - prevCamD, dOut = Math.max(0, dD);
     const atFull = L.camD >= len - 0.2;
-    const settled = (L.camD > CAM_MIN + 0.05) && (Math.abs(allow - L.camD) <= 0.18) && (dOut < 0.01);
+    const settled = (Math.abs(allow - L.camD) <= 0.18) && (Math.abs(dD) < 0.01);
     L.camLiftIdle = settled ? (L.camLiftIdle || 0) + dt : 0;
     if (dOut > 0) L.camLift = Math.max(lift, L.camLift - Math.min(dOut * 0.45, (L.camLift - lift) * Math.min(1, dt * 2.2)));
     else if (atFull || L.camLiftIdle > 0.35) {

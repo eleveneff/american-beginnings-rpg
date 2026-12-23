@@ -198,7 +198,12 @@ function sentryBoxGeo() {   // King Street sentry box: stepped beveled stone pli
     P(cBox(0.60, 0.05, 0.18, 0.010), '#a8a092', 0, 0.21, -0.49),          // projecting front threshold sill
     // True 3D recessed doorway cavity (solid back, left/right jamb walls, top header — no flat dark front panel)
     P(cBox(0.92, 1.82, 0.14, 0.020), '#a6764c', 0, 1.15, 0.39),           // warm cedar back wall
-    P(cBox(0.56, 1.54, 0.04, 0.008), '#2c2219', 0, 1.03, 0.305),          // deep shadowed inner back lining
+    // Full 5-wall deep shadowed interior doorway lining (#2c2219, tucked behind casings/lintel/sill, 10 tris vs 28 tris)
+    P(new THREE.PlaneGeometry(0.54, 1.54), '#2c2219', 0, 1.03, 0.312, 0, Math.PI, 0),
+    P(new THREE.PlaneGeometry(0.73, 1.54), '#2c2219', -0.262, 1.03, -0.05, 0, Math.PI / 2, 0),
+    P(new THREE.PlaneGeometry(0.73, 1.54), '#2c2219', 0.262, 1.03, -0.05, 0, -Math.PI / 2, 0),
+    P(new THREE.PlaneGeometry(0.53, 0.73), '#2c2219', 0, 1.794, -0.05, Math.PI / 2, 0, 0),
+    P(new THREE.PlaneGeometry(0.53, 0.73), '#2c2219', 0, 0.266, -0.05, -Math.PI / 2, 0, 0),
     P(cBox(0.19, 1.82, 0.78, 0.020), '#a6764c', -0.365, 1.15, -0.07),     // left cedar jamb wall
     P(cBox(0.19, 1.82, 0.78, 0.020), '#a6764c', 0.365, 1.15, -0.07),      // right cedar jamb wall
     P(cBox(0.58, 0.26, 0.14, 0.018), '#a6764c', 0, 1.93, -0.39),          // front doorway header wall
@@ -421,7 +426,7 @@ export function buildBoston({ mergeAO, rings: ringDefs, matLabels = {} }) {
     add(M([P(CYL(0.07, 0.09, 12.0, 6), '#5a3d24', 0, 6.0, 0), P(BOX(1.8, 0.65, 0.06), '#c99a27', 0.9, 11.5, 0)]), cx + 4.8, cz + 7.5);
     box(cx + 5.2, cx + 9.4, cz - 4.8, cz - 1.8);
     for (let i = 0; i < 3; i++) add(barrelGeo(), cx - 7 + i * 0.8, cz - 3); box(cx - 7.6, cx - 4.8, cz - 3.6, cz - 2.4);   // rice from South Carolina
-    add(postWagonGeo(), cx + 11, cz + 6.5, 0.1); box(cx + 10.0, cx + 12.0, cz + 4.2, cz + 7.9);   // the post rider's wagon (JOH-24 v2 honey-oak chamfered; collider covers draw shafts)
+    add(postWagonGeo(), cx + 11, cz + 6.5, 0.1); box(cx + 9.95, cx + 12.05, cz + 4.14, cz + 7.86);   // the post rider's wagon (JOH-24 v2 honey-oak chamfered; tight collider covers shaft hitch tips & wheels)
     line(TOWN, cx - 3, cz + 3.6, cx + 2, cz + 3.6, 4, [cx, cz]);
     // a British warship closing the harbor (the Boston Port Act, June 1, 1774)
     add(shipGeo('nao', 'square', { flag: 'britain', furled: true }), SHORE_X(cz) - 14, cz, -Math.PI / 2, 0.8, true, WATER_Y - 0.15); occBox(SHORE_X(cz) - 21, SHORE_X(cz) - 7, cz - 3, cz + 3, WATER_Y + 5);

@@ -98,10 +98,10 @@ All four pieces Princess Prep asked for are in game-kit as of 0.3.0 (her next re
   - True chamfered golden/honey-oak chassis, deck, bolsters, sideboards, cream headboard/footboard/rail caps, stakes, draw shafts with iron hitch tips, driver's bench with beveled golden cushion, strapped mail chest with brass clasp, angled supply crate, and 4 spoked iron-rimmed wheels (`Torus(5,12)` tires & felloes, `CYL(8)` hubs, 6×`CYL(5)` spokes).
   - Collider extended toward `-z` to cover the forward draw shafts: `box(cx + 10.0, cx + 12.0, cz + 4.2, cz + 7.9)` (was `cz + 5.1..cz + 7.9`).
   - Triangles: Round 0→1 `172 → 1,904`; v2 (`29` `cBox` + `2` `CYL(6)` + 4 wheels) **`2,428`–`2,892`** tris analytic.
-- **Live `s8` rendered budget (host-measured Round 1 vs. projected Round 2):**
+- **Live `s8` rendered budget (host-measured Round 1 & Round 2):**
   - Base `d8b092a`: **`198` draws / `202,032` rendered tris** / `35` NPCs.
   - Round 1 (`68d87d1`): **`198` draws (`+0`) / `204,076` rendered tris (`+2,044`)** / `35` NPCs.
-  - Round 2 (v2 analytic projection): **`198` draws (`+0`, merged into `statics` via `mergeAO.mergeStatic(statics, { cell: 0 })`) / `205,324`–`206,332` rendered tris (`+3,292` to `+4,300` vs. `d8b092a`; `13,668`–`14,676` tris headroom under `220,000`)** / `0` PRNG shifts (`13` `rnd(` calls unchanged).
+  - Round 2 (v2 host-measured live): **`198` draws (`+0`, merged into `statics` via `mergeAO.mergeStatic(statics, { cell: 0 })`) / `205,296` rendered tris (`+3,264` vs. `d8b092a`; `14,704` tris headroom under `220,000`)** / `0` PRNG shifts (`13` `rnd(` calls unchanged).
 - **Host screenshot verification poses (iPad landscape `dpr: 1`, `1194×834`, `1024×768`, `2732×2048`):**
   - King Street Sentry Box (front-3/4, recessed doorway visible): camera `(-1.2, 2.2, -10.8)` looking at `(-3.6, 1.3, -7.4)`.
   - Faneuil Hall Post Rider's Wagon (front-3/4, honey-oak + draw shafts visible): camera `(9.2, 2.4, 39.2)` looking at `(13.0, 1.1, 42.5)`.

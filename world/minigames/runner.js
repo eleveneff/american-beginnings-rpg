@@ -16,8 +16,8 @@ export function makeRunner(ctx, cfg) {
         const soon = R.objs.some(it => !it.dead && !it.hitDone && it.kind === 'bad' && it.jumpable !== false && it.z > -0.2 && it.z < 2.4 && Math.abs(it.x - R.px) < it.r + (cfg.pr || 0.45) + 0.35);
         if (soon && R.jumpT <= 0) { R.jumpT = R.JUMP; R.jumpArm = 0; if (cfg.onJump) cfg.onJump(null, R); }
       }
-      const lat = cfg.lat || 5;
-      R.vx = lerp(R.vx, -inp.x * lat, Math.min(1, dt * 8)); R.px = clamp(R.px + R.vx * dt, -cfg.W, cfg.W);
+      const lat = cfg.lat || 6;
+      R.vx = lerp(R.vx, -inp.x * lat, Math.min(1, dt * 10)); R.px = clamp(R.px + R.vx * dt, -cfg.W, cfg.W);
       const sp = R.speed * (R.bumpT > 0 ? 0.45 : 1); R.dist += sp * dt;
       if (cfg.spawn) cfg.spawn(dt, sp, R);
       for (const it of R.objs) {

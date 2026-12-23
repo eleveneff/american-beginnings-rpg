@@ -85,11 +85,11 @@ export default {
         for (const p of crew) { const cheer = wave > 0; p.userData.armL.rotation.x = lerp(p.userData.armL.rotation.x, cheer ? -2.0 : -1.1 + Math.sin(t * 2.4 + p.position.x) * 0.3, dt * 8); p.userData.armR.rotation.x = lerp(p.userData.armR.rotation.x, cheer ? -2.0 : -1.1 + Math.cos(t * 2.1 + p.position.x) * 0.3, dt * 8); }
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } }
         // grid moves: one step per tap, repeating while held (screen-right = local −x, so +x input → next column)
-        const dir = Math.abs(inp.x) > 0.5 ? (inp.x > 0 ? 'r' : 'l') : Math.abs(inp.y) > 0.5 ? (inp.y > 0 ? 'f' : 'b') : '';
-        rep -= dt; if (dir && !ended && (dir !== lastDir || rep <= 0)) { rep = 0.32;
+        const dir = Math.abs(inp.x) > 0.32 ? (inp.x > 0 ? 'r' : 'l') : Math.abs(inp.y) > 0.32 ? (inp.y > 0 ? 'f' : 'b') : '';
+        rep -= dt; if (dir && !ended && (dir !== lastDir || rep <= 0)) { rep = 0.25;
           if (dir === 'r') cc = Math.min(2, cc + 1); if (dir === 'l') cc = Math.max(0, cc - 1); if (dir === 'f') cr = Math.min(2, cr + 1); if (dir === 'b') cr = Math.max(0, cr - 1); }
         lastDir = dir;
-        const p = cur(), tx = p.x, tz = p.z - 0.6, d = Math.hypot(tx - hx, tz - hz), sp = Math.min(d, dt * 5.5);
+        const p = cur(), tx = p.x, tz = p.z - 0.6, d = Math.hypot(tx - hx, tz - hz), sp = Math.min(d, dt * 6.8);
         if (d > 1e-3) { hx += (tx - hx) / d * sp; hz += (tz - hz) / d * sp; }
         ctx.placeHero(hx, 0, hz, d > 0.05 ? Math.atan2(tx - hx, tz - hz) : 0, d > 0.05 ? 2.5 : 0);
         sel.position.set(p.x, 0, p.z); sel.scale.setScalar(1 + Math.sin(t * 6) * 0.05);

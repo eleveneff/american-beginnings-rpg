@@ -141,7 +141,7 @@ export default {
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } look(); return; }
         if (ended) return;
         if (phase === 'walk') { ctx.meter(null);
-          pz += WALK * (Math.abs(px) > 1.55 ? 0.55 : 1) * dt; px = clamp(px - (inp.x || 0) * 3.6 * dt + gustDir * GUST * dt, -2.4, 2.4);
+          pz += WALK * (Math.abs(px) > 1.55 ? 0.55 : 1) * dt; px = clamp(px - (inp.x || 0) * 4.3 * dt + gustDir * GUST * dt, -2.4, 2.4);
           // deep snow (off the packed strip) is slow going. Gusts: telegraphed by a whoosh and sideways snow, then a steady push you steer against
           gustT -= dt; if (gustT <= 0 && gustLeft <= 0) { gustDir = ctx.rnd() < 0.5 ? -1 : 1; gustLeft = 1.6; gustT = GUST_GAP + ctx.rnd() * 1.5; ctx.sfx('wind'); ctx.msg('💨 Gust from the ' + (gustDir > 0 ? 'left' : 'right') + '!', 'info', 0.9); }
           if (gustLeft > 0) { gustLeft -= dt; if (gustLeft <= 0) gustDir = 0; }
@@ -155,9 +155,9 @@ export default {
             ctx.msg('🛷 A snow-country toboggan hauls the packs down the slope. Steer round the stumps!', 'info', 2.6); ctx.prompt('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.', 3.4); }
           if (ci >= 3 && pz >= FORT - 0.4) { phase = 'fort'; pz = FORT - 0.2; ctx.actLabel('Deliver the letter'); ctx.prompt('Press E to deliver the letter to the commandant.', 3.2); }
         } else if (phase === 'slide') {
-          sx = clamp(sx + ((-(inp.x || 0)) - sx) * Math.min(1, dt * 6), -1, 1);
+          sx = clamp(sx + ((-(inp.x || 0)) - sx) * Math.min(1, dt * 7.5), -1, 1);
           sv = Math.min(master ? 11.5 : easy ? 8.5 : 10, sv + (easy ? 2.4 : 3.2) * dt);   // a push downhill: speed builds up
-          px = clamp(px + sx * 4.4 * dt * (0.6 + sv / 20), -2.3, 2.3); pz += sv * dt;
+          px = clamp(px + sx * 5.2 * dt * (0.6 + sv / 20), -2.3, 2.3); pz += sv * dt;
           for (const s of STUMPS) if (!s.hit && Math.abs(s.z - pz) < 0.7 && Math.abs(s.x - px) < 0.85) { s.hit = true; sv = Math.max(3.2, sv * 0.45); warm = Math.max(0.2, warm - (easy ? 0.12 : 0.25)); ctx.miss('stump'); ctx.msg('Bump! A stump cost you speed and warmth.', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); ctx.feel.startShake(0.12, 0.09); ctx.feel.startHitStop(); puffAt('#ffffff', 10); bounce = 0.25; }
           if (pz >= SL1) { phase = 'walk'; sled.visible = false; for (const m of stumpMeshes) m.visible = false; sv = 0; sx = 0; ctx.actLabel('Steer toward the fort', 'A/S'); ctx.msg('Off the toboggan: on foot to the fort!', 'good', 1.2); ctx.sfx('hit'); }
         } else if (phase === 'ford') {

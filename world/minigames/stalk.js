@@ -39,7 +39,7 @@ export default {
   fact: 'Caribou, bison and mammoths gave Ice Age people meat, warm hides for clothing and tents, and bone and antler for tools. Hunters moved quietly, kept <b>downwind</b> so the animals could not smell them (a pinch of dust or a blade of grass shows which way the wind blows), and worked together as a team.',
   build(ctx) {
     const { kit, root, easy, master } = ctx, D = Math.PI / 180;
-    const STR = easy ? 5 : 3, TIME = easy ? 95 : master ? 70 : 80, WARN = easy ? 0.9 : master ? 0.5 : 0.65, RANGE = 8, SPD = 2.3;
+    const STR = easy ? 5 : 3, TIME = easy ? 95 : master ? 70 : 80, WARN = easy ? 0.9 : master ? 0.5 : 0.65, RANGE = 8, SPD = 2.75;
     const HALF = (easy ? 20 : master ? 28 : 25) * D, LEN = easy ? 15 : master ? 20 : 18, SNIFF = easy ? 1.5 : master ? 0.6 : 0.9;
     ctx.isolate(['terrain', 'water', 'river', 'lake']);
     // v4.0 graphics (kit v1.1): instanced tufts / rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots at y=-100)
@@ -104,7 +104,7 @@ export default {
         setHeads(state === 'look' ? -0.35 : state === 'warn' ? 0.35 : 0.95);
         lead.userData.head.rotation.z = state === 'warn' ? Math.sin(t * 25) * 0.08 : 0;
         // move: W/Z toward / away from the herd, A/S circle around it (camera-relative, so the stick feels the same)
-        const mx = Math.abs(inp.x) > 0.3 ? Math.sign(inp.x) : 0, my = inp.y > 0.3 ? 1 : inp.y < -0.3 ? -0.6 : 0;
+        const mx = Math.abs(inp.x) > 0.22 ? Math.sign(inp.x) : 0, my = inp.y > 0.22 ? 1 : inp.y < -0.22 ? -0.6 : 0;
         moving = (mx !== 0 || my !== 0) && spook <= 0;
         if (moving) { const fx = -hx, fz = herdZ - hz, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl, sp = SPD * (dist() > RANGE ? 1 : 0.3);
           hx += (ux * my + -uz * mx * 0.85) * sp * dt; hz += (uz * my + ux * mx * 0.85) * sp * dt;

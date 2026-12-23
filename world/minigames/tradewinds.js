@@ -6,7 +6,7 @@ import { chaseCam, rubber, turnRoll } from './feel.js';
 import { swellRoll } from './ride.js';
 
 const START = Date.UTC(1492, 8, 9), END = Date.UTC(1492, 9, 12);
-const RUDDER_LAMBDA = 6.5, ROLL_LAMBDA = 5.0, WIND_LAMBDA = 7.0;
+const RUDDER_LAMBDA = 8.0, ROLL_LAMBDA = 5.0, WIND_LAMBDA = 7.0;
 const damp = (cur, tgt, lambda, dt) => cur + (tgt - cur) * (1 - Math.exp(-lambda * Math.max(0, dt)));
 const SIGNS = [   // [fraction of the trip, message]
   [0.24, '🌿 Mid-September: floating seaweed everywhere! (the Sargasso Sea)'],
@@ -116,7 +116,7 @@ export default {
     const land = new THREE.Group(); land.add(kit.mesh([P(SPH(1, 14, 6), '#d8c890', 0, -0.3, 0, 0, 0, 0, 16, 1.4, 5), P(SPH(1, 12, 6), '#3e7a3a', 0, 0.2, 1, 0, 0, 0, 12, 2.6, 3.5), P(CYL(0.12, 0.16, 3.4, 5), '#6a4a2a', -3, 2, 0), P(CONE(1.6, 0.7, 7), '#2e7a32', -3, 3.8, 0), P(CYL(0.12, 0.16, 3.0, 5), '#6a4a2a', 4, 1.8, 0.5), P(CONE(1.5, 0.6, 7), '#2e7a32', 4, 3.4, 0.5)]));
     land.visible = false; root.add(land); kit.ink(land);
     let wind = 1, windShown = 1, rudder = 0, shipYaw = 0, shipRoll = 0, sT = 0.6, ended = false, si = 0;
-    const R = makeRunner(ctx, { W: 3.6, speed: easy ? 7.5 : 8.5, lat: 3.6, player: ship, py: () => 0, pr: 1.0, lean: 0.5,
+    const R = makeRunner(ctx, { W: 3.6, speed: easy ? 7.5 : 8.5, lat: 4.3, player: ship, py: () => 0, pr: 1.0, lean: 0.5,
       spawn(dt, sp, R) {
         const f = R.t / LEN;
         if (f > 0.97) { if (!land.visible) { land.visible = true; land.position.set(0, 0, 34); } land.position.z = Math.max(20, land.position.z - sp * dt * 0.5); return; }
@@ -169,7 +169,7 @@ export default {
         const bob = ctx.wave(R.px, 0, 'salt');
         ship.rotation.x = Math.sin(pt * 1.3) * 0.02; ship.rotation.y = shipYaw; ship.rotation.z = shipRoll; ship.position.y = bob;
         // v4.1 (kit v1.1/1.2): lean into the steer plus a slow Atlantic swell roll; the camera never drops below 2.5 m over the sea
-        chaseCam(ctx, { x: R.px, y: bob, speed: R.speed, top, behind: 12, height: 6.3, look: 14, lookY: 2.4, fov0: 60, fovKick: 8, minY: 2.5, roll: turnRoll(clamp(-R.vx / 3.6, -1, 1), R.speed / top, 0.05) + swellRoll(pt, 0.02, 0.6) });
+        chaseCam(ctx, { x: R.px, y: bob, speed: R.speed, top, behind: 12, height: 6.3, look: 14, lookY: 2.4, fov0: 60, fovKick: 8, minY: 2.5, roll: turnRoll(clamp(-R.vx / 4.3, -1, 1), R.speed / top, 0.05) + swellRoll(pt, 0.02, 0.6) });
         for (const [s, want] of [[pinta, 12], [nina, 8]]) {
           const nudge = rubber(want - s.position.z, R.t, R.speed, { dead: 2.5, maxGap: 8, cap: 0.22, start: 2.5 });
           s.position.z += nudge * R.speed * dt;

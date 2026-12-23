@@ -104,7 +104,7 @@ export default {
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
         if (ended) return;
         if (phase === 'row') {
-                    bz += ROW * dt; bx = clamp(bx - (inp.x || 0) * 4.2 * dt, -4.2, 4.2);
+                    bz += ROW * dt; bx = clamp(bx - (inp.x || 0) * 5.0 * dt, -4.2, 4.2);
           placeBoat();
           strokeT -= dt; if (strokeT <= 0) { strokeT = 0.63; ctx.sfx('paddle'); }
           wakeT -= dt; if (wakeT <= 0) { wakeT = 0.22; kit.puff(new THREE.Vector3(bx + (ctx.rnd() - 0.5) * 0.8, 0.2, bz + 1.6), '#cfe8f4', 2, { spread: 0.25, up: 0.5, life: 0.5 }); }

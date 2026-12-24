@@ -107,6 +107,8 @@ function actRing(id, actId, icon, title, x, z, station, sid = "s1") { return { i
 let RINGS = null;
 let MGM = null;   // v2.9: world/minigames/index.js once loaded
 let pendingMg = null;   // v3.2.2: launch a mini-game after a Classic-mode entry finishes loading the level
+let arcadePrev = null;  // JOH-71: saved mode/sid/pos when launching from the Mini-Game Arcade
+let arcadeRestoring = false, arcadeRestoreSeq = 0;  // JOH-71 R3: lock launch/return during cross-land restore
 function ringDefs(B) {
   return [
     lessonRing("s1-l0", 0, -3.5, 1, "camp"),
@@ -800,7 +802,7 @@ function ui() {
   h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span><span id="w-sprint-ind" hidden>🏃 Sprinting</span></div><div id="w-era"></div>' +
     '<button id="w-prompt" hidden></button>' +
     '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-sprint" aria-label="Sprint to marker" aria-pressed="false" title="Sprint toward next marker (Shift)">🏃 Sprint</button><button id="w-use" aria-label="Use">✋ Use</button>' +
-    '<div id="w-tools"><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button><button id="w-mute" class="chip" title="Sound on/off">🔊 Sound</button></div>' +
+    '<div id="w-tools"><button id="w-arcade" class="chip" title="Mini-Game Arcade">🕹️ Arcade</button><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button><button id="w-mute" class="chip" title="Sound on/off">🔊 Sound</button></div>' +
     '<div id="w-keys">W forward · Z back · A left · S right (or arrows) to walk · <b>Shift</b> to sprint · drag to look · <b>E</b> to use</div>';
   document.body.appendChild(h);
   const c = document.createElement("div"); c.id = "w-card"; c.hidden = true; document.body.appendChild(c);
@@ -809,6 +811,7 @@ function ui() {
   document.getElementById("w-prompt").onclick = e => { e.currentTarget.blur(); useRing(); };
   document.getElementById("w-use").onclick = e => { e.currentTarget.blur(); useRing(); };
   document.getElementById("w-sprint").onclick = e => { e.currentTarget.blur(); toggleSprint(); };
+  document.getElementById("w-arcade").onclick = e => { e.currentTarget.blur(); if (MGM && MGM.active && MGM.active()) { toast("Finish or pause the mini-game first."); return; } openPanel(() => { if (window.ABRPG && window.ABRPG.arcade) window.ABRPG.arcade({ fromWorld: true }); }); };
   document.getElementById("w-help").onclick = e => { e.currentTarget.blur(); helpCard(); };
   document.getElementById("gfx-mode").onclick = e => { e.currentTarget.blur(); if (L.gfx) L.gfx.cycle(); };
   const obj = document.getElementById("w-obj");
@@ -853,6 +856,9 @@ function syncChips() {
   mb.hidden = !!failed; mb.textContent = mode() === "walk" ? "🗂️ Classic screens" : WALKNAME[L.sid];
   if (back.textContent !== BACK[L.sid]) back.textContent = BACK[L.sid];
   back.hidden = !(mode() === "walk" && L.phase !== "active" && (L.phase === "panel" || isLvlScreen()));
+  back.disabled = arcadeRestoring;
+  mb.disabled = arcadeRestoring;
+  const arcBtn = document.getElementById("w-arcade"); if (arcBtn) arcBtn.disabled = arcadeRestoring;
   const ban = document.getElementById("w-banner");
   if (ban) { const show = false; ban.hidden = true;   // v4.0: the stale "New in v3.1" banner covered the Map intro buttons (Gemini gameplay audit P0-3)
     if (show && !ban.innerHTML) { ban.innerHTML = '<b>New in v3.1:</b> walk the Road to Revolution in 3D: the Liberty Tree, Long Wharf, King Street, the Old South Meeting House, the tea ships and Carpenters’ Hall in Philadelphia (plus the French and Indian War, the Thirteen Colonies, Jamestown and Plymouth, the Three Empires, the Voyage of 1492, the Native Nations and Beringia)! <button class="btn small gold" id="w-ban-go">🚶 Walk Beringia</button><button class="btn small alt" id="w-ban-no">🗂️ Keep classic screens</button>'; document.getElementById("w-ban-go").onclick = () => { W.seenIntro = true; saveW(); ban.hidden = true; setMode("walk", true); }; document.getElementById("w-ban-no").onclick = () => { W.seenIntro = true; saveW(); ban.hidden = true; setMode("classic"); }; } }
@@ -864,6 +870,13 @@ const isLvlScreen = () => window.CURRENT_PALETTE && CUR() && window.CURRENT_PALE
 function miniGameList(sid) {
   return ((MG_LIVE || []).includes(sid) && MG_REG[sid] || []).map(g => ({ id: g.id, title: g.title, icon: g.icon, station: g.station }));
 }
+function allMiniGames() {
+  const out = [];
+  for (const sid of (MG_LIVE || [])) {
+    for (const g of (MG_REG[sid] || [])) out.push({ sid, id: g.id, title: g.title, icon: g.icon, station: g.station });
+  }
+  return out;
+}
 function playMiniGame(sid, id) {
   if (failed) { toast("This mini-game needs the 3D world, which isn’t available on this device."); return; }
   if (!(MG_LIVE || []).includes(sid) || !(MG_REG[sid] || []).some(g => g.id === id)) { toast("That mini-game is not available yet."); return; }
@@ -873,14 +886,105 @@ function playMiniGame(sid, id) {
   if (L.phase === "active" && L.sid === sid && L.built) launchPendingMg();
   else enterLevel(sid);
 }
+function persistSavedWorldPos(prev) {
+  if (!L.built || !prev || !prev.sid || !prev.pos) return;
+  const rx = Math.round(prev.pos.x * 100) / 100, rz = Math.round(prev.pos.z * 100) / 100, ry = Math.round((prev.yaw || 0) * 1000) / 1000;
+  if (prev.sid !== "s1") {
+    W.at[prev.sid] = { x: rx, z: rz, yaw: ry };
+  } else {
+    W.zone = prev.zone || "out"; W.x = rx; W.z = rz; W.yaw = ry;
+  }
+  saveW();
+}
+function playArcadeGame(sid, id) {
+  if (arcadeRestoring) { toast("Returning to your land… please wait a moment."); return false; }
+  if (failed) { toast("This mini-game needs the 3D world, which isn’t available on this device."); return false; }
+  if (!(MG_LIVE || []).includes(sid) || !(MG_REG[sid] || []).some(g => g.id === id)) { toast("That mini-game is not available yet."); return false; }
+  arcadePrev = {
+    mode: mode(),
+    sid: L.sid,
+    pos: (L.built && L.pos) ? { x: L.pos.x, y: L.pos.y, z: L.pos.z } : null,
+    yaw: L.yaw,
+    zone: L.zone
+  };
+  if (L.built && arcadePrev.pos) persistSavedWorldPos(arcadePrev);
+  pendingMg = { sid, id, fromClassic: mode() === "classic", arcade: true, returnArcade: true };
+  if (mode() !== "walk") { W.mode = "walk"; W.seenIntro = true; saveW(); syncChips(); }
+  if (L.phase === "active" && L.sid === sid && L.built) launchPendingMg();
+  else if (L.phase === "panel" && L.sid === sid && L.built) { resume(); launchPendingMg(); }
+  else enterLevel(sid);
+  return true;
+}
 function launchPendingMg() {
-  const p = pendingMg; if (!p || !MGM) return; pendingMg = null;
+  const p = pendingMg; if (!p) return;
+  if (!MGM) {
+    pendingMg = null;
+    if (p.arcade && window.ABRPG && window.ABRPG.refundArcade) {
+      window.ABRPG.refundArcade(p.sid, p.id, "", "mg-unavailable");
+      toast("Mini-game system is unavailable. Your ⭐ 10 was refunded.");
+      backToArcade();
+    }
+    return;
+  }
+  pendingMg = null;
   closeCard();
-  const rid = "mg-" + p.sid + "-" + p.id;
-  const rings = (L.lvl && L.lvl.rings) || [];
-  const r = rings.find(q => q.def && q.def.id === rid);
-  if (r) window.__world.teleport(r.def.x, r.def.z);
-  setTimeout(() => { if (L.phase === "active" && MGM && MGM.open) MGM.open(p.sid, p.id, { fromClassic: p.fromClassic }); }, 250);
+  if (!p.arcade) {
+    const rid = "mg-" + p.sid + "-" + p.id;
+    const rings = (L.lvl && L.lvl.rings) || [];
+    const r = rings.find(q => q.def && q.def.id === rid);
+    if (r) window.__world.teleport(r.def.x, r.def.z);
+  }
+  setTimeout(() => {
+    if (L.phase === "active" && MGM && MGM.open) {
+      MGM.open(p.sid, p.id, { fromClassic: p.fromClassic, arcade: !!p.arcade, returnArcade: !!p.returnArcade });
+    } else if (p.arcade && window.ABRPG && window.ABRPG.refundArcade) {
+      window.ABRPG.refundArcade(p.sid, p.id, "", "launch-timeout");
+      toast("Could not start that mini-game. Your ⭐ 10 was refunded.");
+      backToArcade();
+    }
+  }, 250);
+}
+async function backToArcade() {
+  if (arcadeRestoring) return;
+  const prev = arcadePrev; arcadePrev = null;
+  const wasClassic = prev && prev.mode === "classic";
+  const crossLand = !!(prev && prev.sid && prev.sid !== L.sid);
+  if (prev && prev.pos) persistSavedWorldPos(prev);
+  if (wasClassic) {
+    W.mode = "classic"; W.seenIntro = true; saveW();
+    if (L.phase !== "off") { ++_enterSeq; closeCard(); setPhase("off"); }
+    if (crossLand) { L.sid = prev.sid; }
+    if (prev && prev.pos && L.pos) {
+      L.pos.set(prev.pos.x, prev.pos.y, prev.pos.z);
+      L.yaw = prev.yaw;
+      if (prev.zone) L.zone = prev.zone;
+    }
+    syncChips();
+    if (window.ABRPG && window.ABRPG.arcade) window.ABRPG.arcade({ fromWorld: false });
+  } else if (crossLand) {
+    const seq = ++arcadeRestoreSeq;
+    arcadeRestoring = true;
+    syncChips();
+    try {
+      await enterLevel(prev.sid, { restorePos: prev, openArcade: true });
+    } finally {
+      if (seq === arcadeRestoreSeq) arcadeRestoring = false;
+    }
+    if (seq !== arcadeRestoreSeq) return;
+    setPhase("panel");
+    syncChips();
+    if (window.ABRPG && window.ABRPG.arcade) window.ABRPG.arcade({ fromWorld: true });
+  } else {
+    if (prev && prev.pos && L.pos) {
+      L.pos.set(prev.pos.x, prev.pos.y, prev.pos.z);
+      L.yaw = prev.yaw;
+      if (prev.zone) L.zone = prev.zone;
+    }
+    setPhase("panel");
+    syncChips();
+    if (window.ABRPG && window.ABRPG.arcade) window.ABRPG.arcade({ fromWorld: true });
+  }
+  window.scrollTo(0, 0);
 }
 function backToClassicScreens(sid) {
   W.mode = "classic"; W.seenIntro = true; saveW();
@@ -891,6 +995,7 @@ function backToClassicScreens(sid) {
 }
 
 function setMode(m, enterNow) {
+  if (arcadeRestoring) { toast("Returning to your land… please wait a moment."); return; }
   if (MGM && MGM.active && MGM.active()) { toast("Finish or pause the mini-game first."); return; }
   if (failed && m === "walk") { toast("Walk mode isn’t available on this device, so the classic screens are on."); return; }
   W.mode = m; W.seenIntro = true; saveW();
@@ -970,10 +1075,13 @@ window.ABWorld = {
   },
   get mode() { return mode(); }, get phase() { return L.phase; },
   miniGames: (sid) => miniGameList(sid),
+  allMiniGames: () => allMiniGames(),
   playMiniGame: (sid, id) => playMiniGame(sid, id),
+  playArcadeGame: (sid, id) => playArcadeGame(sid, id),
+  isArcadeRestoring: () => arcadeRestoring,
 };
 // the topbar 🗺️ Map button is the player choosing the map: let it through (capture phase runs first)
-document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest("#btn-home")) { L.userMap = true; setTimeout(() => { L.userMap = false; }, 0); } }, true);
+document.addEventListener("click", e => { if (e.target && e.target.closest && e.target.closest("#btn-home")) { if (arcadeRestoring) { e.preventDefault(); e.stopPropagation(); toast("Returning to your land… please wait a moment."); return; } L.userMap = true; setTimeout(() => { L.userMap = false; }, 0); } }, true);
 // v2.3: inside a world panel, the results' own "🗺️ Map" buttons return to Beringia (the top-bar 🗺️ Map is the real map), so say so
 const relabelMap = () => { if (failed || mode() !== "walk" || L.phase !== "panel") return;
   document.querySelectorAll("#screen #b-map").forEach(b => { if (b.dataset.wmap) return; b.dataset.wmap = "1"; b.textContent = BACK[L.sid]; b.title = "Back into the walkable world. The 🗺️ Map button at the top opens the world map."; }); };
@@ -1046,7 +1154,7 @@ async function ensureBuilt(sid = L.sid) {
     let [B, H, G, T, SPK, MA] = await Promise.all([import(sid === "s9" ? "./world/independence.js" : sid === "s8" ? "./world/boston74.js" : sid === "s7" ? "./world/frontier.js" : sid === "s6" ? "./world/thirteen.js" : sid === "s5" ? "./world/colonies.js" : sid === "s4" ? "./world/empires.js" : sid === "s3" ? "./world/voyage.js" : sid === "s2" ? "./world/nations.js" : "./world/beringia.js"), import("./world/hero3d.js"), import("./world/gfx.js"), import("./world/toon.js"), import("./world/sparks.js"), import("./world/merge-ao.js")]);
     if (!L.mods) L.mods = { B, H, G };
     const rings = sid === "s9" ? ringDefsS9(B) : sid === "s8" ? ringDefsS8(B) : sid === "s7" ? ringDefsS7(B) : sid === "s6" ? ringDefsS6(B) : sid === "s5" ? ringDefsS5(B) : sid === "s4" ? ringDefsS4(B) : sid === "s3" ? ringDefsS3(B) : sid === "s2" ? ringDefsS2(B) : ringDefs(B);
-    try { MGM = MGM || await import("./world/minigames/index.js"); MGM.attach({ THREE, L, keys, joy, toast, esc, supportY, clearHeld, snapCam: () => placeCamera(0, true), returnClassic: backToClassicScreens, renderer }); rings.push(...MGM.ringDefs(sid)); } catch (e) { console.warn("mini-games off", e); }   // v2.9 mini-games (world/minigames)
+    try { MGM = MGM || await import("./world/minigames/index.js"); MGM.attach({ THREE, L, keys, joy, toast, esc, supportY, clearHeld, snapCam: () => placeCamera(0, true), returnClassic: backToClassicScreens, returnArcade: backToArcade, renderer }); rings.push(...MGM.ringDefs(sid)); } catch (e) { console.warn("mini-games off", e); }   // v2.9 mini-games (world/minigames)
     const aoHolder = new THREE.Group(); aoHolder.name = "contact-ao"; aoHolder.userData.noMerge = true;   // the AO helper adds its mesh here
     const mergeAO = MA.createMergeAO(THREE, aoHolder, { groundH: B.groundH });
     // v3.5.1: leave boats and canoes unmerged so they can pitch and roll on the shared wave function
@@ -1163,7 +1271,7 @@ function placeStart(zone) {
   if (zone === "cave") { L.zone = "cave"; L.pos.set(B.CAVE_X, 0, 5); L.yaw = Math.PI; }
   else { L.zone = "out"; L.pos.set(0, B.groundH(0, -4), -4); L.yaw = 0; }
 }
-async function enterLevel(sid = L.sid) {
+async function enterLevel(sid = L.sid, opts) {
   const enterSeq = ++_enterSeq;
   const from = L.sid; if (L.phase !== "off" && from !== sid) saveWorldPos();
   const ok = await ensureBuilt(sid);
@@ -1192,14 +1300,25 @@ async function enterLevel(sid = L.sid) {
     else placeStart("out");
     L.camYaw = L.yaw; L.dz.snap(L.yaw); L.th.reset(); L.manualT = 0;
   }
+  if (opts && opts.restorePos && opts.restorePos.pos && L.pos) {
+    L.pos.set(opts.restorePos.pos.x, opts.restorePos.pos.y, opts.restorePos.pos.z);
+    L.yaw = opts.restorePos.yaw;
+    if (opts.restorePos.zone) L.zone = opts.restorePos.zone;
+    L.camYaw = L.yaw; L.dz.snap(L.yaw); L.th.reset(); L.manualT = 0;
+  }
   buildHero(); moveHeroTo(L.pos.x, L.pos.z, L.zone); compassSetup(sid); evictOldLevels(sid);
   document.getElementById("w-era").textContent = sid === "s9" ? "Section 9 · Independence Declared, 1775–1776 · Lexington and Concord April 19, Breed’s Hill June 17, Cambridge July 3, 1775; Philadelphia, July 1776" : sid === "s8" ? "Section 8 · The Road to Revolution, 1763–1775 · Boston: the Liberty Tree 1765, King Street 1770, the Tea Party 1773; Philadelphia 1774" : sid === "s7" ? "Section 7 · The French and Indian War, 1754–1763 · the Ohio frontier, Fort Necessity 1754, Albany 1754, Quebec 1759" : sid === "s6" ? "Section 6 · The Thirteen Colonies to 1754 · Charles Town, Williamsburg, the Great Awakening, Philadelphia, Boston, Albany 1754" : sid === "s5" ? "Section 5 · Jamestown and Plymouth · Roanoke 1587, James Fort 1607, the General Assembly 1619, the Mayflower Compact 1620" : sid === "s4" ? "Section 4 · Three Empires c. 1610 · St. Augustine 1565, Quebec 1608, Santa Fe about 1610, New Amsterdam 1624–26" : sid === "s3" ? "Section 3 · The Voyage of 1492 · Palos, Spain to the Caribbean, 1492–1493" : sid === "s2" ? "Section 2 · Native Nations of North America · about 1000 to the 1500s" : "Section 1 · Ice Age Beringia · more than 14,000 years ago";
+  if (opts && opts.openArcade) {
+    setPhase("panel");
+    syncChips();
+    return;
+  }
   setPhase("active");
   if (pendingMg) setTimeout(() => { if (L.phase === "active") launchPendingMg(); }, 350);
   else if (!W.seen[sid === "s9" ? "help9" : sid === "s8" ? "help8" : sid === "s7" ? "help7" : sid === "s6" ? "help6" : sid === "s5" ? "help5" : sid === "s4" ? "help4" : sid === "s3" ? "help3" : sid === "s2" ? "help2" : "help"]) setTimeout(() => { if (L.phase === "active" && !L.cardOpen) helpCard(); }, 400);
 }
 function resume() { if (!L.built) { enterLevel(); return; } buildHero(); setPhase("active"); }
-function resumeOrEnter() { if (L.phase === "panel") resume(); else window.ABRPG.enterSection(L.sid); }
+function resumeOrEnter() { if (arcadeRestoring) return; if (L.phase === "panel") resume(); else window.ABRPG.enterSection(L.sid); }
 function openPanel(fn) {
   closeCard(); saveWorldPos();
   window.ABRPG.touchSection(L.sid);      // same "lessons" bookkeeping a Classic section visit does (never touches a running Trial)

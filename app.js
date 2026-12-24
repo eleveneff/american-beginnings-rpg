@@ -604,14 +604,50 @@
     if (!S.players[sid]) charSelect(sid); else sectionIntro(sid);
   }
   function charSelect(sid) {
-    var s = sectionById(sid), gender = currentPlayer().gender === "boy" ? "boy" : "girl";
+    var s = sectionById(sid), prev = currentPlayer(), hasPrev = Object.keys(S.players || {}).length > 0;
+    var gender = prev.gender === "boy" ? "boy" : "girl";
     var initNames = gender === "girl" ? C.girlNames : C.boyNames;
-    var name = initNames && initNames.length ? initNames[0] : null;
+    var name = (hasPrev && prev.name) ? prev.name : (initNames && initNames.length ? initNames[0] : null);
+    var editing = !hasPrev;
     var sndSaved = null;
     try { sndSaved = JSON.parse(localStorage.getItem("americanBeginningsRPG_sound") || "null"); } catch (e) { }
     var sndAsked = !!(sndSaved && sndSaved.asked);
     var sndOn = sndSaved && typeof sndSaved.on === "boolean" ? sndSaved.on : true;
+    function applySoundChoice() {
+      if (!sndAsked && !(window.__world && window.__world.quiet)) {
+        try {
+          if (window.ABAudio && typeof window.ABAudio.setOn === "function") window.ABAudio.setOn(sndOn);
+          var askEl = document.getElementById("snd-ask"); if (askEl) askEl.remove();
+        } catch (e) { }
+      }
+    }
+    function startWith(g, nm) {
+      applySoundChoice();
+      S.players[sid] = { gender: g === "boy" ? "boy" : "girl", name: String(nm).slice(0, 20), at: now() };
+      save(); renderHero(); sectionIntro(sid);
+    }
     function draw() {
+      if (!editing && hasPrev && prev.name) {
+        var qh = '<div class="panel quick-hero"><h2>' + s.icon + " " + esc(s.title) + '</h2>' +
+          '<div class="qh-row"><div class="qh-avatar">' + heroSVG({ gender: gender }) + '</div>' +
+          '<div class="qh-copy"><p>Ready to continue as <b>' + esc(prev.name) + '</b>?</p>';
+        if (!sndAsked) {
+          qh += '<div class="pick-sound"><b>Sound:</b> <button type="button" class="chip' + (sndOn ? " sel" : "") + '" id="cs-snd-on">🔊 Sound on</button><button type="button" class="chip' + (!sndOn ? " sel" : "") + '" id="cs-snd-off">🔇 Sound off</button></div>';
+        }
+        qh += '<div class="qh-btns"><button class="btn gold" id="b-start-as">Start as ' + esc(prev.name) + ' ▶</button>' +
+          '<button class="btn alt" id="b-change-hero">Change hero</button></div></div></div></div>';
+        show(qh);
+        window.__abrpgCharSelect = !sndAsked;
+        if (!sndAsked) { var askElQ = document.getElementById("snd-ask"); if (askElQ) askElQ.remove(); }
+        if (!sndAsked) {
+          on("cs-snd-on", function () { sndOn = true; draw(); });
+          on("cs-snd-off", function () { sndOn = false; draw(); });
+        }
+        document.getElementById("hero").innerHTML = heroSVG({ gender: gender });
+        on("b-start-as", function () { startWith(gender, prev.name); });
+        on("b-change-hero", function () { editing = true; draw(); });
+        return;
+      }
       var names = gender === "girl" ? C.girlNames : C.boyNames;
       if (!name && names && names.length) name = names[0];
       var h = '<div class="panel"><h2>' + s.icon + " " + esc(s.title) + " · Who are you?</h2><p>Ready to go! Tap <b>Begin</b> right away, or customize your hero" + (!sndAsked ? " and sound" : "") + " below.</p>" +
@@ -635,13 +671,7 @@
       on("b-go", function () {
         var c = document.getElementById("custom").value.trim();
         var nm = c || name; if (!nm) { toast("Pick a name or type your own!"); return; }
-        if (!sndAsked && !(window.__world && window.__world.quiet)) {
-          try {
-            if (window.ABAudio && typeof window.ABAudio.setOn === "function") window.ABAudio.setOn(sndOn);
-            var askEl = document.getElementById("snd-ask"); if (askEl) askEl.remove();
-          } catch (e) { }
-        }
-        S.players[sid] = { gender: gender, name: nm.slice(0, 20), at: now() }; save(); renderHero(); sectionIntro(sid);
+        startWith(gender, nm);
       });
     }
     renderHero(); draw();
@@ -916,8 +946,16 @@
     }
     return null;
   }
+  var quizStreak = 0, activeQuizKeyFn = null; /* R7: session-only streak; R3: active key listener cleanup */
+  function streakLabel(n) {
+    if (n >= 10) return "🔥 " + n + " streak · Unstoppable!";
+    if (n >= 5) return "🔥 " + n + " streak · On fire!";
+    if (n >= 3) return "🔥 " + n + " streak!";
+    return "";
+  }
   function askHTML(q, label) {
-    var h = '<div class="qmeta"><span>' + label + '</span><span class="qtype">' + { mc: "Multiple choice", vocab: "Vocabulary", fill: "Fill in the blank", short: "Short answer" }[q.type] + "</span></div>";
+    var sk = quizStreak >= 2 ? ' <span class="qstreak">🔥 ' + quizStreak + ' in a row</span>' : "";
+    var h = '<div class="qmeta"><span>' + label + sk + '</span><span class="qtype">' + { mc: "Multiple choice", vocab: "Vocabulary", fill: "Fill in the blank", short: "Short answer" }[q.type] + "</span></div>";
     if (q.type === "vocab") h += "<h2>What does <u>" + esc(q.term) + "</u> mean?</h2>";
     else h += "<h2>" + esc(q.q).replace(/_{3,}/g, '<span style="border-bottom:3px solid #5b3a1a;padding:0 2em"></span>') + "</h2>";
     if (q.type === "mc" || q.type === "vocab") {
@@ -931,20 +969,33 @@
     return h + '<div id="fb"></div>';
   }
   function wireAnswer(q, cb) {
-    var answered = false;
+    if (activeQuizKeyFn) { document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; }
+    var answered = false, lastOk = false, chs = $all(".choice", $screen);
+    function advance() {
+      if (!answered) return;
+      if (activeQuizKeyFn) { document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; }
+      cb(lastOk);
+    }
     function done(ok) {
-      if (answered) return; answered = true;
-      if (window.ABAudio) ABAudio.play(ok ? "ok" : "bad");
+      if (answered) return; answered = true; lastOk = ok;
+      if (ok) quizStreak++; else quizStreak = 0;
+      var pitch = ok ? Math.min(1.42, 1 + Math.max(0, quizStreak - 1) * 0.05) : 1;
+      if (window.ABAudio) ABAudio.play(ok ? "ok" : "bad", pitch);
       var fb = document.getElementById("fb");
       var correct = (q.type === "mc" || q.type === "vocab") ? q.choices[0] : (q.display || q.accept[0]);
       var star = ok && !S.qStar[q.id] ? ' <span class="star-pop">+' + C.stars.perQuestion + " ⭐</span>" : "";
-      fb.innerHTML = '<div class="feedback ' + (ok ? "ok" : "no") + '">' + (ok ? "✅ <b>Correct!</b>" + star + " " : "❌ <b>Not quite.</b> The answer is <b>" + esc(correct) + "</b>. ") + esc(q.explain || "") + '</div><button class="btn" id="b-cont">Continue ▶</button>';
-      on("b-cont", function () { cb(ok); });
+      var sl = ok ? streakLabel(quizStreak) : "";
+      var streakHtml = sl ? ' <span class="streak-pill' + (quizStreak >= 10 ? " mega" : quizStreak >= 5 ? " hot" : "") + '">' + sl + "</span>" : "";
+      fb.innerHTML = '<div class="feedback tap-next ' + (ok ? "ok" : "no") + '" id="fb-box" title="Tap or press Enter/Space to continue">' +
+        (ok ? "✅ <b>Correct!</b>" + star + streakHtml + " " : "❌ <b>Not quite.</b> The answer is <b>" + esc(correct) + "</b>. ") +
+        esc(q.explain || "") + '</div><button class="btn" id="b-cont">Continue ▶</button>';
+      on("b-cont", advance);
+      var fbBox = document.getElementById("fb-box"); if (fbBox) fbBox.onclick = advance;
       var bc = document.getElementById("b-cont"); if (bc) bc.focus();
     }
-    var chs = $all(".choice", $screen);
     chs.forEach(function (b) {
       b.onclick = function () {
+        if (answered) return;
         var ok = b.getAttribute("data-ci") === "0";
         chs.forEach(function (x) { x.disabled = true; if (x.getAttribute("data-ci") === "0") x.classList.add("right"); });
         if (!ok) b.classList.add("wrong");
@@ -953,13 +1004,27 @@
     });
     var f = document.getElementById("f-ans");
     if (f) {
-      var inp = document.getElementById("ans"); setTimeout(function () { inp.focus(); }, 50);
+      var inp = document.getElementById("ans"); setTimeout(function () { if (inp) inp.focus(); }, 50);
       f.onsubmit = function (e) {
         e.preventDefault(); if (answered) return;
         if (!inp.value.trim()) { toast("Type an answer first!"); return; }
         inp.disabled = true; done(checkTyped(q, inp.value));
       };
     }
+    activeQuizKeyFn = function (e) {
+      if (!document.getElementById("fb")) {
+        document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; return;
+      }
+      var tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!answered && chs.length && e.key >= "1" && e.key <= "4") {
+        var idx = parseInt(e.key, 10) - 1;
+        if (chs[idx] && !chs[idx].disabled) { e.preventDefault(); chs[idx].click(); }
+      } else if (answered && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault(); advance();
+      }
+    };
+    document.addEventListener("keydown", activeQuizKeyFn);
   }
   function afterAnswer(sid, q, ok, next) {
     recordTopic(sid, q, ok);
@@ -972,12 +1037,34 @@
      "Buy it now" button is offered; "#b-ok" always continues without buying. */
   function gearUnlockedN() { return C.sections.reduce(function (n, s) { return n + ((S.sections[s.id] || {}).gearEarned || 0); }, 0); }
   function gearUnlockedModal(g, next) {
-    var it = ITEMS[g.key], can = S.stars.balance >= it.price, mk = marketById(it.market), eq = Object.assign({}, S.equip);
-    if (it.art && it.slot !== "pack") eq[it.slot] = it.key;
-    modal('<div class="panel big-reward unlock-card"><div class="reward-hero sm">' + heroSVG({ equip: eq }) + '</div><h2>🔓 Unlocked: ' + it.icon + " " + esc(it.name) + '!</h2><p class="star-pop">+' + (C.stars.gear || 10) + " ⭐ for " + C.correctPerGear + " more correct answers</p><p>" + esc(it.desc || "") + "</p><p>" +
+    var it = ITEMS[g.key], can = S.stars.balance >= it.price, mk = marketById(it.market);
+    var canTry = !!(it.art && it.slot !== "pack"), tryOn = canTry;
+    if (window.ABAudio && window.ABAudio.play) try { window.ABAudio.play("star"); } catch (e) { }
+    function previewEquip() {
+      var eq = Object.assign({}, S.equip);
+      if (canTry && tryOn) eq[it.slot] = it.key;
+      return eq;
+    }
+    var sparks = '<span class="sp s1"></span><span class="sp s2"></span><span class="sp s3"></span><span class="sp s4"></span><span class="sp s5"></span><span class="sp s6"></span>';
+    modal('<div class="panel big-reward unlock-card"><div class="unlock-stage"><div class="spark-burst" aria-hidden="true">' + sparks + '</div>' +
+      '<div class="reward-hero unlock-hero" id="unlock-hero-box">' + heroSVG({ equip: previewEquip() }) + '</div></div>' +
+      '<h2>🔓 Unlocked: ' + it.icon + " " + esc(it.name) + '!</h2><p class="star-pop">+' + (C.stars.gear || 10) + " ⭐ for " + C.correctPerGear + " more correct answers</p>" +
+      (canTry ? '<p class="try-on-note" id="try-on-note">Previewing on your hero (visual only — not purchased yet)</p>' : '') +
+      '<p>' + esc(it.desc || "") + "</p><p>" +
       (can ? "It costs <b>⭐ " + it.price + "</b> (you have ⭐ " + S.stars.balance + "). Buy it now, or later at the " + esc(mk ? mk.name : "market") + "."
         : "It costs <b>⭐ " + it.price + "</b>. You have ⭐ " + S.stars.balance + ", so you need ⭐ " + (it.price - S.stars.balance) + " more. Keep answering, playing activities, and earning badges; it waits for you at the " + esc(mk ? mk.name : "market") + ".") + "</p>" +
-      (can ? '<button class="btn gold" id="b-buy-now">Buy it now ⭐ ' + it.price + "</button>" : "") + '<button class="btn alt" id="b-ok">' + (can ? "Later ▶" : "Keep going ▶") + "</button></div>");
+      '<div class="unlock-btns">' +
+      (canTry ? '<button class="btn alt" id="b-try-on">👀 Preview off</button>' : '') +
+      (can ? '<button class="btn gold" id="b-buy-now">Buy it now ⭐ ' + it.price + "</button>" : "") +
+      '<button class="btn alt" id="b-ok">' + (can ? "Later ▶" : "Keep going ▶") + "</button></div></div>");
+    if (canTry) {
+      on("b-try-on", function () {
+        tryOn = !tryOn;
+        var hb = document.getElementById("unlock-hero-box"); if (hb) hb.innerHTML = heroSVG({ equip: previewEquip() });
+        var tb = document.getElementById("b-try-on"); if (tb) tb.textContent = tryOn ? "👀 Preview off" : "✨ Try it on";
+        var tn = document.getElementById("try-on-note"); if (tn) tn.textContent = tryOn ? "Previewing on your hero (visual only — not purchased yet)" : "Showing your current gear";
+      });
+    }
     on("b-ok", function () { closeModal(); next(); });
     on("b-buy-now", function () { closeModal(); confirmBuy(it, function () { renderHero(); next(); }, next); });
   }

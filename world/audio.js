@@ -81,7 +81,7 @@ const SFX = {
   splash: () => noise(0.22, 0.42, 600),
   thunk: () => beep(130, 0.1, 'sine', 0.7),
   click: () => beep(720, 0.04, 'square', 0.22),
-  ok: () => { beep(523, 0.08, 'triangle', 0.55); setTimeout(() => beep(784, 0.12, 'triangle', 0.6), 70); },
+  ok: (p = 1) => { const f = Math.max(0.9, Math.min(1.5, Number(p) || 1)); beep(523 * f, 0.08, 'triangle', 0.55); setTimeout(() => beep(784 * f, 0.12, 'triangle', 0.6), 70); },
   bad: () => beep(196, 0.16, 'square', 0.32, 110),
   fire: () => noise(0.28, 0.22, 400),
   hoof: () => beep(90, 0.07, 'sine', 0.45),
@@ -102,10 +102,10 @@ const SFX = {
 };
 
 const lastPlay = {};   // v4.0 (Gemini #32): the same cue within 50 ms is dropped, so a button mash cannot stack a dozen oscillators
-export function play(name) {
+export function play(name, arg) {
   if (silenced() || !name) return;
   const tn = (typeof performance !== 'undefined' ? performance.now() : Date.now()); if (tn - (lastPlay[name] || -1e9) < 50) return; lastPlay[name] = tn;
-  try { SFX[name] && SFX[name](); } catch (e) { }
+  try { SFX[name] && SFX[name](arg); } catch (e) { }
 }
 
 export function foot(surface, dt, moving) {

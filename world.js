@@ -1486,7 +1486,41 @@ function requestUse() {
   return false;
 }
 function useRing() { return requestUse(); }
-function refreshRings() { const { setRingState } = L.mods.B; for (const r of L.lvl.rings.concat(L.cave.rings)) setRingState(r, r.def.state()); L.lvl.setGateOpen(hasCloak()); }
+function flashRingGold(r, targetState) {
+  if (!r || !r.disc || !r.disc.material || !r.disc.material.color) return;
+  if (r._flashTimer) { clearTimeout(r._flashTimer); r._flashTimer = 0; }
+  const { RING_COL } = L.mods.B || {};
+  const endHex = (RING_COL && (RING_COL[targetState] || RING_COL.done)) || '#5ab0ff';
+  r.disc.material.color.set('#ffd84a');
+  if (r.beam && r.beam.material && r.beam.material.color) { r.beam.material.color.set('#ffd84a'); r.beam.material.opacity = 0.85; }
+  r._flashTimer = setTimeout(() => {
+    r._flashTimer = 0;
+    const c = (RING_COL && (RING_COL[r.state] || RING_COL.done)) || endHex;
+    try {
+      r.disc.material.color.set(c);
+      if (r.beam && r.beam.material && r.beam.material.color) { r.beam.material.color.set(c); r.beam.material.opacity = r.state === 'locked' ? 0.25 : r.state === 'new' ? 0.6 : 0.4; }
+    } catch (e) { }
+  }, 650);
+}
+function celebrateRingComplete(r, targetState) {
+  const ry = r.group ? r.group.position.y : (L.pos ? L.pos.y : 0);
+  if (L.sparks && L.sparks.emit) L.sparks.emit(new THREE.Vector3(r.def.x, ry + 0.6, r.def.z), 48, ["#ffd84a", "#fff2b0", "#ffffff"], { speed: 0.6, life: 1.0, up: 0.95 });
+  try { if (window.ABAudio && window.ABAudio.play) window.ABAudio.play("star"); } catch (e) { }
+  flashRingGold(r, targetState);
+}
+function refreshRings() {
+  const { setRingState } = L.mods.B;
+  for (const r of L.lvl.rings.concat(L.cave.rings)) {
+    const prev = r._prevState;
+    const ns = r.def.state();
+    setRingState(r, ns);
+    r._prevState = ns;
+    if (prev !== undefined && (prev === "new" || prev === "locked") && (ns === "done" || ns === "star")) {
+      celebrateRingComplete(r, ns);
+    }
+  }
+  L.lvl.setGateOpen(hasCloak());
+}
 // v2.3: the objective names the next unfinished marker along the trail at or ahead of her (projected onto the PATH
 // polyline), not the first unfinished one from camp. Gate first while she has no cloak; the cave door when nothing is left ahead.
 function routeS(x, z) {

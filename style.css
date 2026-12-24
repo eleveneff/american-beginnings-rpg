@@ -440,7 +440,7 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .review-map-card .rm-pin.active .rm-dot{fill:#c0392b}
 .review-map-card .rm-pin.active .rm-pulse{opacity:1;animation:abPinPulse 1.7s ease-out infinite}
 .review-map-card .rm-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
-.review-map-card .rm-pill{min-height:44px;padding:.35rem .7rem;border-radius:999px;border:1.5px solid #2b4c6f;background:#fff;color:#1d3550;font:inherit;font-size:.82rem;font-weight:bold;cursor:pointer;touch-action:manipulation}
+.review-map-card .rm-pill{min-height:46px;padding:.35rem .7rem;border-radius:999px;border:1.5px solid #2b4c6f;background:#fff;color:#1d3550;font:inherit;font-size:.82rem;font-weight:bold;cursor:pointer;touch-action:manipulation}
 .review-map-card .rm-pill:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
 .review-map-card .rm-scroll-text p{margin:.45rem 0}
 .review-map-card .rm-pill.active{background:#c0392b;color:#fff;border-color:#7a1f16}
@@ -453,4 +453,11 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 #w-dots .w-dot-lbl{font-size:.72rem;opacity:.9;margin-left:2px;white-space:nowrap}
 @keyframes abRouteFlow{to{stroke-dashoffset:-28}}
 @keyframes abPinPulse{0%{transform:scale(.65);opacity:.95}100%{transform:scale(1.65);opacity:0}}
-@media (prefers-reduced-motion:reduce){.review-map-card .rm-route,.review-map-card .rm-pin.active .rm-pulse{animation:none}}
+.review-map-card .rm-pin-lbl{fill:#1d3550;font-weight:bold;paint-order:stroke;stroke:rgba(255,250,240,.94);stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.review-map-card .rm-pin.active .rm-pin-lbl{opacity:1}
+.review-map-card .rm-compass{pointer-events:none}
+.review-map-card .rm-comp-bg{fill:rgba(255,250,240,.88);stroke:#1d3550}
+.review-map-card .rm-comp-n{fill:#c0392b}
+.review-map-card .rm-comp-t{fill:#1d3550;font-weight:bold}
+.review-map-card .rm-scale-ln{stroke:#1d3550;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.review-map-card .rm-route,.review-map-card .rm-pin.active .rm-pulse{animation:none}.review-map-card .rm-pin-lbl{transition:none}}

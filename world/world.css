@@ -137,7 +137,7 @@ body.touch:has(#w-prompt:not([hidden])) #toast{bottom:15rem}
 /* Prompt lives in the bottom strip, between the stick and Use, so it no longer covers the hero */
 #w-prompt{
   left:50%; transform:translateX(-50%);
-  bottom:max(24px, env(safe-area-inset-bottom, 0px));
+  bottom:max(3.2rem, calc(env(safe-area-inset-bottom, 0px) + 2.6rem));
   z-index:9;
   min-height:48px; max-height:none;
   max-width:min(560px, calc(100vw - 17.5rem));

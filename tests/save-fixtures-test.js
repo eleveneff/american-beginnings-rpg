@@ -306,8 +306,8 @@ function buildFixtures(C, ITEMS, DYE_SECT) {
         s3: { x: 500, z: 0, yaw: 0 }, // out of bounds -> dropped
         s9: { x: 12, z: 100, yaw: 0.5 },
       },
-      // Future W2-6 R9-style unknown key must not throw
-      collectibles: { s1: ['c1', 'c2'] },
+      // W2-6 R9 collectibles must survive migrate + reload round-trip
+      collectibles: { s1: ['c2', 'c1', 'c1', '', 42], s4: ['c4-canoe', 'c4-portage'], badSec: ['x'] },
     },
   };
 }
@@ -494,6 +494,9 @@ function runNodeSuite() {
     assert.deepStrictEqual(w.at.s2, { x: 10, z: -5, yaw: 1.0 });
     assert.strictEqual(w.at.s3, undefined, 'out-of-bounds at.s3 dropped');
     assert.deepStrictEqual(w.at.s9, { x: 12, z: 100, yaw: 0.5 });
+    assert.deepStrictEqual(w.collectibles, { s1: ['c1', 'c2'], s4: ['c4-canoe', 'c4-portage'] }, 'collectibles s1/s4 sanitized & preserved');
+    const reloadedW = world.migrateW(JSON.parse(JSON.stringify(w)));
+    assert.deepStrictEqual(reloadedW.collectibles, { s1: ['c1', 'c2'], s4: ['c4-canoe', 'c4-portage'] }, 'collectibles survive JSON reload + re-migrate');
 
     for (const badVer of ['0x1', '1e1', '+1', 'abc', 0, -2, 1.5]) {
       const w2 = world.migrateW({ ver: badVer, read: { s1: [2] } });

@@ -130,10 +130,14 @@ function ok(cond, msg) {
     esc: (x) => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     md: (x) => String(x || ''),
     scrollBody: (l) => '<div class="SHOULD-NOT-BE-IN-EXPANDER">' + (l.videoKey || '') + '</div>',
-    isFinite, Math, String, Number, Array,
+    isFinite, Math, String, Number, Array, URL,
   };
+  const sbStart = app.indexOf('function sourceBlock(l)');
+  const sbEnd = app.indexOf('function goDeeperList(');
+  assert(sbStart >= 0 && sbEnd > sbStart, 'could not extract sourceBlock()');
+  const sbFn = app.slice(sbStart, sbEnd);
   vm.createContext(sandbox);
-  vm.runInContext(mapFn + '\nthis.reviewRoutePath = reviewRoutePath;\nthis.reviewMiniMapHTML = reviewMiniMapHTML;\nthis.reviewKeyFactsBlock = reviewKeyFactsBlock;', sandbox);
+  vm.runInContext(sbFn + '\n' + mapFn + '\nthis.sourceBlock = sourceBlock;\nthis.reviewRoutePath = reviewRoutePath;\nthis.reviewMiniMapHTML = reviewMiniMapHTML;\nthis.reviewKeyFactsBlock = reviewKeyFactsBlock;', sandbox);
 
   // 1) All 19 non-video lessons produce non-empty Quick Recap from l.text (including src9a & voices3)
   let nonVideoCount = 0;
@@ -147,7 +151,8 @@ function ok(cond, msg) {
         const block = sandbox.reviewKeyFactsBlock(s, l, { topic: l.topic });
         ok(block.includes('🔑 Quick Recap:') && block.includes('<p>'), 'non-video lesson has Quick Recap: ' + s.id + '/' + l.topic);
         ok(!block.includes('SHOULD-NOT-BE-IN-EXPANDER'), 'expander excludes duplicate video/quiz scrollBody: ' + s.id + '/' + l.topic);
-        if (l.topic === 'src9a') sawSrc9a = true;
+        if (l.source) ok(block.includes('class="src-scroll'), 'source scroll includes sourceBlock inside expander: ' + s.id + '/' + l.topic);
+        if (l.topic === 'src9a') { sawSrc9a = true; ok(block.includes('src-quote') || block.includes('General Thomas Gage'), 'src9a expander includes primary-source excerpt'); }
         if (l.topic === 'voices3') sawVoices3 = true;
       }
     }
@@ -162,6 +167,7 @@ function ok(cond, msg) {
     geoCount++;
     const html = sandbox.reviewMiniMapHTML(s, gm.targets[0].q ? (s.questions.find((q) => q.id === gm.targets[0].q) || {}).topic : '');
     ok(html.includes('rm-land') && html.includes('clipPath'), s.id + ' mini-map renders C.mapGeo[' + gm.geo + '] coastline path & clipPath');
+    ok(html.includes('class="rm-pin-lbl"') && html.includes('class="rm-compass"'), s.id + ' mini-map includes active pin label and compass rose');
     const pillMatches = html.match(/class="rm-pill(?:\s|")/g) || [];
     ok(pillMatches.length === gm.targets.length, s.id + ' mini-map renders all ' + gm.targets.length + ' pills (got ' + pillMatches.length + ')');
   }
@@ -194,7 +200,11 @@ function ok(cond, msg) {
   const css = read('style.css');
   ok(css.includes('@keyframes abRouteFlow') && css.includes('@keyframes abPinPulse'), 'style.css defines route flow and pin pulse animations');
   ok(css.includes('prefers-reduced-motion:reduce') && css.includes('animation:none'), 'style.css honors prefers-reduced-motion');
-  ok(css.includes('.rm-pill{min-height:44px;'), 'style.css gives .rm-pill >= 44px iPad touch height');
+  const pm = css.match(/\.rm-pill\{[^}]*min-height:(\d+)px/);
+  ok(pm && Number(pm[1]) >= 46 && Number(pm[1]) * 0.97 >= 44, 'style.css gives .rm-pill >= 46px (>= 44px after 0.97 scale)');
+  ok(css.includes('.rm-pin.active .rm-pin-lbl{opacity:1}') && css.includes('.rm-compass{pointer-events:none}'), 'style.css styles active pin label and compass rose');
+  const wcss = read('world/world.css');
+  ok(/#w-prompt\{[^}]*bottom:max\(3\.2rem,/.test(wcss), 'world/world.css lifts #w-prompt above #w-keys on non-touch viewports');
   ok(css.includes('.rm-pin:focus-visible') && css.includes('.rm-pill:focus-visible'), 'style.css keeps visible :focus-visible rings on pins & pills');
 }
 

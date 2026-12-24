@@ -201,7 +201,7 @@ function findMakeRibbonSources() {
 
 function tryEvalMakeRibbon(rel, THREE) {
   const src = read(rel);
-  const fnMatch = src.match(/function makeRibbon\s*\(([^)]*)\)\s*\{/);
+  const fnMatch = src.match(/(?:function makeRibbon\s*\([^)]*\)\s*\{|(?:const|let|var)\s+makeRibbon\s*=\s*(?:function\s*)?\([^)]*\)\s*(?:=>\s*)?\{)/);
   if (!fnMatch) return null;
   const start = src.indexOf(fnMatch[0]);
   let i = start + fnMatch[0].length - 1, depth = 0;
@@ -213,16 +213,34 @@ function tryEvalMakeRibbon(rel, THREE) {
     }
   }
   const fn = src.slice(start, i);
-  const sandbox = { THREE, Math, console };
+  const sandbox = { THREE, Math, console, ownGeo: (g) => g };
+  // Pull in a sibling riverFrame helper if makeRibbon closes over one (canoe.js curved river).
+  const rf = src.match(/(?:const|let|var)\s+riverFrame\s*=\s*\([^)]*\)\s*=>\s*\{/);
+  let prefix = '';
+  if (rf) {
+    let j = src.indexOf(rf[0]) + rf[0].length - 1, d = 0
+    for (; j < src.length; j++) {
+      if (src[j] === '{') d += 1
+      if (src[j] === '}') {
+        d -= 1
+        if (d === 0) { j += 1; break }
+      }
+    }
+    prefix = src.slice(src.indexOf(rf[0]), j) + '\n'
+  }
   vm.createContext(sandbox);
-  vm.runInContext(fn + '\nthis.makeRibbon = makeRibbon;', sandbox);
+  vm.runInContext(prefix + fn + '\nthis.makeRibbon = makeRibbon;', sandbox);
   if (typeof sandbox.makeRibbon !== 'function') return null;
   const pathPts = [];
   for (let k = 0; k <= 12; k++) pathPts.push([Math.sin(k * 0.35) * 2.5, 0.05, k * 1.3]);
   let geo;
   try { geo = sandbox.makeRibbon(pathPts, 1.5); } catch (e) {
-    try { geo = sandbox.makeRibbon({ path: pathPts, halfW: 1.5 }); } catch (e2) { return { error: e2.message }; }
+    try { geo = sandbox.makeRibbon({ path: pathPts, halfW: 1.5 }); } catch (e2) {
+      try { geo = sandbox.makeRibbon({ z0: -12, z1: 58, seg: 56, across: 8, w: 10.6, y: 0.06, rep: 5 }); } catch (e3) { return { error: e3.message }; }
+    }
   }
+  const empty = (x) => { const gg = x && (x.geometry || x); return !gg || !gg.attributes || !gg.attributes.position || gg.attributes.position.count === 0; };
+  if (empty(geo)) { try { geo = sandbox.makeRibbon({ z0: -12, z1: 58, seg: 56, across: 8, w: 10.6, y: 0.06, rep: 5 }); } catch (e4) { return { error: e4.message }; } }
   if (!geo) return { error: 'makeRibbon returned empty' };
   const g = geo.geometry || geo;
   if (!g.attributes || !g.attributes.position) return { error: 'makeRibbon did not return a BufferGeometry' };

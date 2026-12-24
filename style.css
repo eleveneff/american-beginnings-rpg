@@ -391,3 +391,30 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .arcade-card .arc-status{font-weight:bold;margin-top:.2rem}
 .arcade-head .arc-help{background:rgba(255,244,210,.9);border:2px solid #9a7b3a;border-radius:10px;padding:.45rem .7rem;font-size:.88rem;line-height:1.35;margin:.45rem 0}
 .arcade-head .btn{min-height:44px}
+
+/* === Wave 1 Fun & Flow Quick Wins (JOH-75: R6, R7, R3, R5) === */
+.qstreak{display:inline-block;margin-left:.45rem;padding:.12rem .5rem;border-radius:999px;background:#fff0d1;border:1.5px solid #e08e0b;color:#8a4500;font-size:.82rem;font-weight:bold}
+.streak-pill{display:inline-block;margin:.08rem .3rem;padding:.1rem .5rem;border-radius:999px;background:#ffe0a3;border:2px solid #d97706;color:#78350f;font-size:.86rem;font-weight:bold}
+.streak-pill.hot{background:#ffd19c;border-color:#c2410c;color:#7c2d12}
+.streak-pill.mega{background:#ffe57a;border-color:#b45309;color:#6b21a8}
+.feedback.tap-next{cursor:pointer;min-height:44px}
+.quick-hero .qh-row{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;margin:.4rem 0 .2rem}
+.quick-hero .qh-avatar{width:112px;flex:0 0 auto}
+.quick-hero .qh-avatar svg{width:100%;height:auto;display:block}
+.quick-hero .qh-copy{flex:1 1 220px}
+.quick-hero .qh-btns{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.65rem}
+.quick-hero .qh-btns .btn,.unlock-card .unlock-btns .btn{min-height:44px;min-width:44px;touch-action:manipulation}
+.unlock-card{max-height:none;overflow:visible}
+.unlock-stage{position:relative;width:146px;height:146px;margin:0 auto .3rem;display:flex;align-items:center;justify-content:center}
+.reward-hero.unlock-hero{width:116px;margin:0;position:relative;z-index:2}
+.spark-burst{position:absolute;inset:0;pointer-events:none;z-index:1}
+.spark-burst .sp{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;background:#ffd84a;box-shadow:0 0 8px #ffb703;opacity:0;animation:abSparkPop .9s ease-out forwards}
+.spark-burst .s1{--dx:-58px;--dy:-42px;animation-delay:.02s}
+.spark-burst .s2{--dx:58px;--dy:-38px;animation-delay:.06s;background:#fff2b0}
+.spark-burst .s3{--dx:-62px;--dy:24px;animation-delay:.1s;background:#fff}
+.spark-burst .s4{--dx:64px;--dy:26px;animation-delay:.14s}
+.spark-burst .s5{--dx:0px;--dy:-66px;animation-delay:.08s;background:#fff2b0}
+.spark-burst .s6{--dx:10px;--dy:58px;animation-delay:.16s;background:#ffd84a}
+@keyframes abSparkPop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
+.try-on-note{font-size:.82rem;color:#6e4f28;font-style:italic;margin:.1rem 0 .25rem}
+.unlock-btns{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-top:.35rem}

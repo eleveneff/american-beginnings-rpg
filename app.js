@@ -337,6 +337,7 @@
     });
   }
   var toastT; function toast(msg) { var t = document.getElementById("toast"); t.innerHTML = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 3200); }
+  function hideToast() { clearTimeout(toastT); var t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
   var vidTimers = [];
   function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); window.__abrpgCharSelect = false; }
   function vrec(key) { return S.videos[key] || (S.videos[key] = { views: 0, captions: 0, ended: 0, checked: 0, best: 0, right: 0, wrong: 0, stars: 0, firstAt: now(), lastAt: null }); }
@@ -603,12 +604,12 @@
     }
     if (!S.players[sid]) charSelect(sid); else sectionIntro(sid);
   }
-  function charSelect(sid) {
+  function charSelect(sid, forceEdit) {
     var s = sectionById(sid), prev = currentPlayer(), hasPrev = Object.keys(S.players || {}).length > 0;
     var gender = prev.gender === "boy" ? "boy" : "girl";
     var initNames = gender === "girl" ? C.girlNames : C.boyNames;
     var name = (hasPrev && prev.name) ? prev.name : (initNames && initNames.length ? initNames[0] : null);
-    var editing = !hasPrev;
+    var editing = !!forceEdit || !hasPrev;
     var sndSaved = null;
     try { sndSaved = JSON.parse(localStorage.getItem("americanBeginningsRPG_sound") || "null"); } catch (e) { }
     var sndAsked = !!(sndSaved && sndSaved.asked);
@@ -623,6 +624,7 @@
     }
     function startWith(g, nm) {
       applySoundChoice();
+      vcSeen = {}; vcTick = 0;
       S.players[sid] = { gender: g === "boy" ? "boy" : "girl", name: String(nm).slice(0, 20), at: now() };
       save(); renderHero(); sectionIntro(sid);
     }
@@ -709,7 +711,7 @@
     show(h);
     on("b-l", function () { lesson(sid, 0, false); });
     on("b-t", function () { startTrial(sid); });
-    on("b-c", function () { delete S.players[sid]; save(); charSelect(sid); });
+    on("b-c", function () { delete S.players[sid]; vcSeen = {}; vcTick = 0; save(); charSelect(sid, true); });
     $all(".act-card", $screen).forEach(function (b) { b.onclick = function () { runActivity(sid, b.getAttribute("data-act")); }; });
     $all(".mg-launch", $screen).forEach(function (b) { b.onclick = function () { window.ABWorld.playMiniGame(sid, b.getAttribute("data-mg")); }; });
     renderHero();
@@ -733,7 +735,7 @@
         '<div class="video-ph vph2"><div class="vph-ic">🎞️</div><b>' + esc(v.title) + '</b><span class="vph-soon">' + (v.audio ? "Narrated fact tour · turn your sound on 🔊" : "Video coming soon") + '</span><button class="btn small gold vtour">▶ Play the ' + (v.audio ? "narrated " : "") + 'fact tour</button></div>' +
         '<div class="lower3" aria-live="polite"><span class="l3-n"></span><span class="l3-t"></span></div><div class="vprog"><i></i></div></div>' +
         '<div class="video-facts"><b>🔑 Key Facts: ' + esc(v.title) + "</b><ul>" + facts + "</ul></div>" +
-        '<div class="vcheck-bar"><button class="btn small vcheck-btn">🎬 What did you see? ' + (left ? "(+" + left * C.stars.videoCheck + " ⭐)" : "(review)") + "</button>" +
+        '<div class="vcheck-bar"><button class="btn small vcheck-btn"' + (left > v.check.length ? ' title="Up to +' + (Math.min(left, v.check.length) * C.stars.videoCheck) + ' ⭐ per sitting (' + (left * C.stars.videoCheck) + ' ⭐ left in pool)"' : '') + '>🎬 What did you see? ' + (left ? "(+" + Math.min(left, v.check.length) * C.stars.videoCheck + " ⭐)" : "(review)") + "</button>" +
         '<span class="vcheck-hint">' + (rec.checked ? "✅ Check done " + rec.best + "/" + v.check.length : "Watch to the end to unlock the check.") + "</span></div>" +
         '<div class="vcheck" hidden></div></div>';
     }
@@ -820,7 +822,7 @@
         var r = srcRec(l.topic); if (ok) r.right++; else r.wrong++;
         queue.shift(); if (!ok) queue.push(q.id);
         afterAnswer(sid, q, ok, step);
-      });
+      }, { noStreak: !!again });
       renderHero();
     }
     function results() {
@@ -919,7 +921,7 @@
         if (!again) first[q.id] = ok;
         queue.shift(); if (!ok) queue.push(q.id);
         afterAnswer(x.s.id, q, ok, step);
-      });
+      }, { noStreak: !!again });
       renderHero();
     }
     function done() {
@@ -968,17 +970,19 @@
     }
     return h + '<div id="fb"></div>';
   }
-  function wireAnswer(q, cb) {
+  function wireAnswer(q, cb, opts) {
     if (activeQuizKeyFn) { document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; }
-    var answered = false, lastOk = false, chs = $all(".choice", $screen);
+    var answered = false, advanced = false, lastOk = false, allowStreak = !(opts && opts.noStreak), chs = $all(".choice", $screen);
+    function modalOpen() { var m = document.getElementById("modal"); return !!(m && !m.classList.contains("hidden")); }
     function advance() {
-      if (!answered) return;
+      if (!answered || advanced || modalOpen()) return;
+      advanced = true;
       if (activeQuizKeyFn) { document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; }
       cb(lastOk);
     }
     function done(ok) {
       if (answered) return; answered = true; lastOk = ok;
-      if (ok) quizStreak++; else quizStreak = 0;
+      if (ok) { if (allowStreak) quizStreak++; } else quizStreak = 0;
       var pitch = ok ? Math.min(1.42, 1 + Math.max(0, quizStreak - 1) * 0.05) : 1;
       if (window.ABAudio) ABAudio.play(ok ? "ok" : "bad", pitch);
       var fb = document.getElementById("fb");
@@ -1015,6 +1019,7 @@
       if (!document.getElementById("fb")) {
         document.removeEventListener("keydown", activeQuizKeyFn); activeQuizKeyFn = null; return;
       }
+      if (modalOpen()) return;
       var tag = e.target && e.target.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (!answered && chs.length && e.key >= "1" && e.key <= "4") {
@@ -1114,7 +1119,7 @@
       wireAnswer(q, function (ok) {
         r.queue.shift(); if (!ok) r.queue.push(q.id);
         afterAnswer(r.sid, q, ok, nextReview);
-      });
+      }, { noStreak: true });
     });
     renderHero();
   }
@@ -1560,7 +1565,7 @@
       var x = qById(queue[0]), q = x.q, again = first[q.id] !== undefined;
       show('<div class="panel">' + askHTML(q, "🧠 Mastery review · " + (again ? '<span class="review-tag">TRY AGAIN</span>' : "Question " + (Object.keys(first).length + 1) + " of " + n)) + '</div><div class="panel" style="padding:.6rem 1rem"><button class="btn alt" id="b-rv-quit">◀ Stop review</button></div>');
       on("b-rv-quit", back);
-      wireAnswer(q, function (ok) { if (!again) first[q.id] = ok; queue.shift(); if (!ok) queue.push(q.id); afterAnswer(x.s.id, q, ok, step); });
+      wireAnswer(q, function (ok) { if (!again) first[q.id] = ok; queue.shift(); if (!ok) queue.push(q.id); afterAnswer(x.s.id, q, ok, step); }, { noStreak: !!again });
       renderHero();
     }
     step();
@@ -1942,7 +1947,7 @@
   document.getElementById("game-version").textContent = GAME_VERSION;
   window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, pendingReview: pendingReview, reviewGate: reviewGate, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, arcade: arcade, chargeArcade: chargeArcade, clearArcadeCharge: clearArcadeCharge, refundArcade: refundArcade, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
     /* v2.2 bridge for the walkable world (world.js). None of these add fields to the progress save. */
-    enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, openGoDeeper: openGoDeeper, renderHero: renderHero, save: save,
+    enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, hideToast: hideToast, closeModal: closeModal, openGoDeeper: openGoDeeper, renderHero: renderHero, save: save,
     touchSection: function (sid) { var st = sec(sid), ch = false; if (!st.startedAt) { st.startedAt = now(); ch = true; } if (!(S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) && !(S.run && S.run.sid === sid && S.run.phase === "lessons")) { S.run = { sid: sid, phase: "lessons" }; ch = true; } if (ch) save(); },
     /* v2.3: the ford's stepping stones play the same timeline activity in 3D. Same item keys, the same first-try
        star credit, the same first-miss logging and mastery review, and the same results screen: no new save fields. */

@@ -318,7 +318,7 @@ GAME_CONTENT.videos = {
         choices: ["Mohawk, Oneida, Onondaga, Cayuga, and Seneca", "Hopi, Zuni, and Navajo", "Lakota, Cheyenne, and Comanche", "Haida, Tlingit, and Kwakwaka'wakw"],
         explain: "These five nations united under the Great Law of Peace; the Tuscarora joined later." }
     ],
-    checkPool: [{"q": "What was the Great Law of Peace?", "choices": ["The founding agreement uniting the Iroquois Confederacy", "A Spanish treaty dividing South America", "A trade law passed by Parliament", "A rule requiring winter snow houses"], "explain": "The Mohawk, Oneida, Onondaga, Cayuga, and Seneca united under the Great Law of Peace."}, {"q": "How were wampum shell-bead belts used by the Iroquois?", "choices": ["To record agreements and honor ceremonies", "To measure ocean latitude", "To plow fields for winter wheat", "To waterproof cedar canoes"], "explain": "Wampum belts served as lasting records of treaties, agreements, and ceremonies."}]
+    checkPool: [{"q": "What was the Great Law of Peace?", "choices": ["The founding agreement uniting the Iroquois Confederacy", "A Spanish treaty dividing South America", "A trade law passed by Parliament", "A rule requiring winter snow houses"], "explain": "The Mohawk, Oneida, Onondaga, Cayuga, and Seneca united under the Great Law of Peace."}, {"q": "Which role did clan mothers hold in the Iroquois Confederacy?", "choices": ["Choosing and removing the sachems", "Leading deep-sea fishing voyages", "Collecting taxes for European kings", "Building stone pyramids for corn"], "explain": "In the Haudenosaunee system, clan mothers chose the sachems (male leaders) and could remove them."}]
   },
   "s2-southeast": {
     title: "The Southeast: Farming Towns and the Green Corn Ceremony",
@@ -637,7 +637,7 @@ GAME_CONTENT.videos = {
         choices: ["The first voyage all the way around the world", "The first landing in the Bahamas", "The first sea route to India", "The founding of Jamestown"],
         explain: "Magellan died in the Philippines, but the Victoria returned to Spain in 1522." }
     ],
-    checkPool: [{"q": "What did the Treaty of Tordesillas (1494) do?", "choices": ["Divided newly found lands between Spain and Portugal", "Ended the Seven Years' War between Britain and France", "Created the House of Burgesses in Virginia", "Guaranteed religious freedom in Pennsylvania"], "explain": "The 1494 Treaty of Tordesillas drew a line dividing new territories between Spain and Portugal."}, {"q": "Which single ship from Magellan's five-ship fleet made it back to Spain?", "choices": ["The Victoria", "The Santa María", "The Mayflower", "The Discovery"], "explain": "Out of five ships that departed in 1519, only the Victoria returned to Spain in 1522."}]
+    checkPool: [{"q": "Who was the new continent named after on Martin Waldseemüller's 1507 map?", "choices": ["Amerigo Vespucci", "John Cabot", "Ferdinand Magellan", "Prince Henry"], "explain": "On a 1507 map, Martin Waldseemüller named the new lands America after Amerigo Vespucci."}, {"q": "Which single ship from Magellan's five-ship fleet made it back to Spain?", "choices": ["The Victoria", "The Santa María", "The Mayflower", "The Discovery"], "explain": "Out of five ships that departed in 1519, only the Victoria returned to Spain in 1522."}]
   },
   "s3-columbian-exchange": {
     title: "The Columbian Exchange",
@@ -716,7 +716,7 @@ GAME_CONTENT.videos = {
         choices: ["St. Augustine—1565", "Santa Fe—1492", "Quebec—1532", "New Amsterdam—1519"],
         explain: "Spain founded St. Augustine in Florida in 1565." }
     ],
-    checkPool: [{"q": "Why is St. Augustine (founded 1565) historically notable?", "choices": ["It is the oldest continuously occupied European-founded city on the U.S. mainland", "It was the first English settlement in Virginia", "It served as the capital of New France", "It was founded by Dutch fur traders"], "explain": "St. Augustine holds that distinction among European-founded cities, while Indigenous towns are far older."}, {"q": "Which river did Hernando de Soto's expedition reach in 1541?", "choices": ["The Mississippi River", "The St. Lawrence River", "The Hudson River", "The Ohio River"], "explain": "De Soto reached the Mississippi in 1541, disrupting southeastern Native societies with violence."}]
+    checkPool: [{"q": "How far inland did Coronado's 1540–1542 expedition travel?", "choices": ["As far as present-day Kansas", "Only along the Florida coast", "North to Hudson Bay", "Across the Great Lakes to Maine"], "explain": "Coronado's expedition, which included many Indigenous Mexican allies, reached what is now Kansas."}, {"q": "Which river did Hernando de Soto's expedition reach in 1541?", "choices": ["The Mississippi River", "The St. Lawrence River", "The Hudson River", "The Ohio River"], "explain": "De Soto reached the Mississippi in 1541, disrupting southeastern Native societies with violence."}]
   },
   "s4-spanish-life": {
     title: "Life in New Spain: Labor, Reform, and Resistance",
@@ -742,7 +742,7 @@ GAME_CONTENT.videos = {
         choices: ["Spanish colonists were driven out of New Mexico for a time", "All Pueblo people vanished", "New Amsterdam became New York", "Cortés conquered Tenochtitlán"],
         explain: "The Spanish returned beginning in 1692, but Pueblo peoples endured." }
     ],
-    checkPool: [{"q": "Who condemned colonial cruelty in New Spain and pushed for the New Laws of 1542?", "choices": ["Bartolomé de las Casas", "Samuel de Champlain", "Henry Hudson", "William Penn"], "explain": "Bartolomé de las Casas advocated reform, though the New Laws of 1542 did not end exploitation."}, {"q": "When did Spanish forces begin the reconquest of New Mexico after the 1680 Pueblo Revolt?", "choices": ["1692", "1681", "1565", "1763"], "explain": "Pueblo communities held independence for 12 years until Spanish reconquest began in 1692."}]
+    checkPool: [{"q": "Who condemned colonial cruelty in New Spain and pushed for the New Laws of 1542?", "choices": ["Bartolomé de las Casas", "Samuel de Champlain", "Henry Hudson", "William Penn"], "explain": "Bartolomé de las Casas advocated reform, though the New Laws of 1542 did not end exploitation."}, {"q": "About how long did Pueblo communities stay free after the 1680 revolt before Spain returned?", "choices": ["About twelve years", "Less than one year", "Nearly a hundred years", "About forty years"], "explain": "Pueblo communities expelled Spanish colonists in 1680 and held independence for about twelve years before Spain returned."}]
   },
   "s4-france": {
     title: "New France: Rivers, Furs, and Native Partners",
@@ -875,7 +875,7 @@ GAME_CONTENT.videos = {
         choices: ["Germantown, Pennsylvania", "Jamestown, Virginia", "Charleston, South Carolina", "St. Augustine, Florida"],
         explain: "Quakers and other settlers in Germantown wrote it." }
     ],
-    checkPool: [{"q": "Why were the Middle Colonies called the 'breadbasket' colonies?", "choices": ["For their productive grain farms", "Because they exported baked bread to China", "Because they banned all livestock", "For their large cotton plantations"], "explain": "Fertile soil in New York, New Jersey, Pennsylvania, and Delaware yielded abundant grain."}, {"q": "Who founded Pennsylvania in 1681 as a 'holy experiment' of religious freedom?", "choices": ["William Penn, a Quaker", "John Winthrop, a Puritan", "Lord Baltimore, a Catholic", "George Whitefield, a preacher"], "explain": "William Penn established Pennsylvania for religious liberty and fair dealings with the Lenape."}]
+    checkPool: [{"q": "What does the name Philadelphia mean?", "choices": ["City of brotherly love", "Port of pine timber", "Village by the falls", "Harbor of calm tides"], "explain": "Philadelphia, founded as Pennsylvania's capital, means \"city of brotherly love.\""}, {"q": "Who founded Pennsylvania in 1681 as a 'holy experiment' of religious freedom?", "choices": ["William Penn, a Quaker", "John Winthrop, a Puritan", "Lord Baltimore, a Catholic", "George Whitefield, a preacher"], "explain": "William Penn established Pennsylvania for religious liberty and fair dealings with the Lenape."}]
   },
   "s6-southern": {
     title: "The Southern Colonies",

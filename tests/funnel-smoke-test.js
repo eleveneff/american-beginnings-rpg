@@ -177,5 +177,108 @@ check('Guardrail: Level 9 content intact & zero lesson text edits', () => {
   }
 });
 
+
+// 9. W2-0 real-logic VM tests (extracted from app.js & world.js)
+const vm = require('vm');
+function sliceBetween(src, start, end) {
+  const i = src.indexOf(start);
+  assert(i >= 0, 'Start marker not found: ' + start);
+  const j = src.indexOf(end, i);
+  assert(j > i, 'End marker not found: ' + end);
+  return src.slice(i, j);
+}
+
+check('W2-0 real app.js: wireAnswer advance() double-tap guard, modal block & retry noStreak', () => {
+  const waSrc = sliceBetween(appSrc, '  var quizStreak = 0, activeQuizKeyFn = null;', '  function afterAnswer(');
+  const modalCls = new Set(['hidden']);
+  const modal = { classList: { contains: c => modalCls.has(c), add: c => modalCls.add(c), remove: c => modalCls.delete(c) } };
+  const fb = { innerHTML: '' };
+  const fbBox = { onclick: null };
+  const contBtn = { onclick: null, focus() {} };
+  const choice0 = { disabled: false, classList: { add() {} }, getAttribute: (a) => a === 'data-ci' ? '0' : null, onclick: null };
+  const ctx = vm.createContext({
+    S: { qStar: {} },
+    C: { stars: { perQuestion: 2 } },
+    $screen: {},
+    $all: () => [choice0],
+    esc: (x) => String(x || ''),
+    on: (id, fn) => { if (id === 'b-cont') contBtn.onclick = fn; },
+    document: {
+      getElementById: (id) => id === 'modal' ? modal : id === 'fb' ? fb : id === 'fb-box' ? fbBox : id === 'b-cont' ? contBtn : null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+    ABAudio: { play: () => {} },
+    window: { ABAudio: { play: () => {} } },
+    toast: () => {},
+    checkTyped: () => true,
+    setTimeout: () => 0,
+  });
+  vm.runInContext(waSrc, ctx);
+  let cbCount = 0;
+  ctx.wireAnswer({ id: 'q1', type: 'mc', choices: ['Right', 'Wrong'], explain: 'ok' }, () => { cbCount++; });
+  choice0.onclick();
+  assert.strictEqual(vm.runInContext('quizStreak', ctx), 1, 'normal right answer increments streak');
+  modal.classList.remove('hidden');
+  contBtn.onclick();
+  assert.strictEqual(cbCount, 0, 'advance() must be blocked while #modal lacks class hidden');
+  modal.classList.add('hidden');
+  contBtn.onclick();
+  contBtn.onclick();
+  assert.strictEqual(cbCount, 1, 'advance() must only fire once on rapid double-tap');
+  // Retry with noStreak: true must NOT increment streak
+  ctx.wireAnswer({ id: 'q2', type: 'mc', choices: ['Right', 'Wrong'], explain: 'ok' }, () => {}, { noStreak: true });
+  choice0.onclick();
+  assert.strictEqual(vm.runInContext('quizStreak', ctx), 1, 'retry right answer must not increment streak');
+});
+
+check('W2-0 real world.js: R8 refreshRings skips view-only, cave door & non-active phase', () => {
+  const r8Src = sliceBetween(worldSrc, 'function refreshRings()', '// v2.3: the objective');
+  let bursts = 0;
+  const mkRing = (id, scored, stateSeq) => {
+    let i = 0;
+    return { def: { id, scored, state: () => stateSeq[Math.min(i++, stateSeq.length - 1)] }, _prevState: undefined };
+  };
+  const mkRingEx = (def, stateSeq) => { let i = 0; return { def: Object.assign({ state: () => stateSeq[Math.min(i++, stateSeq.length - 1)] }, def), _prevState: undefined }; };
+  const infoRing = mkRingEx({ id: 's2-info-1', scored: true, info: true }, ['new', 'done']);
+  const caveRing = mkRingEx({ id: 'cave-door', scored: true }, ['locked', 'done']);
+  const gateRing = mkRingEx({ id: 'gate', scored: true }, ['locked', 'done']);
+  const mgRing = mkRingEx({ id: 'mg-s1-atlatl', scored: true, mg: true }, ['new', 'done']);
+  const scoredRing = mkRingEx({ id: 's1-l0', scored: true }, ['new', 'done']);
+  const L = { phase: 'active', mods: { B: { setRingState: () => {} } }, lvl: { rings: [infoRing, gateRing, mgRing, scoredRing], setGateOpen: () => {} }, cave: { rings: [caveRing] } };
+  const ctx = vm.createContext({
+    L,
+    mode: () => 'walk',
+    hasCloak: () => true,
+    celebrateRingComplete: () => { bursts++; },
+  });
+  vm.runInContext(r8Src, ctx);
+  ctx.refreshRings(); // initial build -> 0 bursts
+  assert.strictEqual(bursts, 0);
+  ctx.refreshRings(); // only scoredRing bursts (infoRing & caveRing skipped)
+  assert.strictEqual(bursts, 1);
+  // Classic return / non-active phase must not burst
+  const lateRing = mkRing('s1-l1', true, ['new', 'done']);
+  L.lvl.rings.push(lateRing);
+  ctx.refreshRings();
+  L.phase = 'off';
+  ctx.refreshRings();
+  assert.strictEqual(bursts, 1);
+});
+
+check('W2-0 polish: Change hero direct edit, reduced-motion sparkles & hideToast exported', () => {
+  assert(appSrc.includes('function charSelect(sid, forceEdit)'));
+  assert(appSrc.includes('charSelect(sid, true);'));
+  assert(appSrc.includes('function hideToast()'));
+  assert(appSrc.includes('hideToast: hideToast'));
+  assert(worldSrc.includes('window.ABRPG.hideToast()'));
+  assert(cssSrc.includes('.spark-burst,.spark-burst .sp{animation:none;opacity:0}'));
+  // Verify all 3 retry call sites pass noStreak (source quiz, home review, trial review, mastery review)
+  assert.strictEqual((appSrc.match(/noStreak:\s*!!again/g) || []).length, 3, 'source quiz, home review, and mastery review must pass noStreak: !!again');
+  assert(/afterAnswer\(r\.sid,\s*q,\s*ok,\s*nextReview\);\s*\},\s*\{\s*noStreak:\s*true\s*\}\);/.test(appSrc), 'trial review must pass noStreak: true');
+  // Verify gfx-motes root-cause pauseAuto hook is wired in world.js and world/gfx.js
+  assert(worldSrc.includes('L.gfx.pauseAuto()'), 'world.js must pause Auto-gfx when !draw3d during minigames');
+});
+
 console.log(`\nResult: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -140,7 +140,7 @@ function trialLabel(sid = "s1") { const st = sec(sid); if (trialActive(sid)) ret
 // tree-ring meeting ground. Rings open the very same lesson / activity / trial panels as the Classic screens.
 function ringDefsS2(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, key, station, icon, title, cardFn) => at(id, { id, station, icon, label: () => title, act: () => { W.seen[key] = true; saveW(); card(cardFn()); }, state: () => W.seen[key] ? "done" : "new" });
+  const info = (id, key, station, icon, title, cardFn) => at(id, { id, station, icon, info: true, label: () => title, act: () => { W.seen[key] = true; saveW(); card(cardFn()); }, state: () => W.seen[key] ? "done" : "new" });
   const L2 = (id, i, st) => lessonRing("s2-" + id, i, A[id][0], A[id][1], st, "s2");
   const A2 = (id, icon, title, st) => actRing("s2-" + id, "s2-" + id, icon, title, A[id][0], A[id][1], st, "s2");
   return [
@@ -175,7 +175,7 @@ function helpCardS2() {
 const ISLES3 = ["palos", "canary", "ss", "hisp"];
 function ringDefsS3(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, key, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[key] = true; saveW(); card(cardFn()); }, state: () => W.seen[key] ? "done" : "new" });
+  const info = (id, key, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[key] = true; saveW(); card(cardFn()); }, state: () => W.seen[key] ? "done" : "new" });
   const L3 = (id, i, st) => lessonRing("s3-" + id, i, A[id][0], A[id][1], st, "s3");
   const A3 = (id, icon, title, st) => actRing("s3-" + id, "s3-" + id, icon, title, A[id][0], A[id][1], st, "s3");
   const sail = (isle, station) => at("sail-" + isle, { id: "sail-" + isle, station, icon: "⛵", label: () => isle === "palos" && !boardOpen() ? "Board the fleet (learn to navigate first)" : "Set sail", act: () => card(sailCard(isle)), state: () => isle === "palos" && !boardOpen() ? "locked" : "done" });
@@ -240,7 +240,7 @@ function nextTargetS3() {
 // palisade gate (Trial). The St. Lawrence is crossed by canoe (the canoe rings fade her across; nothing is saved but at.s4).
 function ringDefsS4(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L4 = (id, i, st) => lessonRing("s4-" + id, i, A[id][0], A[id][1], st, "s4");
   const A4 = (id, icon, title, st) => actRing("s4-" + id, "s4-" + id, icon, title, A[id][0], A[id][1], st, "s4");
   const canoe = (side, station) => at("canoe-" + side, { id: "canoe-" + side, station, icon: "🛶", label: () => side === "south" ? "Paddle across the St. Lawrence to Quebec" : "Paddle back to the south bank", act: () => card(canoeCard(side)), state: () => "done" });
@@ -299,7 +299,7 @@ function nextTargetS4() {
 // her across; nothing is saved but at.s5). Info cards mark W.seen like the other levels; no new progress-save fields.
 function ringDefsS5(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L5 = (id, i, st) => lessonRing("s5-" + id, i, A[id][0], A[id][1], st, "s5");
   const A5 = (id, actId, icon, title, st) => actRing("s5-" + id, actId, icon, title, A[id][0], A[id][1], st, "s5");
   const ship = (side, station) => at("ship-" + side, { id: "ship-" + side, station, icon: "⛵", label: () => side === "south" ? "Sail north and up the James River to James Fort" : "Sail back to Roanoke Island", act: () => card(shipCardS5(side)), state: () => "done" });
@@ -351,7 +351,7 @@ function nextTargetS5() {
 // Info cards mark W.seen like the other levels; no new progress-save fields.
 function ringDefsS6(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L6 = (id, i, st) => lessonRing("s6-" + id, i, A[id][0], A[id][1], st, "s6");
   const A6 = (id, actId, icon, title, st) => actRing("s6-" + id, actId, icon, title, A[id][0], A[id][1], st, "s6");
   return [
@@ -405,7 +405,7 @@ function nextTargetS6() {
 // but at.s7. Info cards mark W.seen like the other levels; no new progress-save fields.
 function ringDefsS7(B) {
   const A = B.RING_AT, at = (id, o) => ({ ...o, x: A[id][0], z: A[id][1] });
-  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, station, icon, title, cardFn) => at(id, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L7 = (id, i, st) => lessonRing("s7-" + id, i, A[id][0], A[id][1], st, "s7");
   const A7 = (id, actId, icon, title, st) => actRing("s7-" + id, actId, icon, title, A[id][0], A[id][1], st, "s7");
   const boat = (side, station) => at("boat-" + side, { id: "boat-" + side, station, icon: "🛶", label: () => side === "south" ? "Story jump to 1759: cross the St. Lawrence by boat" : "Take the boat back to Point Lévis", act: () => card(boatCardS7(side)), state: () => "done" });
@@ -452,7 +452,7 @@ function helpCardS7() {
 // Level 8 (v3.1): the Road to Revolution. Boston 1765–1774, then a story jump down the post road to Philadelphia, 1774.
 function ringDefsS8(B) {
   const A = B.RING_AT, at = (pos, o) => ({ ...o, x: A[pos][0], z: A[pos][1] });
-  const info = (id, pos, station, icon, title, cardFn) => at(pos, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, pos, station, icon, title, cardFn) => at(pos, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L8 = (id, i, st) => lessonRing("s8-" + id, i, A[id][0], A[id][1], st, "s8");
   const A8 = (id, actId, icon, title, st) => actRing("s8-" + id, actId, icon, title, A[id][0], A[id][1], st, "s8");
   const ride = (side, station) => at("ride-" + side, { id: "ride-" + side, station, icon: "🐎", label: () => side === "south" ? "Story jump to September 1774: ride the post road to Philadelphia" : "Ride the post road back to Boston", act: () => card(rideCardS8(side)), state: () => "done" });
@@ -513,7 +513,7 @@ function nextTargetS8() {
 // Level 9 (v3.4-l9): Independence Declared, 1775–1776. Lexington, Concord, Breed's Hill, Cambridge, then a story jump down the post road to Philadelphia and Independence Hall.
 function ringDefsS9(B) {
   const A = B.RING_AT, at = (pos, o) => ({ ...o, x: A[pos][0], z: A[pos][1] });
-  const info = (id, pos, station, icon, title, cardFn) => at(pos, { id, station, icon, scored: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
+  const info = (id, pos, station, icon, title, cardFn) => at(pos, { id, station, icon, scored: true, info: true, label: () => title, act: () => { W.seen[id] = true; saveW(); card(cardFn()); }, state: () => W.seen[id] ? "done" : "new" });
   const L9 = (id, i, st) => lessonRing("s9-" + id, i, A[id][0], A[id][1], st, "s9");
   const A9 = (id, actId, icon, title, st) => actRing("s9-" + id, actId, icon, title, A[id][0], A[id][1], st, "s9");
   const ride = (side, station) => at("ride-" + side, { id: "ride-" + side, station, icon: "🐎", label: () => side === "south" ? "Story jump to 1776: ride the post road to Philadelphia" : "Ride the post road back to Massachusetts", act: () => card(rideCardS9(side)), state: () => "done" });
@@ -968,7 +968,10 @@ async function backToArcade() {
     try {
       await enterLevel(prev.sid, { restorePos: prev, openArcade: true });
     } finally {
-      if (seq === arcadeRestoreSeq) arcadeRestoring = false;
+      if (seq === arcadeRestoreSeq) {
+        arcadeRestoring = false;
+        if (window.ABRPG && window.ABRPG.hideToast) window.ABRPG.hideToast();
+      }
     }
     if (seq !== arcadeRestoreSeq) return;
     setPhase("panel");
@@ -1504,7 +1507,7 @@ function flashRingGold(r, targetState) {
 }
 function celebrateRingComplete(r, targetState) {
   const ry = r.group ? r.group.position.y : (L.pos ? L.pos.y : 0);
-  if (L.sparks && L.sparks.emit) L.sparks.emit(new THREE.Vector3(r.def.x, ry + 0.6, r.def.z), 48, ["#ffd84a", "#fff2b0", "#ffffff"], { speed: 0.6, life: 1.0, up: 0.95 });
+  if (!reduce && L.sparks && L.sparks.emit) L.sparks.emit(new THREE.Vector3(r.def.x, ry + 0.6, r.def.z), 48, ["#ffd84a", "#fff2b0", "#ffffff"], { speed: 0.6, life: 1.0, up: 0.95 });
   try { if (window.ABAudio && window.ABAudio.play) window.ABAudio.play("star"); } catch (e) { }
   flashRingGold(r, targetState);
 }
@@ -1515,7 +1518,7 @@ function refreshRings() {
     const ns = r.def.state();
     setRingState(r, ns);
     r._prevState = ns;
-    if (prev !== undefined && (prev === "new" || prev === "locked") && (ns === "done" || ns === "star")) {
+    if (prev !== undefined && (prev === "new" || prev === "locked") && (ns === "done" || ns === "star") && r.def.scored && !r.def.info && r.def.id !== "cave-door" && r.def.id !== "gate" && !r.def.mg && L.phase === "active" && mode() === "walk") {
       celebrateRingComplete(r, ns);
     }
   }
@@ -1785,7 +1788,7 @@ window.addEventListener("resize", resize); resize();
       if (draw3d) {
         if (L.gfx) L.gfx.frame(t.raw, !!(MGM && MGM.active()));
         renderLevel(); fpsN++; fpsT += t.raw; if (fpsT >= 1) { L.fps.last = fpsN / fpsT; fpsN = 0; fpsT = 0; }
-      } else { zeroWorldDraws(); }
+      } else { if (MGM && MGM.active() && L.gfx && L.gfx.pauseAuto) L.gfx.pauseAuto(); zeroWorldDraws(); }
     } else if (L.phase === "panel") {
       // v3.9.1: 0 world draw calls while a lesson, video or activity covers the view (the last walk frame stays on the canvas)
       Audio.tickDuck(); zeroWorldDraws(); L.dirty = false;

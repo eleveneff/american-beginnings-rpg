@@ -76,6 +76,7 @@ const pickMatch = appSrc.match(/  var vcSeen = \{\}, vcTick = 0;\n  function pic
 assert.ok(pickMatch, "Could not locate pickVideoCheck in app.js");
 assert.ok(appSrc.includes("qs = pickVideoCheck(v, key)"), "openCheck must use pickVideoCheck(v, key)");
 assert.ok(appSrc.includes("v.check.concat(v.checkPool || []).filter("), "videoBlock must count remaining stars across check + checkPool");
+assert.ok(appSrc.includes("Math.min(left, v.check.length) * C.stars.videoCheck"), "videoBlock must cap per-sitting star badge to v.check.length");
 
 const S = { vidQ: {}, stars: { balance: 0, earned: 0, bySource: {} } };
 const helpersCtx = {
@@ -129,22 +130,118 @@ assert.strictEqual(run3.filter(id => run4.includes(id)).length, 0, "run4 should 
 // Confirm zero new save fields added to S
 assert.strictEqual(Object.keys(S).sort().join(","), saveKeysBefore, "Rotation must not add new fields to save state S");
 
-// 3. Verify +5 star payout once per distinct ID via existing S.vidQ
-const starTestS = { vidQ: {}, balance: 0 };
-function answerRightOnce(id) {
-  if (!starTestS.vidQ[id]) {
-    starTestS.vidQ[id] = 1;
-    starTestS.balance += C.stars.videoCheck;
-    return C.stars.videoCheck;
-  }
-  return 0;
-}
-assert.strictEqual(C.stars.videoCheck, 5, "videoCheck reward should be 5 stars");
-assert.strictEqual(answerRightOnce("s1-beringia-q1"), 5);
-assert.strictEqual(answerRightOnce("s1-beringia-q1"), 0);
-assert.strictEqual(answerRightOnce("s1-beringia-p1"), 5);
-assert.strictEqual(answerRightOnce("s1-beringia-p1"), 0);
-assert.strictEqual(answerRightOnce("s1-beringia-p2"), 5);
-assert.strictEqual(starTestS.balance, 15, "3 distinct IDs should pay exactly 15 stars total");
+// 3. Execute the REAL openCheck handler extracted from app.js (not a copied stub)
+const openCheckMatch = appSrc.match(/  function openCheck\(slot, key\) \{[\s\S]*?\n  \}\n  function on\(/);
+assert.ok(openCheckMatch, "Could not locate openCheck in app.js");
+const openCheckSrc = openCheckMatch[0].replace(/\n  function on\($/, "");
 
-console.log(`PASS: ${videoKeys.length} videos, ${totalPoolQs} checkPool MCQs verified (structure, Trial exclusion, qById, unanswered-first & LRU rotation, no new save fields, +5⭐ once/ID).`);
+function makeOpenCheckHarness() {
+  const state = { vidQ: {}, videos: {}, stars: { balance: 0, earned: 0, bySource: {} }, starLog: [] };
+  const btnMap = { ch: [], next: null, again: null };
+  const box = {
+    hidden: true,
+    _html: "",
+    set innerHTML(v) {
+      this._html = v;
+      const matches = [...v.matchAll(/<button[^>]*data-k="(\d+)"[^>]*>([\s\S]*?)<\/button>/g)];
+      btnMap.ch = matches.map(m => ({
+        k: m[1],
+        text: m[2].replace(/<[^>]+>/g, ""),
+        disabled: false,
+        classList: { add() {} },
+        getAttribute(attr) { return attr === "data-k" ? this.k : null; },
+        onclick: null,
+      }));
+    },
+    get innerHTML() { return this._html; },
+    querySelector(sel) {
+      if (sel === ".vc-fb") return fbEl;
+      if (sel === ".vc-next") return nextBtn;
+      if (sel === ".vc-again") return againBtn;
+      return null;
+    },
+  };
+  const fbEl = {
+    _html: "",
+    set innerHTML(v) { this._html = v; nextBtn.onclick = null; },
+    get innerHTML() { return this._html; },
+  };
+  const nextBtn = { onclick: null };
+  const againBtn = { onclick: null };
+  const hintEl = { textContent: "" };
+  const slot = {
+    querySelector(sel) {
+      if (sel === ".vcheck") return box;
+      if (sel === ".vcheck-hint") return hintEl;
+      return null;
+    },
+  };
+  const ctx = {
+    C, S: state,
+    vrec(k) { return state.videos[k] || (state.videos[k] = { views: 0, checked: 0, best: 0, right: 0, wrong: 0, stars: 0, lastAt: null }); },
+    now: () => "2026-12-23T20:00:00Z",
+    save: () => {},
+    renderHero: () => {},
+    renderHUD: () => {},
+    recordTopic: () => {},
+    shuffle: (arr) => arr.slice(), // preserve index 0 as correct choice for deterministic test
+    md: (s) => String(s || ""),
+    $all: (sel) => (sel === ".vc-ch button" ? btnMap.ch : []),
+    addStars(n, src, note) {
+      state.stars.balance += n;
+      state.stars.earned += n;
+      state.stars.bySource[src] = (state.stars.bySource[src] || 0) + n;
+      state.starLog.push({ n, src, note });
+      return n;
+    },
+    ABAudio: { play: () => {} },
+    window: { ABAudio: { play: () => {} } },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(pickMatch[0] + "\n" + openCheckSrc, ctx);
+  return {
+    state, box, hintEl, nextBtn, againBtn, btnMap,
+    openCheck: (key) => ctx.openCheck(slot, key),
+    answerCurrent(pickRight) {
+      const target = pickRight ? btnMap.ch[0] : btnMap.ch[1];
+      assert.ok(target && typeof target.onclick === "function", "missing choice button handler");
+      target.onclick();
+    },
+  };
+}
+
+assert.strictEqual(C.stars.videoCheck, 5, "videoCheck reward should be 5 stars");
+const oc = makeOpenCheckHarness();
+// Run 1: answers both picked base questions right -> +10 stars
+oc.openCheck("s1-beringia");
+oc.answerCurrent(true);
+oc.nextBtn.onclick();
+oc.answerCurrent(true);
+oc.nextBtn.onclick();
+assert.strictEqual(oc.state.stars.balance, 10, "Run 1 should pay +10 stars for 2 distinct questions");
+// Run 2: rotates to the 2 pool questions (p1, p2); answer 1 right (+5), 1 wrong (+0)
+oc.openCheck("s1-beringia");
+oc.answerCurrent(true);
+oc.nextBtn.onclick();
+oc.answerCurrent(false);
+oc.nextBtn.onclick();
+assert.strictEqual(oc.state.stars.balance, 15, "Run 2 should pay +5 for 1 right pool question and +0 for wrong");
+assert.strictEqual(Object.keys(oc.state.vidQ).length, 3, "Only 3 correctly answered IDs should be stored in S.vidQ");
+// Run 3: re-answering already-paid questions pays +0
+oc.openCheck("s1-beringia");
+oc.answerCurrent(true); // unanswered pool q -> +5
+oc.nextBtn.onclick();
+oc.answerCurrent(true); // already paid -> +0
+oc.nextBtn.onclick();
+assert.strictEqual(oc.state.stars.balance, 20, "All 4 distinct IDs should pay exactly 20 stars total");
+
+// Verify no duplicate exact prompts between checkPool and s.questions (Trial pool)
+const trialQs = new Set();
+for (const s of C.sections) for (const q of s.questions) trialQs.add(String(q.q || "").trim().toLowerCase());
+for (const key of videoKeys) {
+  for (const c of C.videos[key].checkPool) {
+    assert.ok(!trialQs.has(c.q.trim().toLowerCase()), `${c.id} duplicates a Trial question verbatim`);
+  }
+}
+
+console.log(`PASS: ${videoKeys.length} videos, ${totalPoolQs} checkPool MCQs verified (structure, Trial dedup, qById, unanswered-first & LRU rotation, real openCheck +5⭐ once/ID, no new save fields).`);

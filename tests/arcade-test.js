@@ -542,6 +542,7 @@ function loadRealWorldArcade(opts) {
         arcade: (aOpts) => { calls.arcade.push(aOpts); },
         enterSection: () => {},
         refundArcade: () => {},
+        hideToast: () => { calls.hideToast = (calls.hideToast || 0) + 1; },
       },
       __world: { teleport: () => {} },
     },
@@ -601,6 +602,28 @@ check('R3 real world.js: source guards present in world.js, app.js, index.js', (
   assert.ok(worldSrc.includes('if (arcadeRestoring) { e.preventDefault(); e.stopPropagation();'));
 });
 
+check('R2 real exports: world/minigames/index.js exports MGM.open & required API + app.js exports hideToast', () => {
+  const exportedFns = new Set([...mgIdxSrc.matchAll(/^export\s+(?:async\s+)?(?:function|const)\s+([A-Za-z0-9_$]+)/gm)].map(m => m[1]));
+  for (const name of ['REG', 'LIVE', 'attach', 'active', 'needs3d', 'allGames', 'ringDefs', 'step', 'action', 'open']) {
+    assert.ok(exportedFns.has(name), 'world/minigames/index.js missing export: ' + name);
+  }
+  // Confirm window.ABRPG exposes hideToast and world.js invokes it on restore completion (not a dangling name)
+  const bridge = appSrc.slice(appSrc.indexOf('window.ABRPG = {'), appSrc.indexOf('touchSection:'));
+  assert.ok(/\bhideToast\s*:\s*hideToast\b/.test(bridge), 'window.ABRPG must export hideToast');
+  assert.ok(appSrc.includes('function hideToast() { clearTimeout(toastT);'), 'hideToast must clear toast timer');
+  // Execute hideToast behavior directly against a mock #toast classList
+  const vm = require('vm');
+  const cls = new Set();
+  const toastEl = { classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } };
+  let cleared = null;
+  const ctx = vm.createContext({ toastT: 99, clearTimeout: id => { cleared = id; }, document: { getElementById: id => id === 'toast' ? toastEl : null } });
+  const fnSrc = appSrc.match(/function hideToast\(\) \{[^}]+\}/)[0];
+  vm.runInContext(fnSrc, ctx);
+  ctx.hideToast();
+  assert.strictEqual(cleared, 99, 'hideToast must cancel active toast timer');
+  assert.strictEqual(cls.has('hidden'), true, 'hideToast must add class hidden to #toast');
+});
+
 async function runAsyncChecks() {
   try {
     let resolveEnter;
@@ -620,6 +643,7 @@ async function runAsyncChecks() {
     assert.strictEqual(w.buttons['w-back'].disabled, true);
     assert.strictEqual(w.buttons['w-arcade'].disabled, true);
     assert.strictEqual(w.calls.arcade.length, 0);
+    assert.strictEqual(w.calls.hideToast || 0, 0, 'hideToast must not fire before restore completes');
     // Mid-restore taps must be blocked
     assert.strictEqual(w.playArcadeGame('s1', 'atlatl'), false);
     w.resumeOrEnter();
@@ -636,6 +660,7 @@ async function runAsyncChecks() {
     assert.strictEqual(w.L.phase, 'panel');
     assert.strictEqual(w.calls.arcade.length, 1);
     assert.strictEqual(w.calls.arcade[0].fromWorld, true);
+    assert.strictEqual(w.calls.hideToast, 1, 'hideToast must fire exactly once when restore completes');
     passed++;
   } catch (err) {
     failed++;

@@ -203,8 +203,59 @@ function ok(cond, msg) {
   const pm = css.match(/\.rm-pill\{[^}]*min-height:(\d+)px/);
   ok(pm && Number(pm[1]) >= 46 && Number(pm[1]) * 0.97 >= 44, 'style.css gives .rm-pill >= 46px (>= 44px after 0.97 scale)');
   ok(css.includes('.rm-pin.active .rm-pin-lbl{opacity:1}') && css.includes('.rm-compass{pointer-events:none}'), 'style.css styles active pin label and compass rose');
+  ok(css.includes('.rm-comp-s') && !css.includes('.rm-scale-ln'), 'style.css defines south compass needle and drops unlabeled scale bar');
   const wcss = read('world/world.css');
   ok(/#w-prompt\{[^}]*bottom:max\(3\.2rem,/.test(wcss), 'world/world.css lifts #w-prompt above #w-keys on non-touch viewports');
+  ok(/#w-banner\{[^}]*bottom:max\(7\.2rem,/.test(wcss), 'world/world.css keeps #w-banner clear above lifted #w-prompt');
+
+  // 6) Tight label-collision & bounds assertions for EVERY pin on EVERY geomap + N/S compass
+  const hitCircle = (b, px, py, r) => {
+    const nx = Math.max(b.x0, Math.min(px, b.x1));
+    const ny = Math.max(b.y0, Math.min(py, b.y1));
+    const dx = px - nx, dy = py - ny;
+    return (dx * dx + dy * dy) <= r * r;
+  };
+  const hitRect = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  let checkedPins = 0;
+  for (const s of C.sections) {
+    const gm = (s.activities || []).find((a) => a.type === 'geomap' && a.targets && a.targets.length);
+    if (!gm) continue;
+    const g = C.mapGeo[gm.geo];
+    const html = sandbox.reviewMiniMapHTML(s, '');
+    ok(html.includes('rm-comp-n') && html.includes('rm-comp-s') && !html.includes('rm-scale-ln'),
+      s.id + ' compass rose has N & S needles and no unlabeled scale bar');
+    const compM = html.match(/<circle class="rm-comp-bg" cx="([0-9.-]+)" cy="([0-9.-]+)" r="([0-9.-]+)"/);
+    assert(compM, s.id + ' compass circle found');
+    const cX = Number(compM[1]), cY = Number(compM[2]), cR = Number(compM[3]);
+    const compBox = { x0: cX - cR, y0: cY - cR, x1: cX + cR, y1: cY + cR };
+    const dotRe = /<circle class="rm-dot" cx="([0-9.-]+)" cy="([0-9.-]+)" r="([0-9.-]+)"/g;
+    const lblRe = /<text class="rm-pin-lbl" x="([0-9.-]+)" y="([0-9.-]+)" text-anchor="(start|end|middle)" font-size="([0-9.-]+)"[^>]*>([^<]*)<\/text>/g;
+    const dots = [...html.matchAll(dotRe)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), r: Number(m[3]) }));
+    const lbls = [...html.matchAll(lblRe)].map((m) => ({
+      x: Number(m[1]), y: Number(m[2]), anchor: m[3], fs: Number(m[4]),
+      txt: m[5].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'),
+    }));
+    assert.strictEqual(dots.length, gm.targets.length);
+    assert.strictEqual(lbls.length, gm.targets.length);
+    for (let i = 0; i < lbls.length; i++) {
+      const l = lbls[i];
+      const tw = Math.max(l.txt.length, 2) * l.fs * 0.58;
+      const bx0 = l.anchor === 'start' ? l.x : (l.anchor === 'end' ? l.x - tw : l.x - tw / 2);
+      const bx1 = bx0 + tw;
+      const by0 = l.y - l.fs * 0.9, by1 = l.y + l.fs * 0.25;
+      const box = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
+      ok(bx0 >= 0 && bx1 <= g.w && by0 >= 0 && by1 <= g.h,
+        s.id + '[' + i + '] "' + l.txt + '" inside SVG bounds');
+      ok(!hitRect(box, compBox), s.id + '[' + i + '] "' + l.txt + '" clears compass rose');
+      for (let j = 0; j < dots.length; j++) {
+        if (j === i) continue;
+        ok(!hitCircle(box, dots[j].x, dots[j].y, dots[j].r),
+          s.id + '[' + i + '] "' + l.txt + '" clears pin[' + j + '] dot');
+      }
+      checkedPins++;
+    }
+  }
+  ok(checkedPins > 60, 'verified label-collision & bounds across ' + checkedPins + ' pins on all 9 geomaps');
   ok(css.includes('.rm-pin:focus-visible') && css.includes('.rm-pill:focus-visible'), 'style.css keeps visible :focus-visible rings on pins & pills');
 }
 

@@ -162,7 +162,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
   overflow:auto;
 }
 .w-card-btns .btn{ min-height:48px; min-width:48px; touch-action:manipulation; }
-#w-banner{ max-width:min(94vw, calc(100vw - 2rem)); bottom:max(4.2rem, calc(env(safe-area-inset-bottom, 0px) + 3.2rem)); }
+#w-banner{ max-width:min(94vw, calc(100vw - 2rem)); bottom:max(7.2rem, calc(env(safe-area-inset-bottom, 0px) + 6.2rem)); }
 #toast{ max-width:min(90vw, 36rem); bottom:max(1.5rem, env(safe-area-inset-bottom, 0px)); }
 
 /* Override earlier phone / short-landscape rules that shrank targets below 48 px or moved tools over the hero */

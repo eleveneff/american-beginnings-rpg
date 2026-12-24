@@ -72,7 +72,7 @@ export function ringDefs(sid) {
   if (S) exit(true);
   return (LIVE.includes(sid) && REG[sid] || []).map(g => ({
     id: 'mg-' + sid + '-' + g.id, mg: true, x: g.ring[0], z: g.ring[1], station: g.station, icon: g.icon, scored: false,
-    text: null, label: () => 'Mini-game: ' + g.title + (won(sid, g.id) ? ' ✅' : ''),
+    text: null, label: () => { const rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(sid, g.id) : null; const bt = rec && rec.bestTime > 0 ? ' · ⏱ ' + rec.bestTime.toFixed(1) + 's' : ''; const mm = rec && rec.masterWon ? ' 🏅' : ''; return 'Mini-game: ' + g.title + (won(sid, g.id) ? ' ✅' : '') + mm + bt; },
     act: () => openEntry(sid, g), state: () => won(sid, g.id) ? 'mgwon' : 'mg'
   }));
 }
@@ -364,8 +364,13 @@ function intro() {
   const unl = masterOpen(), btns = [{ t: '▶ Play <kbd>E</kbd>', f: () => { setTier(S.easy ? 'apprentice' : 'journeyman'); play(); } }];
   if (unl && m.master) btns.push({ t: '🏅 Master', cls: 'alt', f: () => { setTier('master'); S.phase = 'again'; play(); } });
   btns.push({ t: S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+  const rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(S.sid, S.g.id) : null;
+  const bestParts = [];
+  if (rec && rec.bestTime > 0) bestParts.push('⏱ Best: <b>' + rec.bestTime.toFixed(1) + 's</b>');
+  if (rec && rec.masterWon) bestParts.push('🏅 <b>Master medal</b>');
+  const bestLine = bestParts.length ? '<p class="tier">' + bestParts.join(' · ') + '</p>' : '';
   const tl = !m.master ? '' : unl ? '<p class="tier">🏅 <b>Master</b> is open: ' + (m.masterNote || 'tighter and tougher') + '. Same stars.</p>' : '<p class="tier">🔒 Win once to open 🏅 <b>Master</b>.</p>';
-  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p>' + tl + '<p class="pay">' + payLine() + '</p>', btns);
+  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p>' + bestLine + tl + '<p class="pay">' + payLine() + '</p>', btns);
 }
 function play() {
   hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false;
@@ -391,7 +396,9 @@ function unpause() {
 function win(summary) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
   if (S.attract) { loopAttract(); return; } S.phase = 'won'; meter(null); $('mg-act').hidden = true;
-  let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, S.arcade ? { arcade: true } : undefined); } catch (e) { console.error(e); }
+  const winTime = S.t > 0 ? Math.round(S.t * 10) / 10 : 0;
+  const winOpts = { arcade: !!S.arcade, timeSec: winTime, master: S.tier === 'master' };
+  let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
   const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'won') return;
@@ -404,7 +411,11 @@ function win(summary) {
       btns = [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
       if (S.tier !== 'master' && S.mod.master) btns.push({ t: '🏅 Try Master', cls: 'alt', f: () => { setTier('master'); again(); } });
     }
-    card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + (summary ? '<p>' + summary + '</p>' : '') + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
+    const meta = [];
+    if (winTime > 0) meta.push('⏱ ' + winTime.toFixed(1) + 's' + (res && res.newBestTime ? ' <b>(New best!)</b>' : (res && res.bestTime > 0 ? ' (Best: ' + res.bestTime.toFixed(1) + 's)' : '')));
+    if (S.tier === 'master') meta.push(res && res.newMaster ? '🏅 <b>Master medal earned!</b>' : '🏅 Master cleared');
+    const metaHtml = meta.length ? '<p class="tier">' + meta.join(' · ') + '</p>' : '';
+    card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + (summary ? '<p>' + summary + '</p>' : '') + metaHtml + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
 }
 function fail(why) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;

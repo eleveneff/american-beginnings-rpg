@@ -529,8 +529,13 @@
         var cls = "act-card arcade-card" + (isUnlockedGame ? (canAfford ? " unlocked" : " poor") : " locked");
         var bestLine = "";
         if (isUnlockedGame && rec) {
+          var parts = [];
           var starIcons = rec.best > 0 ? "⭐".repeat(Math.min(3, Math.max(1, rec.best))) : "";
-          bestLine = starIcons ? "Best: " + starIcons + (rec.plays > 0 ? " · Played " + rec.plays + "×" : "") : (rec.plays > 0 ? "Played " + rec.plays + "×" : "");
+          if (starIcons) parts.push("Best: " + starIcons);
+          if (rec.bestTime > 0) parts.push("⏱ " + rec.bestTime.toFixed(1) + "s");
+          if (rec.masterWon) parts.push("🏅");
+          if (rec.plays > 0) parts.push("Played " + rec.plays + "×");
+          bestLine = parts.join(" · ");
         }
         var hint = !isUnlockedGame ? "🔒 Win in " + esc(landName) + " to unlock" : (canAfford ? "▶ Play (⭐ " + ARCADE_COST + ")" : "Need ⭐ " + ARCADE_COST + " (you have " + bal + ")");
         h += '<button class="' + cls + '" type="button" data-arc-sid="' + esc(g.sid) + '" data-arc-id="' + esc(g.id) + '" data-arc-title="' + esc(g.title) + '"' + (playable ? "" : ' aria-disabled="true"') + '>' +
@@ -1107,13 +1112,108 @@
     on("b-rev", nextReview); on("b-fin", finishCheck);
     renderHero();
   }
+  function reviewRoutePath(g, pts, off, f) {
+    var d = "", prevLon = null;
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      if (!p || !isFinite(p[0]) || !isFinite(p[1])) { prevLon = null; continue; }
+      var lon = p[1] + off;
+      var xy = geoXY(g, p[0], lon);
+      var cmd = (prevLon === null || Math.abs(lon - prevLon) > 180) ? "M" : "L";
+      d += cmd + f(xy[0]) + "," + f(xy[1]) + " ";
+      prevLon = lon;
+    }
+    return d.trim();
+  }
+  function reviewMiniMapHTML(s, topic) {
+    var acts = (s && s.activities) || [], gm = null;
+    for (var i = 0; i < acts.length; i++) if (acts[i].type === "geomap" && acts[i].targets && acts[i].targets.length) { gm = acts[i]; break; }
+    if (!gm) return "";
+    var g = C.mapGeo && gm.geo && C.mapGeo[gm.geo];
+    if (!g) return "";
+    var f = function (v) { return Math.round(v * 10) / 10; };
+    var scale = Math.max(1, g.w / 360);
+    var dotR = f(4.2 * scale), pulseR = f(9.5 * scale), hitR = f(14 * scale), strokeW = f(1.9 * scale);
+    var clipId = "rm-clip-" + String(gm.id || gm.geo).replace(/[^a-zA-Z0-9_-]/g, "");
+    var land = '<path class="geo-land rm-land" d="' + g.land + '"/>' +
+      (g.lakes ? '<path class="geo-lake rm-lake" d="' + g.lakes + '"/>' : "") +
+      (g.rivers ? '<path class="geo-river rm-river" d="' + g.rivers + '"/>' : "");
+    var lines = (gm.routes || []).map(function (rt) {
+      var rPts = rt.pts || [];
+      if (!rPts.length) return "";
+      var paths = [0, 360, -360].map(function (off) {
+        var d = reviewRoutePath(g, rPts, off, f);
+        return d ? '<path class="rm-route" data-rm-off="' + off + '" data-rm-pts="' + rPts.length + '" d="' + d + '" stroke="' + esc(rt.color || "#c0392b") + '" stroke-width="' + strokeW + '"><title>' + esc(rt.name || "Route") + "</title></path>" : "";
+      }).join("");
+      return paths;
+    }).join("");
+    var activeIdx = 0;
+    gm.targets.forEach(function (t, idx) { if (t.q && s.questions && s.questions.some(function (qq) { return qq.id === t.q && qq.topic === topic; })) activeIdx = idx; });
+    var dots = gm.targets.map(function (t, idx) {
+      var xy = geoXY(g, t.lat, t.lon);
+      var short = String(t.label || "").split("(")[0].trim();
+      return '<g class="rm-pin' + (idx === activeIdx ? " active" : "") + '" data-rm-i="' + idx + '" tabindex="0" role="button" aria-label="' + esc(short) + '">' +
+        '<circle class="rm-hit" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + hitR + '"></circle>' +
+        '<circle class="rm-pulse" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + pulseR + '"></circle>' +
+        '<circle class="rm-dot" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + dotR + '" stroke-width="' + f(1.2 * scale) + '"></circle>' +
+        '<title>' + esc(short) + "</title></g>";
+    }).join("");
+    var pills = gm.targets.map(function (t, idx) {
+      var short = String(t.label || "").split("(")[0].trim();
+      return '<button type="button" class="rm-pill' + (idx === activeIdx ? " active" : "") + '" data-rm-i="' + idx + '">' + esc(short) + "</button>";
+    }).join("");
+    var first = gm.targets[activeIdx] || gm.targets[0];
+    var firstName = first ? String(first.label || "").split("(")[0].trim() : "";
+    var firstFact = first && first.fact ? ("<b>" + esc(firstName) + ":</b> " + md(first.fact)) : esc(firstName);
+    return '<div class="review-map-card" data-rm-active="' + activeIdx + '">' +
+      '<div class="rm-head"><b>🗺️ ' + esc(gm.title || "Explore the Map") + '</b><span class="rm-sub">Tap a pin to inspect</span></div>' +
+      '<svg class="rm-svg" viewBox="0 0 ' + f(g.w) + " " + f(g.h) + '" role="img" aria-label="' + esc(gm.title || "Interactive route map") + '">' +
+      '<defs><clipPath id="' + clipId + '"><rect width="' + f(g.w) + '" height="' + f(g.h) + '"/></clipPath></defs>' +
+      '<rect class="rm-sea" x="0" y="0" width="' + f(g.w) + '" height="' + f(g.h) + '"></rect>' +
+      '<g clip-path="url(#' + clipId + ')">' + land + lines + "</g>" + dots + "</svg>" +
+      '<div class="rm-pills">' + pills + '</div>' +
+      '<div class="rm-fact" data-rm-fact>' + firstFact + "</div></div>";
+  }
+  function reviewKeyFactsBlock(s, l, q) {
+    var v = l.videoKey && C.videos && C.videos[l.videoKey];
+    var facts = v && Array.isArray(v.facts) && v.facts.length ? v.facts : null;
+    var paras = Array.isArray(l.text) && l.text.length ? l.text : (Array.isArray(l.paragraphs) && l.paragraphs.length ? l.paragraphs : null);
+    var body = "";
+    if (facts) {
+      body = '<div class="review-key-facts"><b>🔑 Key Facts: ' + esc(v.title || l.title) + "</b><ul>" +
+        facts.map(function (f) { return "<li>" + md(f) + "</li>"; }).join("") + "</ul></div>";
+    } else if (paras) {
+      body = '<div class="review-key-facts"><b>🔑 Quick Recap: ' + esc(l.title) + "</b><p>" + md(paras[0]) + "</p></div>";
+    }
+    var mapHtml = reviewMiniMapHTML(s, q && q.topic);
+    var scrollText = paras ? paras.map(function (t) { return "<p>" + md(t) + "</p>"; }).join("") : "";
+    return body + mapHtml + (scrollText ? '<details class="review-scroll-expander"><summary>📜 Read the whole scroll</summary><div class="review-scroll-text">' + scrollText + "</div></details>" : "");
+  }
   function nextReview() {
     var r = S.run, s = sectionById(r.sid);
     if (!r.queue.length) return finishCheck();
     var q = qById(r.queue[0]).q, l = lessonFor(s, q.topic);
-    var h = '<div class="panel"><span class="review-tag">REVIEW · ' + r.queue.length + " left</span><h2>📜 " + esc(l.title) + "</h2>" + scrollBody(l);
+    var h = '<div class="panel"><span class="review-tag">REVIEW · ' + r.queue.length + " left</span><h2>📜 " + esc(l.title) + "</h2>" + reviewKeyFactsBlock(s, l, q);
     h += '<button class="btn gold" id="b-ready">I\'m ready: ask me again ▶</button></div>';
     show(h);
+    var rmc = document.querySelector(".review-map-card");
+    if (rmc) {
+      var gm = (s.activities || []).filter(function (a) { return a.type === "geomap" && a.targets && a.targets.length; })[0];
+      var setPin = function (idx) {
+        if (!gm || !gm.targets[idx]) return;
+        rmc.dataset.rmActive = String(idx);
+        rmc.querySelectorAll("[data-rm-i]").forEach(function (el) { el.classList.toggle("active", Number(el.dataset.rmI) === idx); });
+        var fEl = rmc.querySelector("[data-rm-fact]");
+        if (fEl) {
+          var t = gm.targets[idx], nm = String(t.label || "").split("(")[0].trim();
+          fEl.innerHTML = t.fact ? ("<b>" + esc(nm) + ":</b> " + md(t.fact)) : esc(nm);
+        }
+      };
+      rmc.querySelectorAll("[data-rm-i]").forEach(function (el) {
+        el.addEventListener("click", function () { setPin(Number(el.dataset.rmI)); });
+        el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setPin(Number(el.dataset.rmI)); } });
+      });
+    }
     on("b-ready", function () {
       show('<div class="panel">' + askHTML(q, '<span class="review-tag">REVIEW</span> ' + esc(topicTitle(s, q.topic))) + "</div>");
       wireAnswer(q, function (ok) {
@@ -1998,10 +2098,16 @@
         if (!r.bestStars) { n = addStars(FIRST, "minigame", key); r.bestStars = FIRST; first = true; }
         else { if (r.practiceDay !== today()) { r.practiceDay = today(); r.practiceCount = 0; } if (r.practiceCount < SC.practicePerDay) { r.practiceCount++; n = addStars(SC.practice, "mgpractice", key); } }
       }
-      r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; var hist = { at: now(), mistakes: 0, rating: 3, stars: n }; if (isArcade) hist.arcade = true; r.history.push(hist); if (r.history.length > 20) r.history = r.history.slice(-20);
-      save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade };
+      var timeSec = opts && Number.isFinite(Number(opts.timeSec)) && Number(opts.timeSec) > 0 ? Math.round(Number(opts.timeSec) * 10) / 10 : 0;
+      var newBestTime = false;
+      if (timeSec > 0 && (!(r.bestTime > 0) || timeSec < r.bestTime)) { r.bestTime = timeSec; newBestTime = true; }
+      var masterNow = !!(opts && opts.master);
+      var newMaster = masterNow && !r.masterWon;
+      if (masterNow) r.masterWon = true;
+      r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; var hist = { at: now(), mistakes: 0, rating: 3, stars: n }; if (isArcade) hist.arcade = true; if (timeSec > 0) hist.timeSec = timeSec; if (masterNow) hist.master = true; r.history.push(hist); if (r.history.length > 20) r.history = r.history.slice(-20);
+      save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade, bestTime: r.bestTime > 0 ? r.bestTime : 0, newBestTime: newBestTime, masterWon: !!r.masterWon, newMaster: newMaster };
     },
-    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, best: r.best || 0, bestStars: r.bestStars || 0, practiceLeft: Math.max(0, left) } : { won: false, plays: 0, best: 0, bestStars: 0, practiceLeft: C.stars.practicePerDay }; },
+    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, best: r.best || 0, bestStars: r.bestStars || 0, practiceLeft: Math.max(0, left), bestTime: r.bestTime > 0 ? r.bestTime : 0, masterWon: !!r.masterWon } : { won: false, plays: 0, best: 0, bestStars: 0, practiceLeft: C.stars.practicePerDay, bestTime: 0, masterWon: false }; },
     trial: function (sid) { if (S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) enterSection(sid, true); else startTrial(sid); } };
   home();
 })();

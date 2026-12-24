@@ -197,14 +197,15 @@ export default {
       for (let i = 0; i <= N; i++) {
         const t = i / N, z = (t - 0.5) * 4.5, end = Math.sin(Math.PI * t), beam = end * 0.50;
         const keel = 0.10 + (1 - end) * 0.24, gun = 0.39 + (1 - end) * 0.31;
-        const rib = i % 4 === 0 ? 0.68 : 1;
+        const rib = i % 4 === 0 ? 0.50 : 1;
         pos.push(0, keel, z, -beam * 0.72, gun * 0.5, z, beam * 0.72, gun * 0.5, z, -beam * 0.94, gun, z, beam * 0.94, gun, z);
+        // Higher inner-rib vs plank contrast so cedar ribs stay readable from chase camera height.
         col.push(
-          0.36 * rib, 0.24 * rib, 0.12 * rib,
-          0.42 * rib, 0.28 * rib, 0.15 * rib,
-          0.42 * rib, 0.28 * rib, 0.15 * rib,
-          0.30, 0.19, 0.09,
-          0.30, 0.19, 0.09
+          0.40 * rib, 0.27 * rib, 0.14 * rib,
+          0.48 * rib, 0.34 * rib, 0.19 * rib,
+          0.48 * rib, 0.34 * rib, 0.19 * rib,
+          0.26, 0.16, 0.08,
+          0.26, 0.16, 0.08
         );
       }
       for (let i = 0; i < N; i++) {
@@ -366,8 +367,8 @@ export default {
         for (const m of ownedMat) if (m && m.dispose) m.dispose();
         ownedTex.clear(); ownedGeo.clear(); ownedMat.clear();
       },
-      peek() { return { vol: vol ? vol.ph : '', vt: vol ? vol.t : 0, rap: rapK, port: portT > 0, portW, dist: R.dist, eddyCombo, boostT }; },   // test hook for shots
-      start() { st(); ctx.actLabel('Duck', 'E'); ctx.prompt('Steer with A/S. Watch the banks for ❗: steer out of the red ring, or press E to duck.', 3.4); ctx.msg('Down the Ottawa River!', 'info', 1.4); },
+      peek() { return { vol: vol ? vol.ph : '', vt: vol ? vol.t : 0, rap: rapK, port: portT > 0, portW, dist: R.dist, eddyCombo, boostT, uRiverScroll: uRiverScroll.value }; },   // test hook for shots & ripple-sync check
+      start() { st(); ctx.actLabel('Duck', 'E'); ctx.prompt('Steer with <kbd>A</kbd>/<kbd>S</kbd>. Watch the banks for ❗: steer out of the red ring, or press <kbd>E</kbd> to duck.', 3.4); ctx.msg('Down the Ottawa River!', 'info', 1.4); },
       bot(lose) {
         if (!lose && portW && fallsIt && !fallsIt.dead && fallsIt.z < 24) return { press: true };
         if (vol && portT <= 0) { const i = vol.ring.findIndex(x => Math.abs(x - R.px) < RR + 0.7);

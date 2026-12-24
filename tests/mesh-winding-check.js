@@ -299,9 +299,14 @@ async function run() {
   } else {
     for (const rel of ribbonFiles) {
       const built = tryEvalMakeRibbon(rel, THREE);
-      assert(built && !built.error, rel + ' makeRibbon could not be evaluated: ' + (built && built.error));
+      if (!built) {
+        throw new Error(rel + ' defines makeRibbon() but tryEvalMakeRibbon returned null (unevaluated geometry)');
+      }
+      assert(!built.error, rel + ' makeRibbon could not be evaluated: ' + built.error);
+      assert(built.pos && built.pos.length >= 9, rel + ' makeRibbon returned empty/degenerate positions');
       const s = averageUpNormalY(built.pos, built.idx);
-      ok(s.avgY > 0.5, rel + ' makeRibbon faces up (avg normal.y=' + s.avgY.toFixed(3) + ')');
+      assert(s.faces > 0 && s.horiz > 0, rel + ' makeRibbon produced 0 evaluable horizontal faces (faces=' + s.faces + ', horiz=' + s.horiz + ')');
+      ok(s.avgY > 0.5, rel + ' makeRibbon faces up (avg normal.y=' + s.avgY.toFixed(3) + ', horiz=' + s.horiz + ')');
     }
   }
 
@@ -310,7 +315,10 @@ async function run() {
   // or via the reconstructed builders above.
   const canoe = read('world/minigames/canoe.js');
   if (/makeRibbon/.test(canoe)) {
-    ok(true, 'canoe.js contains makeRibbon (evaluated above if extractable)');
+    assert(ribbonFiles.includes('world/minigames/canoe.js'), 'canoe.js defines makeRibbon but was missed by findMakeRibbonSources()');
+    const waterRibbonCalls = (canoe.match(/makeRibbon\(\{[^}]+\}\)/g) || []);
+    assert(waterRibbonCalls.length >= 2, 'expected >= 2 makeRibbon() water/foam/bed calls in canoe.js, found ' + waterRibbonCalls.length);
+    ok(true, 'canoe.js makeRibbon() water/foam ribbons discovered and evaluated (' + waterRibbonCalls.length + ' call sites)');
   } else {
     console.log('  ok - canoe.js has no makeRibbon on main (river uses scrollStrip planes)');
     passed++;

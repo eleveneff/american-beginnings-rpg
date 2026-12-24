@@ -107,6 +107,8 @@ async function main() {
   await syntaxCheck();
   runNode([path.join('tests', 'mesh-winding-check.js')], 'mesh-winding');
   runNode([path.join('tests', 'ring-overlap-check.js')], 'ring-overlap');
+  runNode([path.join('tests', 'canoe-followups-test.js')], 'canoe-followups');
+  runNode([path.join('tests', 'w2-5-best-time-master-test.js')], 'w2-5-best-time-master');
   runNode([path.join('tests', 'save-fixtures-test.js')], 'save-fixtures');
   runNode([path.join('tests', 'funnel-smoke-test.js')], 'funnel-smoke');
   runNode([path.join('tests', 'arcade-test.js')], 'arcade');

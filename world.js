@@ -44,7 +44,7 @@ function bgFrame(dt) { classicBg.frame(dt); }
 /* ============================ (2) Walk mode: Beringia + Native Nations ============================ */
 const W = loadW();
 function migrateW(w) {
-  const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {} };
+  const d = { ver: 1, mode: null, zone: "out", x: null, z: null, yaw: 0, seenIntro: false, season: { tracks: [] }, read: { s1: [], s2: [], s3: [], s4: [], s5: [], s6: [], s7: [], s8: [], s9: [] }, seen: {}, at: {}, collectibles: {} };
   if (!w || typeof w !== "object" || Array.isArray(w)) return d;
   const wVer = typeof w.ver === "number" ? w.ver : (typeof w.ver === "string" && /^\d+(?:\.\d*)?$/.test(w.ver.trim()) ? Number(w.ver.trim()) : NaN);
   d.ver = Number.isInteger(wVer) && wVer >= 1 ? wVer : 1;
@@ -78,6 +78,14 @@ function migrateW(w) {
   if (a8 && typeof a8 === "object" && Number.isFinite(a8.x) && Number.isFinite(a8.z) && a8.x > -70 && a8.x < 70 && a8.z > -72 && a8.z < 92) d.at.s8 = { x: a8.x, z: a8.z, yaw: Number.isFinite(a8.yaw) ? wrapA(a8.yaw) : 0 };
   const a9 = w.at && typeof w.at === "object" && !Array.isArray(w.at) ? w.at.s9 : null;   // Lexington–Philadelphia 1775–76 bounds (world/independence.js BOUNDS)
   if (a9 && typeof a9 === "object" && Number.isFinite(a9.x) && Number.isFinite(a9.z) && a9.x > -70 && a9.x < 70 && a9.z > -72 && a9.z < 112) d.at.s9 = { x: a9.x, z: a9.z, yaw: Number.isFinite(a9.yaw) ? wrapA(a9.yaw) : 0 };
+  // W2-6 R9: explicitly preserve discovered collectible IDs across reloads & migrations.
+  if (w.collectibles && typeof w.collectibles === "object" && !Array.isArray(w.collectibles)) {
+    for (const sid of ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"]) {
+      if (Array.isArray(w.collectibles[sid])) {
+        d.collectibles[sid] = [...new Set(w.collectibles[sid].filter(id => typeof id === "string" && id.length > 0 && id.length <= 64))].sort();
+      }
+    }
+  }
   return d;
 }
 let _saveWWarned = false;
@@ -799,7 +807,7 @@ function ui() {
   const mb = document.createElement("button"); mb.id = "w-mode"; mb.className = "chip"; mb.title = "Switch between walking the 3D world and the classic screens"; mb.onclick = () => { mb.blur(); setMode(mode() === "walk" ? "classic" : "walk", true); };
   tb.insertBefore(back, document.getElementById("btn-inv")); tb.appendChild(mb);
   const h = document.createElement("div"); h.id = "w-hud"; h.hidden = true;
-  h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dist"></span><span id="w-sprint-ind" hidden>🏃 Sprinting</span></div><div id="w-era"></div>' +
+  h.innerHTML = '<div id="w-obj" aria-live="polite" role="button" tabindex="0" title="Tap to read the full objective"><span id="w-comp" aria-hidden="true"></span><span id="w-obj-t"></span><span id="w-dots" aria-label="Level progress"></span><span id="w-dist"></span><span id="w-sprint-ind" hidden>🏃 Sprinting</span></div><div id="w-era"></div>' +
     '<button id="w-prompt" hidden></button>' +
     '<div id="w-joy" role="application" aria-label="Move: slide up for W (forward), down for Z (back), left for A, right for S"><span class="w-joy-tick n" aria-hidden="true"></span><span class="w-joy-tick e" aria-hidden="true"></span><span class="w-joy-tick s" aria-hidden="true"></span><span class="w-joy-tick w" aria-hidden="true"></span><div id="w-knob"></div></div><button id="w-sprint" aria-label="Sprint to marker" aria-pressed="false" title="Sprint toward next marker (Shift)">🏃 Sprint</button><button id="w-use" aria-label="Use">✋ Use</button>' +
     '<div id="w-tools"><button id="w-arcade" class="chip" title="Mini-Game Arcade">🕹️ Arcade</button><button id="gfx-mode" class="chip" title="Graphics: Auto / High / Low">✨ Auto</button><button id="w-help" class="chip" title="How to play">❔ Help</button><button id="w-mute" class="chip" title="Sound on/off">🔊 Sound</button></div>' +
@@ -1761,6 +1769,27 @@ function step(dt, raw) {
   if (tg) {
     const st = L.mods.B.STATIONS[tg.def.station]; const txt = tg.def.text ? tg.def.text : (tg.def.id === "gate" && !hasCloak()) ? "Get your Fur Cloak, then cross the glacier pass" : (() => { const lb = tg.def.label(); const head = (st.label || "").split(",")[0]; return "Marker " + st.n + " · " + (lb.startsWith(st.label) || (head && lb.startsWith(head)) ? lb : st.label + ": " + lb); })();   // v2.6 / v3.5.3: no "King Street, 1770: King Street, March 5, 1770" doubling
     const el = document.getElementById("w-obj-t"); if (el && el.textContent !== txt) { el.textContent = txt; layoutHud(); }
+  }
+  const dotsEl = document.getElementById("w-dots");
+  if (dotsEl && window.ABRPG && window.ABRPG.sectionById) {
+    const secDef = window.ABRPG.sectionById(L.sid);
+    const secSt = (ST() && ST().sections && ST().sections[L.sid]) || {};
+    const nRead = (W.read && Array.isArray(W.read[L.sid])) ? W.read[L.sid].length : 0;
+    const nLes = secDef && secDef.lessons ? secDef.lessons.length : 0;
+    const acts = secDef && secDef.activities ? secDef.activities : [];
+    const nAct = acts.filter(a => secSt.acts && secSt.acts[a.id] && secSt.acts[a.id].done).length;
+    const trialDone = !!secSt.completed;
+    const key = nRead + "/" + nLes + "|" + nAct + "/" + acts.length + "|" + (trialDone ? 1 : 0);
+    if (dotsEl.dataset.k !== key) {
+      dotsEl.dataset.k = key;
+      const dot = (done, cls, title) => '<span class="w-dot ' + cls + (done ? " done" : "") + '" title="' + esc(title) + '"></span>';
+      dotsEl.innerHTML =
+        dot(nLes > 0 && nRead >= nLes, "read", "Scrolls " + nRead + "/" + nLes) +
+        (acts.length > 0 ? dot(nAct >= acts.length, "act", "Activities " + nAct + "/" + acts.length) : "") +
+        dot(trialDone, "trial", trialDone ? "Trial passed" : "Trial pending") +
+        '<span class="w-dot-lbl">' + nRead + "/" + nLes + "📜</span>";
+      dotsEl.setAttribute("aria-label", "Scrolls " + nRead + " of " + nLes + ", activities " + nAct + " of " + acts.length + ", trial " + (trialDone ? "passed" : "pending"));
+    }
   }
   L.saveT -= dt; if (L.saveT <= 0) { L.saveT = 2; saveWorldPos(); }
 }

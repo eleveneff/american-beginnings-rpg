@@ -1,3 +1,16 @@
+## Fast Node pre-check (zero browser)
+
+GitHub Actions runs this on every pull request and every push to `main`, before any browser QA:
+
+    node tests/fast-precheck.js
+
+It finishes in about 2 seconds and fails non-zero on any error. Checks:
+
+- `node --check` on every `.js` / `.mjs` file except `vendor/` and `*.min.js`
+- inverted triangle winding / downward normals on upward-facing ribbons and water (`tests/mesh-winding-check.js`)
+- overlapping walk-world prompt rings, duplicate ids, and impossible / duplicate trigger coords on s1–s9 (`tests/ring-overlap-check.js`)
+- existing pure-Node tests: `save-fixtures-test.js`, `funnel-smoke-test.js`, `arcade-test.js`, `video-check-pool-test.js`, and `game-kit-test.mjs` (`shared/game-kit/HASHES`)
+
 Headless Chromium smoke test (puppeteer-core, v2.2; runs in Classic mode). It checks:
 
 - migration of a synthetic v1 save: gear names become fitted items, retro stars are credited, and there is no double credit

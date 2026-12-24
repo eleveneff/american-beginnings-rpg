@@ -230,6 +230,21 @@ check('W2-0 real app.js: wireAnswer advance() double-tap guard, modal block & re
   ctx.wireAnswer({ id: 'q2', type: 'mc', choices: ['Right', 'Wrong'], explain: 'ok' }, () => {}, { noStreak: true });
   choice0.onclick();
   assert.strictEqual(vm.runInContext('quizStreak', ctx), 1, 'retry right answer must not increment streak');
+  // >=3-in-a-row retry-streak test: reach visible streak pill (>=3), verify retry holds at 3, wrong resets to 0
+  const choice1 = { disabled: false, classList: { add() {} }, getAttribute: (a) => a === 'data-ci' ? '1' : null, onclick: null };
+  ctx.$all = () => [choice0, choice1];
+  ctx.wireAnswer({ id: 'q3', type: 'mc', choices: ['Right', 'Wrong'], answer: 0, explain: 'ok' }, () => {});
+  choice0.onclick(); // streak 2
+  ctx.wireAnswer({ id: 'q4', type: 'mc', choices: ['Right', 'Wrong'], answer: 0, explain: 'ok' }, () => {});
+  choice0.onclick(); // streak 3 -> pill visible!
+  assert.strictEqual(vm.runInContext('quizStreak', ctx), 3, '3 consecutive right answers reach streak 3');
+  assert(fb.innerHTML.includes('3 streak'), 'streak pill must be visible at streak >= 3');
+  ctx.wireAnswer({ id: 'q5', type: 'mc', choices: ['Right', 'Wrong'], answer: 0, explain: 'ok' }, () => {}, { noStreak: true });
+  choice0.onclick(); // retry must NOT push 3 -> 4
+  assert.strictEqual(vm.runInContext('quizStreak', ctx), 3, 'retry right answer at streak >= 3 must not increment streak');
+  ctx.wireAnswer({ id: 'q6', type: 'mc', choices: ['Right', 'Wrong'], answer: 0, explain: 'ok' }, () => {});
+  choice1.onclick(); // wrong resets to 0
+  assert.strictEqual(vm.runInContext('quizStreak', ctx), 0, 'wrong answer must reset streak to 0');
 });
 
 check('W2-0 real world.js: R8 refreshRings skips view-only, cave door & non-active phase', () => {
@@ -241,8 +256,8 @@ check('W2-0 real world.js: R8 refreshRings skips view-only, cave door & non-acti
   };
   const mkRingEx = (def, stateSeq) => { let i = 0; return { def: Object.assign({ state: () => stateSeq[Math.min(i++, stateSeq.length - 1)] }, def), _prevState: undefined }; };
   const infoRing = mkRingEx({ id: 's2-info-1', scored: true, info: true }, ['new', 'done']);
-  const caveRing = mkRingEx({ id: 'cave-door', scored: true }, ['locked', 'done']);
-  const gateRing = mkRingEx({ id: 'gate', scored: true }, ['locked', 'done']);
+  const caveRing = mkRingEx({ id: 'cave-door' }, ['locked', 'done']); // live world.js cave-door has no scored flag
+  const gateRing = mkRingEx({ id: 'gate' }, ['locked', 'done']);      // live world.js gate has no scored flag
   const mgRing = mkRingEx({ id: 'mg-s1-atlatl', scored: true, mg: true }, ['new', 'done']);
   const scoredRing = mkRingEx({ id: 's1-l0', scored: true }, ['new', 'done']);
   const L = { phase: 'active', mods: { B: { setRingState: () => {} } }, lvl: { rings: [infoRing, gateRing, mgRing, scoredRing], setGateOpen: () => {} }, cave: { rings: [caveRing] } };

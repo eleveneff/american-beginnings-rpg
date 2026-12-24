@@ -2,7 +2,8 @@
    For each game: open from its ring, intro card fits, Esc on the intro, Quit button, a real bot win with keys (E + arrows),
    a real bot loss, retry, the easy-mode offer after 2 misses, stars (+10 first win, +2 practice, no new save fields),
    card heights at a 440 px-tall viewport, and the level scene (visibility, layers, fog, lights) put back exactly on exit.
-   Usage: NODE_PATH=<dir with puppeteer-core> BASE=http://localhost:8765/ [ONLY=s5] [NOBOT=1] node tests/minigames-test.js
+   Usage: NODE_PATH=<dir with puppeteer-core> BASE=http://localhost:8765/ [ONLY=s5|atlatl] [NOBOT=1] node tests/minigames-test.js
+   (ONLY accepts comma-separated section IDs like s1,s3 OR game IDs like atlatl,tradewinds)
    Run it on its own (SwiftShader is slow). */
 const puppeteer = require('puppeteer-core');
 const BASE = process.env.BASE || 'http://localhost:8765/';
@@ -36,19 +37,24 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
       await setKey('ArrowRight', r.x > 0.3); await setKey('ArrowLeft', r.x < -0.3); await setKey('ArrowUp', r.y > 0.3); await setKey('ArrowDown', r.y < -0.3);
       if (r.press) await p.keyboard.press('KeyE'); await sleep(25); }
     for (const k of [...held]) await p.keyboard.up(k); return { ph, secs: (Date.now() - ts) / 1000 }; };
-  { const first = (process.env.ONLY || 's1').split(',')[0]; await enter(first); }   // the mini-game module loads with the first walkable level
+  const ONLY_LIST = (process.env.ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
+  const firstSid = ONLY_LIST.find(x => /^s[1-9]$/.test(x)) || 's1';
+  await enter(firstSid);   // load the mini-game module with a valid walkable section ID (supports ONLY=<gameId>)
   const REG = await p.evaluate(() => { const o = {}; for (const s of __mg.live) o[s] = __mg.reg[s].map(g => g.id); return o; });
+  const GAME_FILTER = ONLY_LIST.filter(x => !/^s[1-9]$/.test(x));
   check(Object.keys(REG).length >= 1 && Object.values(REG).every(a => a.length >= 2 && a.length <= 3), 'registry: 2–3 games in each live level (' + Object.keys(REG).join(', ') + ': ' + Object.values(REG).flat().length + ' games)');
   { const off = await p.evaluate(() => Object.keys(__mg.reg).filter(s => !__mg.live.includes(s))); if (off.length) { await enter(off[0]); check((await p.evaluate(() => __world.rings().filter(r => /^mg-/.test(r.id)).length)) === 0 && !(await p.evaluate(s => __mg.open(s, __mg.reg[s][0].id), off[0])), off[0] + ': games of levels not yet live show no rings and do not open'); } }
-  const RESTORE_ONLY = process.argv.includes('--restore-only'), LEVEL_FILTER = process.env.LEVELS || process.env.ONLY;
+  const RESTORE_ONLY = process.argv.includes('--restore-only'), LEVEL_FILTER = process.env.LEVELS || ONLY_LIST.filter(x => /^s[1-9]$/.test(x)).join(',');
   for (const sid of Object.keys(REG)) {
     if (LEVEL_FILTER && !LEVEL_FILTER.split(',').includes(sid)) continue;
+    if (!LEVEL_FILTER && GAME_FILTER.length && !REG[sid].some(id => GAME_FILTER.includes(id))) continue;
     console.log(sid + ':'); if ((await p.evaluate(() => __world.level)) !== sid) await enter(sid);
     const rings = await p.evaluate(() => __world.rings().filter(r => /^mg-/.test(r.id)).map(r => r.id));
     check(rings.length === REG[sid].length, sid + ': a ring for each mini-game (' + rings.join(', ') + ')');
     { const bad = await p.evaluate(() => { const all = __world.rings(); return all.filter(q => /^mg-/.test(q.id)).map(q => ({ id: q.id, d: __world.pathDist ? __world.pathDist(q.x, q.z) : 0, w: __world.walkable(q.x, q.z), s: __world.solid(q.x, q.z), near: Math.min(...all.filter(o => o.id !== q.id).map(o => Math.hypot(o.x - q.x, o.z - q.z))) })).filter(r => !(r.d <= 3.2) || !r.w || r.s || r.near < 3); });
       check(!bad.length, sid + ': mini-game rings are beside a road, standable and clear of other rings (' + JSON.stringify(bad) + ')'); }
     for (const id of REG[sid]) {
+      if (GAME_FILTER.length && !GAME_FILTER.includes(id)) continue;
       const st0 = await stars();
       // open from the ring (the world's own action), intro card, Esc on the intro
       await p.evaluate(rid => { const r = __world.rings().find(q => q.id === rid); __world.teleport(r.x, r.z); }, 'mg-' + sid + '-' + id); await sleep(600);

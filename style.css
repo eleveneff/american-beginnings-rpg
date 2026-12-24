@@ -458,6 +458,6 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .review-map-card .rm-compass{pointer-events:none}
 .review-map-card .rm-comp-bg{fill:rgba(255,250,240,.88);stroke:#1d3550}
 .review-map-card .rm-comp-n{fill:#c0392b}
+.review-map-card .rm-comp-s{fill:#54687d}
 .review-map-card .rm-comp-t{fill:#1d3550;font-weight:bold}
-.review-map-card .rm-scale-ln{stroke:#1d3550;stroke-linecap:round}
 @media (prefers-reduced-motion:reduce){.review-map-card .rm-route,.review-map-card .rm-pin.active .rm-pulse{animation:none}.review-map-card .rm-pin-lbl{transition:none}}

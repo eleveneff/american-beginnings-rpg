@@ -1149,29 +1149,87 @@
     }).join("");
     var activeIdx = 0;
     gm.targets.forEach(function (t, idx) { if (t.q && s.questions && s.questions.some(function (qq) { return qq.id === t.q && qq.topic === topic; })) activeIdx = idx; });
-    var lblFs = f(8.8 * scale), lblDx = f(7.5 * scale), lblDy = f(3 * scale);
+    var cr = f(14 * scale), cx = f(20 * scale), cy = f(g.h - 21 * scale);
+    var compPad = 2 * scale;
+    var compBox = { x0: cx - cr - compPad, y0: cy - cr - compPad, x1: cx + cr + compPad, y1: cy + cr + compPad };
+    var compass = '<g class="rm-compass" aria-hidden="true">' +
+      '<circle class="rm-comp-bg" cx="' + cx + '" cy="' + cy + '" r="' + cr + '" stroke-width="' + f(1.1 * scale) + '"></circle>' +
+      '<text class="rm-comp-t" x="' + cx + '" y="' + f(cy - cr + 6.4 * scale) + '" font-size="' + f(5.8 * scale) + '" text-anchor="middle">N</text>' +
+      '<polygon class="rm-comp-n" points="' + cx + ',' + f(cy - cr + 7.2 * scale) + ' ' + f(cx - 2.6 * scale) + ',' + cy + ' ' + f(cx + 2.6 * scale) + ',' + cy + '"></polygon>' +
+      '<polygon class="rm-comp-s" points="' + cx + ',' + f(cy + cr - 7.2 * scale) + ' ' + f(cx - 2.6 * scale) + ',' + cy + ' ' + f(cx + 2.6 * scale) + ',' + cy + '"></polygon>' +
+      '<text class="rm-comp-t" x="' + cx + '" y="' + f(cy + cr - 1.8 * scale) + '" font-size="' + f(5.4 * scale) + '" text-anchor="middle">S</text>' +
+      '</g>';
+    var lblFs = f(8.8 * scale), lblDx = f(7.5 * scale), boundPad = 4 * scale;
+    var allPts = gm.targets.map(function (t) { return geoXY(g, t.lat, t.lon); });
+    var shortPinLbl = function (raw) {
+      var s = String(raw || "").split("(")[0].trim();
+      if (s.indexOf(",") > -1 && s.length > 18) {
+        var first = s.split(",")[0].trim();
+        if (first.length >= 4) s = first;
+      }
+      s = s.replace(/^De Soto reaches the /i, "De Soto: ")
+           .replace(/^Mouth of the /i, "")
+           .replace(/^Lexington and Concord$/i, "Lexington & Concord");
+      if (s.length > 22) s = s.slice(0, 20).trim() + "…";
+      return s;
+    };
+    var rectHitsCircle = function (b, px, py, r) {
+      var nx = Math.max(b.x0, Math.min(px, b.x1));
+      var ny = Math.max(b.y0, Math.min(py, b.y1));
+      var dx = px - nx, dy = py - ny;
+      return (dx * dx + dy * dy) <= r * r;
+    };
+    var rectHitsRect = function (a, b) {
+      return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    };
+    var placePinLbl = function (idx, xy, txt) {
+      var tw = Math.max(txt.length, 2) * lblFs * 0.58;
+      var dyUp = dotR + 4.5 * scale, dyDn = dotR + lblFs + 2.5 * scale;
+      var cands = [
+        { x: xy[0] + lblDx, y: xy[1] + lblFs * 0.34, anchor: "start" },
+        { x: xy[0] - lblDx, y: xy[1] + lblFs * 0.34, anchor: "end" },
+        { x: xy[0], y: xy[1] - dyUp, anchor: "middle" },
+        { x: xy[0], y: xy[1] + dyDn, anchor: "middle" },
+        { x: xy[0] + lblDx * 0.7, y: xy[1] - dyUp, anchor: "start" },
+        { x: xy[0] - lblDx * 0.7, y: xy[1] - dyUp, anchor: "end" },
+        { x: xy[0] + lblDx * 0.7, y: xy[1] + dyDn, anchor: "start" },
+        { x: xy[0] - lblDx * 0.7, y: xy[1] + dyDn, anchor: "end" },
+        { x: xy[0], y: xy[1] - dyUp - lblFs * 1.1, anchor: "middle" },
+        { x: xy[0], y: xy[1] + dyDn + lblFs * 1.1, anchor: "middle" }
+      ];
+      var best = cands[0], bestScore = Infinity;
+      for (var c = 0; c < cands.length; c++) {
+        var cd = cands[c];
+        var bx0 = cd.anchor === "start" ? cd.x : (cd.anchor === "end" ? cd.x - tw : cd.x - tw / 2);
+        var bx1 = bx0 + tw;
+        var by0 = cd.y - lblFs * 0.9, by1 = cd.y + lblFs * 0.25;
+        var box = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
+        var score = c;
+        if (bx0 < boundPad) score += 1000 * (boundPad - bx0);
+        if (bx1 > g.w - boundPad) score += 1000 * (bx1 - (g.w - boundPad));
+        if (by0 < boundPad) score += 1000 * (boundPad - by0);
+        if (by1 > g.h - boundPad) score += 1000 * (by1 - (g.h - boundPad));
+        if (rectHitsRect(box, compBox)) score += 500;
+        for (var j = 0; j < allPts.length; j++) {
+          if (j === idx) continue;
+          if (rectHitsCircle(box, allPts[j][0], allPts[j][1], dotR + 2.5 * scale)) score += 500;
+        }
+        if (score < bestScore) { bestScore = score; best = cd; }
+      }
+      return { x: f(best.x), y: f(best.y), anchor: best.anchor };
+    };
     var dots = gm.targets.map(function (t, idx) {
-      var xy = geoXY(g, t.lat, t.lon);
-      var short = String(t.label || "").split("(")[0].trim();
-      var flip = xy[0] > g.w * 0.72;
-      var lx = f(xy[0] + (flip ? -lblDx : lblDx));
-      var ly = f(xy[1] + (xy[1] < g.h * 0.14 ? lblDy * 3 : -lblDy));
-      return '<g class="rm-pin' + (idx === activeIdx ? " active" : "") + '" data-rm-i="' + idx + '" tabindex="0" role="button" aria-label="' + esc(short) + '">' +
+      var xy = allPts[idx];
+      var fullShort = String(t.label || "").split("(")[0].trim();
+      var mapLbl = shortPinLbl(fullShort);
+      var lp = placePinLbl(idx, xy, mapLbl);
+      return '<g class="rm-pin' + (idx === activeIdx ? " active" : "") + '" data-rm-i="' + idx + '" tabindex="0" role="button" aria-label="' + esc(fullShort) + '">' +
         '<circle class="rm-hit" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + hitR + '"></circle>' +
         '<circle class="rm-pulse" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + pulseR + '"></circle>' +
         '<circle class="rm-dot" cx="' + f(xy[0]) + '" cy="' + f(xy[1]) + '" r="' + dotR + '" stroke-width="' + f(1.2 * scale) + '"></circle>' +
-        '<text class="rm-pin-lbl" x="' + lx + '" y="' + ly + '" text-anchor="' + (flip ? "end" : "start") + '" font-size="' + lblFs + '" stroke-width="' + f(2.6 * scale) + '">' + esc(short) + "</text>" +
-        '<title>' + esc(short) + "</title></g>";
+        '<text class="rm-pin-lbl" x="' + lp.x + '" y="' + lp.y + '" text-anchor="' + lp.anchor + '" font-size="' + lblFs + '" stroke-width="' + f(2.6 * scale) + '">' + esc(mapLbl) + "</text>" +
+        '<title>' + esc(fullShort) + "</title></g>";
     }).join("");
-    var cr = f(11 * scale), cx = f(18 * scale), cy = f(g.h - 20 * scale), scW = f(30 * scale), scX = f(cx + cr + 7 * scale), scY = f(cy + 4 * scale);
-    var compass = '<g class="rm-compass" aria-hidden="true">' +
-      '<circle class="rm-comp-bg" cx="' + cx + '" cy="' + cy + '" r="' + cr + '" stroke-width="' + f(1.1 * scale) + '"></circle>' +
-      '<polygon class="rm-comp-n" points="' + cx + ',' + f(cy - cr + 2.5 * scale) + ' ' + f(cx - 2.6 * scale) + ',' + f(cy + 1.5 * scale) + ' ' + f(cx + 2.6 * scale) + ',' + f(cy + 1.5 * scale) + '"></polygon>' +
-      '<text class="rm-comp-t" x="' + cx + '" y="' + f(cy + cr - 2.2 * scale) + '" font-size="' + f(6.4 * scale) + '" text-anchor="middle">N</text>' +
-      '<line class="rm-scale-ln" x1="' + scX + '" y1="' + scY + '" x2="' + f(scX + scW) + '" y2="' + scY + '" stroke-width="' + f(1.5 * scale) + '"></line>' +
-      '<line class="rm-scale-ln" x1="' + scX + '" y1="' + f(scY - 2.5 * scale) + '" x2="' + scX + '" y2="' + f(scY + 2.5 * scale) + '" stroke-width="' + f(1.2 * scale) + '"></line>' +
-      '<line class="rm-scale-ln" x1="' + f(scX + scW) + '" y1="' + f(scY - 2.5 * scale) + '" x2="' + f(scX + scW) + '" y2="' + f(scY + 2.5 * scale) + '" stroke-width="' + f(1.2 * scale) + '"></line>' +
-      '</g>';
     var pills = gm.targets.map(function (t, idx) {
       var short = String(t.label || "").split("(")[0].trim();
       return '<button type="button" class="rm-pill' + (idx === activeIdx ? " active" : "") + '" data-rm-i="' + idx + '">' + esc(short) + "</button>";

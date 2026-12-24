@@ -379,3 +379,15 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .gd-rec,.gd-folk{margin:.28rem 0;font-size:.93em;line-height:1.4}
 .pick-sound{display:flex;align-items:center;gap:.45rem;margin-top:.8rem;flex-wrap:wrap}
 .pick-sound .chip.sel{background:var(--gold,#ffd84a);color:#000;border-color:#000;font-weight:700}
+
+/* JOH-71: Mini-Game Arcade landing page */
+.arcade-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.arcade-card{min-height:92px;touch-action:manipulation}
+.arcade-card.unlocked{border-color:#2a7a5a;background:linear-gradient(#ecfbe9,#d4f2e1)}
+.arcade-card.locked{opacity:.58;filter:grayscale(.45);border-color:#777;background:linear-gradient(#e8e4da,#d8d2c5);cursor:not-allowed}
+.arcade-card.poor{opacity:.72;border-color:#9a7b3a;background:linear-gradient(#f3ecd6,#e3d8b8);cursor:not-allowed}
+.arcade-card .arc-land{color:#4a3a1a;font-size:.82rem;margin-top:.15rem}
+.arcade-card .arc-best{color:#2a5a3a;font-size:.8rem;margin-top:.1rem}
+.arcade-card .arc-status{font-weight:bold;margin-top:.2rem}
+.arcade-head .arc-help{background:rgba(255,244,210,.9);border:2px solid #9a7b3a;border-radius:10px;padding:.45rem .7rem;font-size:.88rem;line-height:1.35;margin:.45rem 0}
+.arcade-head .btn{min-height:44px}

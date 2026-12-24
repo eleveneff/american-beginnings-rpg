@@ -186,7 +186,7 @@
 
   /* ---------------- stars economy ---------------- */
   var SRC_LABEL = { gear: "Gear milestones (every 5 correct)", question: "Quiz answers (first time right)", activity: "Activities (first play / better score)", practice: "Activity practice replays", badge: "Badges", crown: "Grand Trial crown", carried: "Carried over from v1 progress", video: "Video checks (first time right)", skill: "Map & timeline placements (first time right)" };
-  SRC_LABEL.minigame = "3D mini-games (first win)"; SRC_LABEL.mgpractice = "3D mini-game replays";   // v2.9
+  SRC_LABEL.minigame = "3D mini-games (first win)"; SRC_LABEL.mgpractice = "3D mini-game replays"; SRC_LABEL.arcade = "Mini-game Arcade (entry)";   // v2.9 + JOH-71
   function addStars(n, src, note) {
     n = Math.max(0, Math.floor(n || 0)); if (!n) return 0;
     S.stars.balance += n; S.stars.earned += n; S.stars.bySource[src] = (S.stars.bySource[src] || 0) + n;
@@ -196,6 +196,36 @@
   function spendStars(n) {
     if (!(n > 0) || S.stars.balance < n) return false;
     S.stars.balance -= n; S.stars.spent += n; return true;
+  }
+  var ARCADE_COST = 10;
+  var pendingArcadeCharge = null;
+  function chargeArcade(sid, id, title) {
+    if (!spendStars(ARCADE_COST)) return false;
+    var key = "mg-" + sid + "-" + id;
+    pendingArcadeCharge = { key: key, at: now() };
+    S.starLog.push({ at: now(), n: -ARCADE_COST, src: "arcade", note: key + (title ? " · " + title : "") });
+    if (S.starLog.length > 300) S.starLog = S.starLog.slice(-300);
+    save(); renderHero();
+    return true;
+  }
+  function clearArcadeCharge(sid, id) {
+    if (!pendingArcadeCharge) return false;
+    var key = "mg-" + sid + "-" + id;
+    if (sid && id && pendingArcadeCharge.key !== key) return false;
+    pendingArcadeCharge = null;
+    return true;
+  }
+  function refundArcade(sid, id, title, reason) {
+    var key = "mg-" + sid + "-" + id;
+    if (!pendingArcadeCharge || pendingArcadeCharge.key !== key) return false;
+    pendingArcadeCharge = null;
+    S.stars.balance += ARCADE_COST;
+    S.stars.spent = Math.max(0, (S.stars.spent || 0) - ARCADE_COST);
+    var note = "refund " + key + (title ? " · " + title : "") + (reason ? " (" + reason + ")" : "");
+    S.starLog.push({ at: now(), n: ARCADE_COST, src: "arcade", note: note });
+    if (S.starLog.length > 300) S.starLog = S.starLog.slice(-300);
+    save(); renderHero();
+    return true;
   }
   function questionStar(q) {
     if (S.qStar[q.id]) return 0;
@@ -444,7 +474,7 @@
     setWorld(null);
     var h = '<div class="panel map-head"><div><h1>🗺️ ' + esc(C.title) + "</h1><p>" + esc(C.subtitle) + "</p>" +
       "<p>Pick a glowing land. Read the lesson scrolls, play the <b>activities</b>, then pass the Trial. Master a land with <b>" + C.passPercent + "% or better</b> and by clearing every missed question. Every <b>" + C.correctPerGear + " correct answers</b> unlocks new gear, and every new right answer, activity, and badge earns <b>⭐ stars</b> to spend in the marketplace on clothes, hair, and gear!</p>" +
-      '<button class="btn gold" id="b-market">🏪 Visit the Marketplace</button><button class="btn alt" id="b-char">🧍 My Character</button></div>' +
+      '<button class="btn gold" id="b-market">🏪 Visit the Marketplace</button><button class="btn gold" id="b-arcade">🕹️ Arcade</button><button class="btn alt" id="b-char">🧍 My Character</button></div>' +
       '<div class="map-stars"><div class="big">⭐ ' + S.stars.balance + '</div><small>stars to spend</small></div></div>';
     h += '<div class="map">';
     var fu = allDone(), fp = S.final.passed, fin = false, U1 = unit1().length;
@@ -458,7 +488,7 @@
     if (!fin) h += finNode;
     h += "</div>";
     show(h);
-    on("b-market", function () { market(); }); on("b-char", character);
+    on("b-market", function () { market(); }); on("b-arcade", function () { arcade({ fromWorld: false }); }); on("b-char", character);
     $all(".node", $screen).forEach(function (b) {
       b.onclick = function () {
         var sid = b.getAttribute("data-sid");
@@ -466,6 +496,94 @@
         var i = C.sections.indexOf(sectionById(sid));
         if (!isUnlocked(i)) { toast("🔒 Master the previous land first (" + C.passPercent + "% + clear all reviews)."); return; }
         enterSection(sid);
+      };
+    });
+    renderHero();
+  }
+
+  /* ---------------- mini-game arcade (JOH-71) ---------------- */
+  function arcade(opts) {
+    var fromWorld = !!(opts && opts.fromWorld);
+    var bal = S.stars.balance;
+    var canAfford = bal >= ARCADE_COST;
+    var games = (window.ABWorld && window.ABWorld.allMiniGames) ? window.ABWorld.allMiniGames() : [];
+    var unlockedCount = 0;
+    games.forEach(function (g) { var rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(g.sid, g.id) : null; if (rec && rec.won) unlockedCount++; });
+    var h = '<div class="panel map-head arcade-head"><div><h1>🕹️ Mini-Game Arcade</h1>' +
+      '<p>Replay any 3D mini-game you have already <b>won in the world</b> for <b>⭐ ' + ARCADE_COST + '</b> per play. Arcade plays are just for fun — they pay <b>0 ⭐</b> and do not use up daily practice stars.</p>' +
+      '<p><small>' + unlockedCount + '/' + games.length + ' unlocked · Win each mini-game at its glowing in-world ring first (in-world rings stay free!)</small></p>' +
+      (canAfford ? '' : '<p class="arc-help">Need <b>⭐ ' + ARCADE_COST + '</b> to play (you have <b>⭐ ' + bal + '</b>). ' + STAR_HELP + '</p>') +
+      '<button class="btn alt" id="b-arc-back">' + (fromWorld ? "← Back to 3D World" : "← Back to Map") + '</button></div>' +
+      '<div class="map-stars"><div class="big">⭐ ' + bal + '</div><small>stars to spend</small></div></div>';
+    if (!games.length) {
+      h += '<div class="panel"><p>The 3D mini-game list is still loading. Try opening the Arcade again in a moment.</p></div>';
+    } else {
+      h += '<div class="panel"><div class="acts arcade-grid">';
+      games.forEach(function (g) {
+        var s = sectionById(g.sid);
+        var landName = s ? s.title : g.sid.toUpperCase();
+        var rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(g.sid, g.id) : null;
+        var isUnlockedGame = !!(rec && rec.won);
+        var playable = isUnlockedGame && canAfford;
+        var cls = "act-card arcade-card" + (isUnlockedGame ? (canAfford ? " unlocked" : " poor") : " locked");
+        var bestLine = "";
+        if (isUnlockedGame && rec) {
+          var starIcons = rec.best > 0 ? "⭐".repeat(Math.min(3, Math.max(1, rec.best))) : "";
+          bestLine = starIcons ? "Best: " + starIcons + (rec.plays > 0 ? " · Played " + rec.plays + "×" : "") : (rec.plays > 0 ? "Played " + rec.plays + "×" : "");
+        }
+        var hint = !isUnlockedGame ? "🔒 Win in " + esc(landName) + " to unlock" : (canAfford ? "▶ Play (⭐ " + ARCADE_COST + ")" : "Need ⭐ " + ARCADE_COST + " (you have " + bal + ")");
+        h += '<button class="' + cls + '" type="button" data-arc-sid="' + esc(g.sid) + '" data-arc-id="' + esc(g.id) + '" data-arc-title="' + esc(g.title) + '"' + (playable ? "" : ' aria-disabled="true"') + '>' +
+          '<span class="ic">' + g.icon + '</span>' +
+          '<b>' + esc(g.title) + '</b>' +
+          '<small class="arc-land">' + (s ? s.icon + " " : "") + esc(landName) + '</small>' +
+          (bestLine ? '<small class="arc-best">' + bestLine + '</small>' : '') +
+          '<small class="arc-status">' + hint + '</small></button>';
+      });
+      h += '</div></div>';
+    }
+    show(h);
+    on("b-arc-back", function () {
+      if (fromWorld && window.ABWorld && window.ABWorld.mode === "walk") {
+        var wb = document.getElementById("w-back");
+        if (wb && !wb.hidden) { wb.click(); return; }
+      }
+      home();
+    });
+    $all(".arcade-card", $screen).forEach(function (b) {
+      b.onclick = function () {
+        var sid = b.getAttribute("data-arc-sid");
+        var id = b.getAttribute("data-arc-id");
+        var title = b.getAttribute("data-arc-title");
+        var rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(sid, id) : null;
+        if (!(rec && rec.won)) {
+          var s = sectionById(sid);
+          toast("🔒 Win in " + (s ? s.title : sid.toUpperCase()) + " to unlock.");
+          return;
+        }
+        if (window.ABWorld && window.ABWorld.isArcadeRestoring && window.ABWorld.isArcadeRestoring()) {
+          toast("Returning to your land… please wait a moment.");
+          return;
+        }
+        if (S.stars.balance < ARCADE_COST) {
+          toast("Need ⭐ " + ARCADE_COST + " to play. " + STAR_HELP);
+          return;
+        }
+        if (!chargeArcade(sid, id, title)) {
+          toast("Need ⭐ " + ARCADE_COST + " to play. " + STAR_HELP);
+          return;
+        }
+        if (window.ABWorld && window.ABWorld.playArcadeGame) {
+          var launched = window.ABWorld.playArcadeGame(sid, id);
+          if (launched === false) {
+            refundArcade(sid, id, title, "launch-failed");
+            toast("Could not launch that mini-game. Your ⭐ " + ARCADE_COST + " was refunded.");
+            arcade({ fromWorld: fromWorld });
+          }
+        } else {
+          refundArcade(sid, id, title, "3d-unavailable");
+          toast("This mini-game needs the 3D world. Your ⭐ " + ARCADE_COST + " was refunded.");
+          arcade({ fromWorld: fromWorld });
+        }
       };
     });
     renderHero();
@@ -1735,7 +1853,7 @@
   on("btn-report", report);
   document.getElementById("modal").addEventListener("click", function (e) { if (e.target.id === "modal") closeModal(); });
   document.getElementById("game-version").textContent = GAME_VERSION;
-  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, pendingReview: pendingReview, reviewGate: reviewGate, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
+  window.ABRPG = { version: GAME_VERSION, mailReport: mailParts, reportTo: REPORT_TO, norm: norm, checkTyped: checkTyped, state: function () { return S; }, passNeed: passNeed, pendingReview: pendingReview, reviewGate: reviewGate, items: ITEMS, migrate: migrate, buy: buy, market: market, character: character, itemLock: itemLock, confirmBuy: confirmBuy, gearUnlockedModal: gearUnlockedModal, study: study, marketGoods: marketGoods, runActivity: runActivity, home: home, arcade: arcade, chargeArcade: chargeArcade, clearArcadeCharge: clearArcadeCharge, refundArcade: refundArcade, lesson: lesson, goDeeperList: goDeeperList, sourceQuiz: sourceQuiz, finalIntro: finalIntro, geoXY: geoXY,
     /* v2.2 bridge for the walkable world (world.js). None of these add fields to the progress save. */
     enterSection: enterSection, sectionIntro: sectionIntro, startTrial: startTrial, nextQuestion: nextQuestion, nextReview: nextReview, sectionById: sectionById, toast: toast, closeModal: closeModal, openGoDeeper: openGoDeeper, renderHero: renderHero, save: save,
     touchSection: function (sid) { var st = sec(sid), ch = false; if (!st.startedAt) { st.startedAt = now(); ch = true; } if (!(S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) && !(S.run && S.run.sid === sid && S.run.phase === "lessons")) { S.run = { sid: sid, phase: "lessons" }; ch = true; } if (ch) save(); },
@@ -1779,15 +1897,19 @@
     },
     // v2.9 3D mini-games (world/minigames): 10 stars the first win, then the activity practice rule (2 stars, 3 a day). Records
     // live in S.acts under "mg-<sid>-<id>" (same shape as activity records, so no new save fields); allActs() never lists them.
-    miniGame: function (sid, id, title) {
+    miniGame: function (sid, id, title, opts) {
+      var isArcade = !!(opts && opts.arcade);
+      if (isArcade) clearArcadeCharge(sid, id);
       var SC = C.stars, key = "mg-" + sid + "-" + id, FIRST = 10, n = 0, first = false;
       var r = S.acts[key] || (S.acts[key] = { best: 0, bestStars: 0, plays: 0, firstAt: now(), lastAt: null, earned: 0, practiceDay: "", practiceCount: 0, history: [] });
-      if (!r.bestStars) { n = addStars(FIRST, "minigame", key); r.bestStars = FIRST; first = true; }
-      else { if (r.practiceDay !== today()) { r.practiceDay = today(); r.practiceCount = 0; } if (r.practiceCount < SC.practicePerDay) { r.practiceCount++; n = addStars(SC.practice, "mgpractice", key); } }
-      r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; r.history.push({ at: now(), mistakes: 0, rating: 3, stars: n }); if (r.history.length > 20) r.history = r.history.slice(-20);
-      save(); renderHero(); return { stars: n, first: first, plays: r.plays };
+      if (!isArcade) {
+        if (!r.bestStars) { n = addStars(FIRST, "minigame", key); r.bestStars = FIRST; first = true; }
+        else { if (r.practiceDay !== today()) { r.practiceDay = today(); r.practiceCount = 0; } if (r.practiceCount < SC.practicePerDay) { r.practiceCount++; n = addStars(SC.practice, "mgpractice", key); } }
+      }
+      r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; var hist = { at: now(), mistakes: 0, rating: 3, stars: n }; if (isArcade) hist.arcade = true; r.history.push(hist); if (r.history.length > 20) r.history = r.history.slice(-20);
+      save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade };
     },
-    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, practiceLeft: Math.max(0, left) } : { won: false, plays: 0, practiceLeft: C.stars.practicePerDay }; },
+    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, best: r.best || 0, bestStars: r.bestStars || 0, practiceLeft: Math.max(0, left) } : { won: false, plays: 0, best: 0, bestStars: 0, practiceLeft: C.stars.practicePerDay }; },
     trial: function (sid) { if (S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) enterSection(sid, true); else startTrial(sid); } };
   home();
 })();

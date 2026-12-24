@@ -54,7 +54,7 @@ export const REG = {
 export const LIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const PAY = { first: 10, practice: 2, perDay: 3 };   // mirrored from app.js (for the intro card text only)
 
-let A = null, S = null, cssOn = false, lastLvl = null, sfx = null, returnClassic = null, chromeOn = false;
+let A = null, S = null, cssOn = false, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
 
@@ -65,6 +65,7 @@ export function attach(api) {
 }
 export const active = () => !!S;
 export const needs3d = () => !!(S && (S.phase === 'play' || S.phase === 'attract'));
+export const allGames = () => LIVE.flatMap(sid => (REG[sid] || []).map(g => ({ sid, id: g.id, title: g.title, icon: g.icon, station: g.station })));
 
 // ring defs for one level (called while the level is being built)
 export function ringDefs(sid) {
@@ -72,7 +73,7 @@ export function ringDefs(sid) {
   return (LIVE.includes(sid) && REG[sid] || []).map(g => ({
     id: 'mg-' + sid + '-' + g.id, mg: true, x: g.ring[0], z: g.ring[1], station: g.station, icon: g.icon, scored: false,
     text: null, label: () => 'Mini-game: ' + g.title + (won(sid, g.id) ? ' ✅' : ''),
-    act: () => open(sid, g), state: () => won(sid, g.id) ? 'mgwon' : 'mg'
+    act: () => openEntry(sid, g), state: () => won(sid, g.id) ? 'mgwon' : 'mg'
   }));
 }
 function won(sid, id) { try { const r = window.ABRPG && window.ABRPG.miniGameRec && window.ABRPG.miniGameRec(sid, id); return !!(r && r.won); } catch (e) { return false; } }
@@ -188,7 +189,7 @@ function playSfx(n) { if (S && S.attract) return; if (window.ABAudio && window.A
 // Block Map / Classic / Market / Character / Parent while a session is open (stuck-session bug).
 function chromeEvent(e) {
   if (!S) return;
-  const t = e.target && e.target.closest && e.target.closest('#topbar, #w-mode, #btn-home, #btn-inv, #btn-market, #btn-report, #w-back');
+  const t = e.target && e.target.closest && e.target.closest('#topbar, #w-mode, #w-arcade, #btn-home, #btn-inv, #btn-market, #btn-report, #w-back');
   if (!t) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (S.phase === 'play') pause();
@@ -265,15 +266,22 @@ function gate(q) {
 }
 
 // ---- session ----
-async function open(sid, g, opts) {
+export function open(sid, id, opts) {
+  const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id);
+  return g ? openEntry(sid, g, opts) : undefined;
+}
+async function openEntry(sid, g, opts) {
   const L = A.L; if (S || L.phase !== 'active') return;
-  if (opts && opts.fromClassic) returnClassic = sid;
-  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
+  if (opts && opts.returnArcade) returnArcade = true;
+  else if (opts && opts.fromClassic) returnClassic = sid;
+  const isArcade = !!(opts && opts.arcade);
+  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
   try { S.mod = games[g.file] || (games[g.file] = (await import('./' + g.file + '.js')).default); }
-  catch (e) { console.error('[mg] load', e); exit(); A.toast('Sorry, that mini-game would not load. Try again later.'); return; }
+  catch (e) { console.error('[mg] load', e); if (isArcade && window.ABRPG && window.ABRPG.refundArcade) { try { window.ABRPG.refundArcade(sid, g.id, g.title, 'load-error'); } catch (re) { console.error(re); } } exit(); A.toast(isArcade ? 'Sorry, that mini-game would not load. Your ⭐ ' + PAY.first + ' was refunded.' : 'Sorry, that mini-game would not load. Try again later.'); return; }
   if (!S) return;
+  if (isArcade && window.ABRPG && window.ABRPG.clearArcadeCharge) window.ABRPG.clearArcadeCharge(sid, g.id);
   build(); intro();
 }
 function build() {
@@ -331,13 +339,31 @@ function teardown() {
   if (S._sh && A.renderer && A.renderer.shadowMap) { A.renderer.shadowMap.enabled = S._sh.enabled; A.renderer.shadowMap.autoUpdate = S._sh.auto; } S._sh = null;
   if (S.root.parent) S.root.parent.remove(S.root); S.root = null; S.game = null; S.kit = null;
 }
-const payLine = () => { const r = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(S.sid, S.g.id) : null;
+const starBal = () => { try { const st = window.ABRPG && window.ABRPG.state ? window.ABRPG.state() : null; return st && st.stars ? st.stars.balance : 0; } catch (e) { return 0; } };
+function replayArcade() {
+  if (!S || !S.arcade) { again(); return; }
+  if (starBal() < PAY.first) { A.toast('Need ⭐ ' + PAY.first + ' to play again!'); return; }
+  try {
+    if (!window.ABRPG || !window.ABRPG.chargeArcade || !window.ABRPG.chargeArcade(S.sid, S.g.id, S.mod.title)) {
+      A.toast('Need ⭐ ' + PAY.first + ' to play again!'); return;
+    }
+  } catch (e) { console.error(e); A.toast('Could not start Arcade replay.'); return; }
+  try {
+    again();
+    if (window.ABRPG && window.ABRPG.clearArcadeCharge) window.ABRPG.clearArcadeCharge(S.sid, S.g.id);
+  } catch (e) {
+    console.error(e);
+    if (window.ABRPG && window.ABRPG.refundArcade) window.ABRPG.refundArcade(S.sid, S.g.id, S.mod.title, 'replay-error');
+    A.toast('Could not restart that mini-game. Your ⭐ ' + PAY.first + ' was refunded.');
+  }
+}
+const payLine = () => { if (S && S.arcade) return 'Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged).'; const r = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(S.sid, S.g.id) : null;
   return r && r.won ? '✅ You won this one before. Replays pay ' + PAY.practice + ' ⭐ (' + r.practiceLeft + ' left today).' : 'Win it once for <b>' + PAY.first + ' ⭐</b>. Replays pay ' + PAY.practice + ' ⭐ (up to ' + PAY.perDay + ' a day).'; };
 function intro() {
   const m = S.mod; S.phase = 'intro'; $('mg-title').textContent = m.icon + ' ' + m.title;
   const unl = masterOpen(), btns = [{ t: '▶ Play <kbd>E</kbd>', f: () => { setTier(S.easy ? 'apprentice' : 'journeyman'); play(); } }];
   if (unl && m.master) btns.push({ t: '🏅 Master', cls: 'alt', f: () => { setTier('master'); S.phase = 'again'; play(); } });
-  btns.push({ t: 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+  btns.push({ t: S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
   const tl = !m.master ? '' : unl ? '<p class="tier">🏅 <b>Master</b> is open: ' + (m.masterNote || 'tighter and tougher') + '. Same stars.</p>' : '<p class="tier">🔒 Win once to open 🏅 <b>Master</b>.</p>';
   card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p>' + tl + '<p class="pay">' + payLine() + '</p>', btns);
 }
@@ -356,7 +382,7 @@ function pause() {
   if (!S || S.phase !== 'play') return;
   S.phase = 'pause'; prompt(null); meter(null);
   card('<h3>⏸ Paused</h3><p>Your game is waiting. Press <kbd>E</kbd> to resume, or leave with <kbd>Esc</kbd>.</p>',
-    [{ t: '▶ Resume <kbd>E</kbd>', f: unpause }, { t: 'Quit <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() }]);
+    [{ t: '▶ Resume <kbd>E</kbd>', f: unpause }, { t: S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Quit <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() }]);
 }
 function unpause() {
   if (!S || S.phase !== 'pause') return;
@@ -365,12 +391,19 @@ function unpause() {
 function win(summary) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
   if (S.attract) { loopAttract(); return; } S.phase = 'won'; meter(null); $('mg-act').hidden = true;
-  let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title); } catch (e) { console.error(e); }
-  const pay = !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
+  let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, S.arcade ? { arcade: true } : undefined); } catch (e) { console.error(e); }
+  const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'won') return;
-    const btns = [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
-    if (S.tier !== 'master' && S.mod.master) btns.push({ t: '🏅 Try Master', cls: 'alt', f: () => { setTier('master'); again(); } });
+    let btns;
+    if (S.arcade) {
+      btns = [];
+      if (starBal() >= PAY.first) btns.push({ t: '🔁 Play Again (⭐ ' + PAY.first + ')', f: () => replayArcade() });
+      btns.push({ t: '🕹️ Back to Arcade <kbd>Esc</kbd>', cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
+    } else {
+      btns = [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
+      if (S.tier !== 'master' && S.mod.master) btns.push({ t: '🏅 Try Master', cls: 'alt', f: () => { setTier('master'); again(); } });
+    }
     card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + (summary ? '<p>' + summary + '</p>' : '') + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
 }
 function fail(why) {
@@ -378,23 +411,31 @@ function fail(why) {
   if (S.attract) { loopAttract(); return; } S.phase = 'lost'; S.fails++; meter(null); $('mg-act').hidden = true;
   msg('😅 So close!', 'bad', 1.2); flash('bad'); playSfx('lose'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'lost') return;
-    const btns = [{ t: '🔁 Try again <kbd>E</kbd>', f: again }];
-    if (S.fails >= 2 && !S.easy) btns.push({ t: '🐢 Try easy mode', cls: 'alt', f: () => { setTier('apprentice'); again(); } });
-    if (S.tier === 'master') btns.push({ t: '⚒ Journeyman', cls: 'alt', f: () => { setTier('journeyman'); again(); } });
-    btns.push({ t: 'Back to exploring <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
-    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
+    let btns;
+    if (S.arcade) {
+      btns = [];
+      if (starBal() >= PAY.first) btns.push({ t: '🔁 Play Again (⭐ ' + PAY.first + ')', f: () => replayArcade() });
+      btns.push({ t: '🕹️ Back to Arcade <kbd>Esc</kbd>', cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
+    } else {
+      btns = [{ t: '🔁 Try again <kbd>E</kbd>', f: again }];
+      if (S.fails >= 2 && !S.easy) btns.push({ t: '🐢 Try easy mode', cls: 'alt', f: () => { setTier('apprentice'); again(); } });
+      if (S.tier === 'master') btns.push({ t: '⚒ Journeyman', cls: 'alt', f: () => { setTier('journeyman'); again(); } });
+      btns.push({ t: 'Back to exploring <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+    }
+    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry</p>' : '') + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (!S.arcade && S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
 function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') exit(); }
 function exit(silent) {
-  if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null;
+  if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false;
   teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
   if (L.cam && S.fov0 != null) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }
   document.body.classList.remove('mg-on');
   if (L.hero) { L.hero.root.visible = true; L.hero.root.position.copy(L.pos); L.hero.root.rotation.y = L.yaw; }
   S = null; A.clearHeld();
   if (!silent) try { A.snapCam(); } catch (e) { }
-  if (back && A.returnClassic) { try { A.returnClassic(back); } catch (e) { console.warn(e); } }
+  if (backArc && A.returnArcade) { try { A.returnArcade(); } catch (e) { console.warn(e); } }
+  else if (back && A.returnClassic) { try { A.returnClassic(back); } catch (e) { console.warn(e); } }
 }
 
 // ---- test hook (tests/minigames-test.js) ----
@@ -402,7 +443,7 @@ const hook = {
   get active() { return !!S; }, get phase() { return S ? S.phase : null; }, get id() { return S ? S.g.id : null; }, get attract() { return !!(S && S.attract); }, get feel() { return S && S.feel; }, needs3d: () => !!(S && (S.phase === 'play' || S.phase === 'attract')),
   get easy() { return S ? S.easy : null; }, get tier() { return S ? S.tier : null; }, get misses() { return S ? Object.assign({}, S.misses) : null; }, get gate() { return S && S.gateQ ? S.gateQ.order.map(o => S.gateQ.q.a[o]) : null; }, answer: (right) => { if (!S || !S.gateQ) return false; const k = S.gateQ.order.indexOf(0); S.gatePick(right ? k : (k + 1) % S.gateQ.order.length); return true; }, setTier: t => setTier(t), masterOpen: () => masterOpen(), get fails() { return S ? S.fails : null; },
   reg: REG, L: () => A && A.L, ctx: () => S && S.ctx, game: () => S && S.game, live: LIVE,
-  open: (sid, id, opts) => { const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id); return g && open(sid, g, opts); },
+  open: (sid, id, opts) => open(sid, id, opts),
   play: () => S && S.phase === 'intro' && play(), press, quit, exit: () => exit(), pause, unpause,
   cheatWin: () => S && S.phase === 'play' && win('(test)'), cheatLose: () => S && S.phase === 'play' && fail('(test)'),
   card: () => { const c = $('mg-card'); return c.hidden ? null : c.innerText; }, primary: () => S && S.cardPrimary && S.cardPrimary(), back: () => S && S.cardBack && S.cardBack(),

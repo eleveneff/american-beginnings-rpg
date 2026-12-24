@@ -28,7 +28,7 @@
         choices: ["The Appalachian Mountains", "The Rocky Mountains", "The Alps", "The Andes"],
         explain: "Settlers were not supposed to cross it." }
     ],
-    checkPool: [{"q": "What power did writs of assistance give British customs officers?", "choices": ["To search almost anywhere, even homes, for smuggled goods", "To close colonial newspapers without a trial", "To elect members to the House of Burgesses", "To grant free farmland west of the Ohio"], "explain": "Broad writs of assistance angered colonists who valued protection against arbitrary searches."}, {"q": "What happened at Fort Stanwix in 1768?", "choices": ["The Iroquois sold land south of the Ohio without asking the Shawnee, Delaware, or Cherokee who hunted there", "Britain repealed all taxes on tea and glass", "Colonial delegates voted for independence", "Pontiac ended the siege of Detroit"], "explain": "The 1768 Fort Stanwix deal ignored the nations who actually lived and hunted on those lands."}]
+    checkPool: [{"q": "What did New England distilleries make from West Indies molasses?", "choices": ["Rum for trade", "Woolen cloth", "Iron cannons", "Brick mortar"], "explain": "Molasses shipped from the West Indies was distilled into rum in New England."}, {"q": "Which nations hunted on the land sold at Fort Stanwix in 1768 without being asked?", "choices": ["Shawnee, Delaware, and Cherokee", "French traders and Spanish sailors", "Dutch merchants from New Amsterdam", "British miners from Wales"], "explain": "At Fort Stanwix in 1768, the Iroquois sold land south of the Ohio without asking the Shawnee, Delaware, or Cherokee who hunted there."}]
   };
   V["s8-stamp-act"] = {
     title: "The Stamp Act Crisis",
@@ -56,7 +56,7 @@
         choices: ["New York", "Boston", "Philadelphia", "London"],
         explain: "Delegates from nine colonies attended." }
     ],
-    checkPool: [{"q": "What convinced British merchants to ask Parliament to repeal the Stamp Act?", "choices": ["They were losing sales because of the colonial boycott", "George Washington invaded London", "The tax raised too much money too fast", "France threatened to attack the West Indies"], "explain": "The colonists' non-importation boycott hurt British merchants' profits directly."}, {"q": "What did Parliament pass on the very same day it repealed the Stamp Act?", "choices": ["The Declaratory Act, claiming power over the colonies 'in all cases whatsoever'", "The Treaty of Paris", "The Intolerable Acts", "The Olive Branch Petition"], "explain": "Parliament repealed the Stamp Act while insisting it still held full authority to make laws for the colonies."}]
+    checkPool: [{"q": "What convinced British merchants to ask Parliament to repeal the Stamp Act?", "choices": ["They were losing sales because of the colonial boycott", "George Washington invaded London", "The tax raised too much money too fast", "France threatened to attack the West Indies"], "explain": "The colonists' non-importation boycott hurt British merchants' profits directly."}, {"q": "What law did Parliament pass on the same day it repealed the Stamp Act?", "choices": ["The Declaratory Act", "The Treaty of Paris", "The Intolerable Acts", "The Olive Branch Petition"], "explain": "Parliament repealed the Stamp Act while passing the Declaratory Act, claiming power over the colonies \"in all cases whatsoever.\""}]
   };
   V["s8-daughters-liberty"] = {
     title: "The Daughters of Liberty",
@@ -112,7 +112,7 @@
         choices: ["John Adams", "Samuel Adams", "Paul Revere", "Patrick Henry"],
         explain: "He believed everyone deserved a fair trial." }
     ],
-    checkPool: [{"q": "What was the verdict in the trial of Captain Preston and the British soldiers?", "choices": ["Preston and six soldiers were found not guilty; two were convicted of manslaughter", "All eight soldiers were executed", "John Adams refused to speak in court", "The trial was moved to Paris"], "explain": "John Adams's defense upheld the rule of law: even unpopular defendants deserved a fair trial."}, {"q": "Which Townshend tax did Parliament keep after repealing the others?", "choices": ["The tax on tea", "The tax on window glass", "The tax on lead", "The tax on paper"], "explain": "Keeping the tea tax preserved Parliament's claim to tax the colonies."}]
+    checkPool: [{"q": "Who drew the Boston image that Paul Revere based his engraving on?", "choices": ["Henry Pelham", "John Adams", "Thomas Hutchinson", "William Pitt"], "explain": "Paul Revere's famous engraving was based on a drawing by the Boston artist Henry Pelham."}, {"q": "What work did Crispus Attucks do in Boston?", "choices": ["Sailor and dockworker", "Royal tax collector", "Silver engraver", "Harbor lighthouse keeper"], "explain": "Crispus Attucks was a sailor and dockworker of African and Native American descent."}]
   };
   V["s8-tea-party"] = {
     title: "The Boston Tea Party",
@@ -168,7 +168,7 @@
         choices: ["They sent food and supplies", "They cheered the British", "They closed their own ports to Boston", "They ignored it"],
         explain: "The acts drew the colonies together." }
     ],
-    checkPool: [{"q": "What did Penelope Barker and 51 women in Edenton, North Carolina, pledge in 1774?", "choices": ["Not to drink British tea or wear British cloth", "To sail warships to Boston Harbor", "To pay the cost of the dumped tea", "To move their town west of the Appalachians"], "explain": "The Edenton Tea Party showed women actively supporting the patriotic boycott."}, {"q": "In 1774, how did most colonists still view their relationship to Britain?", "choices": ["As loyal British subjects who wanted their rights back", "As citizens of an already independent republic", "As subjects of the French king", "As eager for immediate war with Spain"], "explain": "Most colonists still hoped to restore their rights as Englishmen, not yet to break away."}]
+    checkPool: [{"q": "What supplies did Connecticut and South Carolina send to support closed Boston?", "choices": ["Flocks of sheep and rice", "Barrels of tea and glass", "Iron cannons and warships", "Timber logs and furs"], "explain": "Other colonies rallied behind Boston: Connecticut towns drove flocks of sheep and South Carolina sent rice."}, {"q": "In 1774, how did most colonists still view their relationship to Britain?", "choices": ["As loyal British subjects who wanted their rights back", "As citizens of an already independent republic", "As subjects of the French king", "As eager for immediate war with Spain"], "explain": "Most colonists still hoped to restore their rights as Englishmen, not yet to break away."}]
   };
   V["s8-first-congress"] = {
     title: "The First Continental Congress",

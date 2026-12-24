@@ -125,5 +125,9 @@ export function createGfx({ THREE, renderer, scene, sun, hemi, getFocus, isTouch
     fxCache = null;
   }
   apply(); follow();
-  return { frame, inkPass: () => inkPass(true), setEffects, setMode, cycle, follow, dispose, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
+  function pauseAuto() {
+    if (!wasPausedAuto) { wasPausedAuto = true; savedDeg = st.deg || 0; }
+    st.acc = 0; st.n = 0; st.slowFor = 0;
+  }
+  return { frame, pauseAuto, inkPass: () => inkPass(true), setEffects, setMode, cycle, follow, dispose, st, fill, apply, get mode() { return st.mode; }, get dpr() { return renderer.getPixelRatio(); } };
 }

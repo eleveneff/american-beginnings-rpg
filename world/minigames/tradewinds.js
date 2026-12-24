@@ -1,6 +1,6 @@
 // Mini-game s3 · Sail the Trade Winds (1492). Steer the Santa María into gusts of wind to keep the sails full; slide around
 // calm patches. A date counter runs from 9 Sept (land lost from sight) to 2 a.m. 12 Oct (land sighted from the Pinta).
-import { THREE, P, BOX, CYL, SPH, CONE, clamp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, rng } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, rubber, turnRoll } from './feel.js';
 import { swellRoll } from './ride.js';
@@ -20,7 +20,7 @@ function compassLabel(deg) {
   return `${d}° ${dir}`;
 }
 function attachHullWakeShader(mat, wakeU) {
-  mat.customProgramCacheKey = () => 'ab-tradewinds-hull-wake-v2';
+  mat.customProgramCacheKey = () => 'ab-tradewinds-hull-wake-v3';
   mat.onBeforeCompile = shader => {
     shader.uniforms.uWakeShipX = wakeU.shipX;
     shader.uniforms.uWakeSpeed = wakeU.speed;
@@ -59,11 +59,11 @@ function attachHullWakeShader(mat, wakeU) {
         'float wSternBars = (1.0 - smoothstep(0.7, 2.15, wAdx)) * smoothstep(2.4, 3.4, wDz) * (1.0 - smoothstep(5.4, 8.8, wDz)) * (0.5 + 0.5 * sin(wDz * 5.4 - uWakeTime * 9.4)) * 0.68;',
         'float wSpeedGain = 0.62 + 0.38 * clamp(uWakeSpeed, 0.0, 1.0);',
         'float wFroth = clamp((wApron + wSideWash * 0.5 + wSternBars * 0.55) * wSpeedGain, 0.0, 1.0);',
-        'float wPeak = clamp((wCrest * 1.15 + wBowSpray * 1.12 + wSideWash * 0.65 + wSternBars * 0.72) * wSpeedGain, 0.0, 1.0);',
-        'float wAlphaMask = max(wPeak, wFroth * 0.78);',
-        'vec3 wTint = mix(vec3(0.68, 0.92, 1.0), vec3(0.97, 0.995, 1.0), smoothstep(0.22, 0.68, wPeak));',
-        'gl_FragColor.rgb = mix(gl_FragColor.rgb, wTint, clamp(wAlphaMask * 1.05, 0.0, 1.0));',
-        'gl_FragColor.a = max(gl_FragColor.a, clamp(wAlphaMask * 0.92, 0.0, 0.92));',
+        'float wPeak = clamp((wCrest * 1.28 + wBowSpray * 1.24 + wSideWash * 0.74 + wSternBars * 0.78) * wSpeedGain, 0.0, 1.0);',
+        'float wAlphaMask = max(wPeak, wFroth * 0.82);',
+        'vec3 wTint = mix(vec3(0.72, 0.94, 1.0), vec3(0.985, 0.998, 1.0), smoothstep(0.18, 0.62, wPeak));',
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, wTint, clamp(wAlphaMask * 1.12, 0.0, 1.0));',
+        'gl_FragColor.a = max(gl_FragColor.a, clamp(wAlphaMask * 0.95, 0.0, 0.95));',
       ].join('\n'));
   };
   mat.needsUpdate = true;
@@ -81,7 +81,7 @@ export default {
     ctx.heroVisible(true); ctx.isolate();
     const wakeU = { shipX: { value: 0 }, speed: { value: 0.65 }, time: { value: 0 }, yaw: { value: 0 } };
     const sea = scrollStrip(ctx, { w: 14, z0: -12, z1: 34, rep: 4, y: 0.05, opacity: 0.45, draw: (x, w, h) => {
-      x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2.5; for (let i = 0; i < 30; i++) { const a = Math.random() * w, b = Math.random() * h; x.beginPath(); x.arc(a, b, 10 + Math.random() * 10, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); } } });
+      const wr = rng(1492); x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2.5; for (let i = 0; i < 30; i++) { const a = wr() * w, b = wr() * h; x.beginPath(); x.arc(a, b, 10 + wr() * 10, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); } } });
     // JOH-66: crisp V-shaped hull wake rendered directly on the sea strip via onBeforeCompile (zero extra draw calls)
     attachHullWakeShader(sea.mesh.material, wakeU);
     // a small nao (Santa María): hull, castles, three masts, square sails
@@ -94,7 +94,9 @@ export default {
     const lat = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 6.2, -2.4), new THREE.Vector3(0, 2.2, -1.4), new THREE.Vector3(0, 2.6, -3.9)]), kit.mat({ color: '#efe6d0', side: THREE.DoubleSide })); lat.geometry.computeVertexNormals(); ship.add(lat);
     root.add(ship); kit.ink(ship);
     // Castile-and-León style flag (quartered red and gold) and two distinct caravels alongside the nao
-    const flag = () => { const t = kit.canvasTex(64, 48, (x, w, h) => { x.fillStyle = '#c8202a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8c040'; x.fillRect(0, 0, w/2, h/2); x.fillRect(w/2, h/2, w/2, h/2); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), kit.mat({ map: t, side: THREE.DoubleSide })); return m; };
+    const flagTex = kit.canvasTex(64, 48, (x, w, h) => { x.fillStyle = '#c8202a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8c040'; x.fillRect(0, 0, w/2, h/2); x.fillRect(w/2, h/2, w/2, h/2); });
+    const flagMat = kit.mat({ map: flagTex, side: THREE.DoubleSide }), flagGeo = new THREE.PlaneGeometry(0.7, 0.5);
+    const flag = () => new THREE.Mesh(flagGeo, flagMat);
     const caravel = (lateenMain, scale) => {
       const g = new THREE.Group();
       g.add(kit.mesh([P(SPH(1, 10, 6), '#6a4526', 0, 0.28, 0, 0, 0, 0, 0.95, 0.7, 2.7), P(BOX(1.7, 0.55, 1.0), '#6a4526', 0, 1.05, -1.9), P(CYL(0.07, 0.09, 4.6, 6), '#4a2e18', 0, 3.0, 0.15), P(CYL(0.055, 0.07, 3.4, 6), '#4a2e18', 0, 2.5, -1.7)]));

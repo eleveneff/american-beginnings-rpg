@@ -130,7 +130,7 @@ export default {
     root.add(kit.mesh(land, { cast: false, recv: true }));
     // ---- period targets (not modern bullseyes): 0 hide-wrapped grass bundle, 1 stone cairn, 2 brush-and-hide frame
     const dists = [8, 11, 14];
-    const hideTex = kit.canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#c9a46a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(90,50,20,.25)'; for (let i = 0; i < 30; i++) { x.beginPath(); x.ellipse(Math.random()*w, Math.random()*h, 8+Math.random()*18, 4+Math.random()*8, Math.random(), 0, 6.3); x.fill(); } x.strokeStyle = '#8a3b22'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 28, 0, 6.3); x.stroke(); });
+    const hideTex = kit.canvasTex(128, 128, (x, w, h) => { const hr = rng(163); x.fillStyle = '#c9a46a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(90,50,20,.25)'; for (let i = 0; i < 30; i++) { x.beginPath(); x.ellipse(hr()*w, hr()*h, 8+hr()*18, 4+hr()*8, hr(), 0, 6.3); x.fill(); } x.strokeStyle = '#8a3b22'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 28, 0, 6.3); x.stroke(); });
     dists.forEach((d, i) => {
       const x = (ctx.rnd() - 0.5) * (i === 0 ? 2 : 4.4), z = HZ + d, y = ctx.gy(x, z);
       const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.atan2(HX - x, HZ - z) + Math.PI;

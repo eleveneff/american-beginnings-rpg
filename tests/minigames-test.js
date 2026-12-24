@@ -44,7 +44,7 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
   const GAME_FILTER = ONLY_LIST.filter(x => !/^s[1-9]$/.test(x));
   check(Object.keys(REG).length >= 1 && Object.values(REG).every(a => a.length >= 2 && a.length <= 3), 'registry: 2–3 games in each live level (' + Object.keys(REG).join(', ') + ': ' + Object.values(REG).flat().length + ' games)');
   { const off = await p.evaluate(() => Object.keys(__mg.reg).filter(s => !__mg.live.includes(s))); if (off.length) { await enter(off[0]); check((await p.evaluate(() => __world.rings().filter(r => /^mg-/.test(r.id)).length)) === 0 && !(await p.evaluate(s => __mg.open(s, __mg.reg[s][0].id), off[0])), off[0] + ': games of levels not yet live show no rings and do not open'); } }
-  const RESTORE_ONLY = process.argv.includes('--restore-only'), LEVEL_FILTER = process.env.LEVELS || ONLY_LIST.filter(x => /^s[1-9]$/.test(x)).join(',');
+  const RESTORE_ONLY = process.argv.includes('--restore-only'), LEVEL_FILTER = process.env.LEVELS || ONLY_LIST.filter(x => /^s[1-9]$/.test(x)).join(','), ranGames = [];
   for (const sid of Object.keys(REG)) {
     if (LEVEL_FILTER && !LEVEL_FILTER.split(',').includes(sid)) continue;
     if (!LEVEL_FILTER && GAME_FILTER.length && !REG[sid].some(id => GAME_FILTER.includes(id))) continue;
@@ -98,13 +98,15 @@ function check(c, m) { if (!c) { fails++; console.log('  FAIL -', m); } else con
       await same(S0, id + ': scene put back after a full game');
       const rec = await p.evaluate((s, i) => ABRPG.miniGameRec(s, i), sid, id); check(rec && rec.won && rec.practiceLeft === 2, id + ': record says won, 2 practice wins left today');
       const lbl = await p.evaluate(rid => __world.rings().find(r => r.id === rid), 'mg-' + sid + '-' + id); check(!!lbl, id + ': ring still there after the game');
+      ranGames.push({ sid, id });
     }
     // walking still works after the games
     const a = await p.evaluate(() => [__world.pos.x, __world.pos.z]); await p.keyboard.down('ArrowUp'); await sleep(700); await p.keyboard.up('ArrowUp');
     const c = await p.evaluate(() => [__world.pos.x, __world.pos.z]); check(Math.hypot(c[0] - a[0], c[1] - a[1]) > 0.5, sid + ': she can walk after the games');
   }
-  // practice cap: 3 a day, then 0 stars
-  if (!RESTORE_ONLY) { const sid = Object.keys(REG).find(s => !LEVEL_FILTER || LEVEL_FILTER.split(',').includes(s)), id = REG[sid][0];
+  if (ONLY_LIST.length && !RESTORE_ONLY) check(ranGames.length > 0, 'ONLY=' + process.env.ONLY + ' matched at least one game (' + ranGames.length + ')');
+  // practice cap: 3 a day, then 0 stars (pick a game that actually ran under ONLY=/LEVELS=)
+  if (!RESTORE_ONLY && ranGames.length) { const { sid, id } = ranGames[0];
     let paid = []; for (let i = 0; i < 3; i++) { const s0 = await stars(); await p.evaluate((s, i) => __mg.open(s, i), sid, id); await sleep(800); await p.keyboard.press('KeyE'); await sleep(400); await p.evaluate(() => __mg.cheatWin()); await sleep(1400); paid.push((await stars()) - s0); await p.keyboard.press('Escape'); await sleep(400); }
     check(paid.join(',') === '2,2,0', 'practice stars stop after 3 a day (' + paid.join(',') + ' after the first practice)'); }
   check(await p.evaluate(() => !!(window.ABWorld && typeof ABWorld.miniGames === 'function' && ABWorld.miniGames('s1').length === 2 && typeof ABWorld.playMiniGame === 'function')), 'Classic-mode entry: ABWorld.miniGames / playMiniGame are available');

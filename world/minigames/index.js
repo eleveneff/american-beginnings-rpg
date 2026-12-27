@@ -55,11 +55,13 @@ export const LIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const PAY = { first: 10, practice: 2, perDay: 3 };   // mirrored from app.js (for the intro card text only)
 
 let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
+let mgStreak = 0, irisT = null, burstT = null;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
+const reducedMotion = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+const motionOk = () => !reducedMotion() && !window.__videoPause;
 
-export function attach(api) {
-  A = api;
+function ensureAttached() {
   if (!cssOn) {
     cssOn = true;
     const href = new URL('./mg.css', import.meta.url).href;
@@ -80,6 +82,11 @@ export function attach(api) {
     window.addEventListener('keydown', onKey, true);
     guardChrome(true);
   }
+}
+
+export function attach(api) {
+  A = api;
+  ensureAttached();
   window.__mg = hook;
 }
 export const active = () => !!S;
@@ -167,7 +174,7 @@ function ensureUi() {
   if (!$('mg-ui')) {
     const d = document.createElement('div'); d.id = 'mg-ui'; d.hidden = true;
     d.innerHTML = '<div id="mg-top"><span class="mg-t" id="mg-title"></span><span class="mg-s" id="mg-status"></span><button id="mg-hint" type="button" title="Hint (H)">💡 Hint</button><button id="mg-mute" class="mut" type="button" title="Sound on/off">🔊</button><button id="mg-quit" class="q" type="button" title="Quit">✖ Quit</button></div>' +
-      '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
+      '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-iris" hidden aria-hidden="true"></div><div id="mg-burst" hidden aria-hidden="true"></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
     document.body.appendChild(d);
     $('mg-hint').onclick = () => hint(); $('mg-quit').onclick = () => quit();
     $('mg-mute').onclick = () => toggleMute();
@@ -226,7 +233,16 @@ function guardChrome(on) {
   if (on && !chromeOn) { chromeOn = true; document.addEventListener('click', chromeEvent, true); document.addEventListener('pointerdown', chromeEvent, true); }
   else if (!on && chromeOn) { chromeOn = false; document.removeEventListener('click', chromeEvent, true); document.removeEventListener('pointerdown', chromeEvent, true); }
 }
+/**
+ * Fully tears down singleton mini-game listeners and removes mg.css.
+ * Normal exit() intentionally keeps them mounted for instant re-open; if a host
+ * calls disposeListeners() explicitly, open() and attach() re-mount them via ensureAttached().
+ */
 export function disposeListeners() {
+  clearTimeout(irisT); irisT = null;
+  clearTimeout(burstT); burstT = null;
+  if ($('mg-iris')) { $('mg-iris').hidden = true; $('mg-iris').className = ''; }
+  if ($('mg-burst')) { $('mg-burst').hidden = true; $('mg-burst').innerHTML = ''; }
   const act = $('mg-act');
   if (act) {
     act.removeEventListener('pointerdown', onActPointerDown);
@@ -240,6 +256,26 @@ export function disposeListeners() {
     cssLink = null;
   }
   cssOn = false;
+}
+
+function playIris() {
+  const el = $('mg-iris');
+  if (!el) return;
+  clearTimeout(irisT); irisT = null;
+  if (!motionOk()) { el.hidden = true; el.className = ''; return; }
+  el.hidden = false; el.className = ''; void el.offsetWidth; el.className = 'in';
+  irisT = setTimeout(() => { el.hidden = true; el.className = ''; irisT = null; }, 380);
+}
+
+function playStarBurst() {
+  const el = $('mg-burst');
+  if (!el) return;
+  clearTimeout(burstT); burstT = null;
+  if (!motionOk()) { el.hidden = true; el.innerHTML = ''; return; }
+  const spots = [[12,18],[88,20],[10,48],[90,46],[16,78],[84,78],[32,12],[68,12]];
+  el.innerHTML = spots.map((p, idx) => '<span class="mb-s" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + (idx * 35) + 'ms">' + (idx % 2 ? '⭐' : '✦') + '</span>').join('');
+  el.hidden = false;
+  burstT = setTimeout(() => { el.hidden = true; el.innerHTML = ''; burstT = null; }, 1200);
 }
 
 function card(html, btns) {
@@ -310,6 +346,7 @@ function gate(q) {
 
 // ---- session ----
 export function open(sid, id, opts) {
+  ensureAttached();
   const g = (LIVE.includes(sid) && REG[sid] || []).find(q => q.id === id);
   return g ? openEntry(sid, g, opts) : undefined;
 }
@@ -419,6 +456,7 @@ function play() {
   hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false;
   $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); status(''); A.clearHeld();
   S.tut = !quiet() && firstPlay() && !S.easy; S.tutT = S.tut ? 4.8 : 0;
+  playIris();
   if (S.game.start) S.game.start();
   if (S.tut && S.mod.tryit) prompt('👋 Try it: ' + S.mod.tryit, 4.8);
   else if (S.tut) prompt('👋 Try it: ' + (S.mod.how || 'Follow the hint on the screen.'), 4.8);
@@ -443,7 +481,11 @@ function win(summary) {
   const winOpts = { arcade: !!S.arcade, timeSec: winTime, master: S.tier === 'master' };
   let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
   const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
+  mgStreak++;
+  const isReplayWin = !!(res && !res.first);
+  const streakHtml = (isReplayWin || mgStreak >= 2) ? '<div class="mg-streak-banner">🔥 ' + mgStreak + '-win streak!' + (isReplayWin ? ' · Replay victory' : '') + '</div>' : '';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
+  if (isReplayWin) playStarBurst();
   setTimeout(() => { if (!S || S.phase !== 'won') return;
     let btns;
     if (S.arcade) {
@@ -458,11 +500,11 @@ function win(summary) {
     if (winTime > 0) meta.push('⏱ ' + winTime.toFixed(1) + 's' + (res && res.newBestTime ? ' <b>(New best!)</b>' : (res && res.bestTime > 0 ? ' (Best: ' + res.bestTime.toFixed(1) + 's)' : '')));
     if (S.tier === 'master') meta.push(res && res.newMaster ? '🏅 <b>Master medal earned!</b>' : '🏅 Master cleared');
     const metaHtml = meta.length ? '<p class="tier">' + meta.join(' · ') + '</p>' : '';
-    card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + (summary ? '<p>' + summary + '</p>' : '') + metaHtml + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
+    card('<h3>🎉 ' + S.mod.title + ': you did it!' + (S.tier === 'master' ? ' 🏅' : '') + '</h3>' + streakHtml + (summary ? '<p>' + summary + '</p>' : '') + metaHtml + recapHtml(true) + pay + '<p>📜 ' + S.mod.fact + '</p>', btns); }, 1100);
 }
 function fail(why) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
-  if (S.attract) { loopAttract(); return; } S.phase = 'lost'; S.fails++; meter(null); $('mg-act').hidden = true;
+  if (S.attract) { loopAttract(); return; } S.phase = 'lost'; S.fails++; mgStreak = 0; meter(null); $('mg-act').hidden = true;
   msg('😅 So close!', 'bad', 1.2); flash('bad'); playSfx('lose'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'lost') return;
     let btns;
@@ -482,7 +524,8 @@ function again() { hideCard(); S.phase = 'again'; build(); play(); }
 function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') exit(); }
 function exit(silent) {
   if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false;
-  teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
+  clearTimeout(irisT); irisT = null; clearTimeout(burstT); burstT = null;
+  teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; if ($('mg-iris')) { $('mg-iris').hidden = true; $('mg-iris').className = ''; } if ($('mg-burst')) { $('mg-burst').hidden = true; $('mg-burst').innerHTML = ''; } $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
   if (L.cam && S.fov0 != null) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }
   document.body.classList.remove('mg-on');
   if (L.hero) { L.hero.root.visible = true; L.hero.root.position.copy(L.pos); L.hero.root.rotation.y = L.yaw; }

@@ -34,8 +34,9 @@ body.touch #w-prompt{bottom:10.5rem}
 #w-banner{position:fixed;left:50%;bottom:4.2rem;transform:translateX(-50%);z-index:12;background:rgba(20,30,50,.9);color:#fff;border:3px solid var(--gold);border-radius:14px;padding:.6rem .9rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;font-size:.95rem}
 .chip.w-back{background:#3f8f5a;color:#fff;text-shadow:0 1px 0 #000}
 @media (max-width:600px){#w-obj{top:3.8rem;font-size:.82rem}#w-tools{top:auto;bottom:11rem}#w-era{top:6.2rem}}
-/* v2.5: when a ring prompt is showing, lift the toast above it so the two never overlap */
+/* v2.5: when a ring prompt or banner is showing, lift the toast above it so the two never overlap */
 body:has(#w-prompt:not([hidden])) #toast{bottom:10rem}
+body:has(#w-banner:not([hidden])) #toast{bottom:11.5rem}
 body.touch:has(#w-prompt:not([hidden])) #toast{bottom:15rem}
 /* v2.6 phone HUD: one owner per corner. top-left = topbar chips (stars / gear), top-right = #w-tools (graphics, help; on a
    portrait phone a row just above Use), bottom-left = joystick, bottom-right = Use; the centre column = objective, era, prompt, banner, toast. */
@@ -53,6 +54,8 @@ body.touch:has(#w-prompt:not([hidden])) #toast{bottom:15rem}
 @media (max-width:600px){#w-era{white-space:normal;text-align:center;width:max-content;max-width:92vw;line-height:1.25}}
 /* v2.6: compact topbar on a portrait phone while walking (it wrapped to ~190 px and pushed a chip off screen) */
 @media (max-width:600px){
+  #topbar{flex-wrap:wrap;justify-content:center;gap:.3rem .35rem;padding:.3rem .4rem}
+  #w-back{flex:0 1 auto;max-width:calc(100vw - 1.2rem);white-space:normal;text-align:center}
   body.walking #topbar{flex-wrap:wrap;justify-content:center;gap:.3rem;padding:.3rem .4rem}
   body.walking #hud{order:-1;flex:1 1 100%;flex-wrap:nowrap;gap:.6rem;font-size:.78rem}
   body.walking #topbar .chip{font-size:.72rem;padding:.28rem .5rem;box-shadow:0 2px 0 #000}

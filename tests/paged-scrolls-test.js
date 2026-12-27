@@ -261,5 +261,43 @@ test('CSS invariants: >=44px touch targets and readable iPad font size', () => {
   assert.ok(fontMatch && /font-size:1\.1\d*rem/.test(fontMatch[1]), 'readable iPad font size missing');
 });
 
+test('splitSentences preserves 100% of characters, balanced ** markup, and abbreviations across all scrolls', () => {
+  const splitSrc = extractFn(appSrc, 'function splitSentences(');
+  const sCtx = { String, Array };
+  vm.createContext(sCtx);
+  vm.runInContext(splitSrc, sCtx, { filename: 'split-extracted.js' });
+  const split = sCtx.splitSentences;
+  let checkedParas = 0;
+  for (const { sid, i, l } of allScrolls) {
+    for (let pi = 0; pi < l.text.length; pi++) {
+      const p = l.text[pi];
+      const sents = split(p);
+      assert.ok(Array.isArray(sents) && sents.length >= 1, sid + '[' + i + '][' + pi + '] empty result');
+      assert.strictEqual(sents.join(''), p, sid + '[' + i + '][' + pi + '] lost or mutated characters');
+      for (const s of sents) {
+        const boldN = (s.match(/\*\*/g) || []).length;
+        assert.strictEqual(boldN % 2, 0, sid + '[' + i + '][' + pi + '] unbalanced ** in chunk: ' + s);
+      }
+      checkedParas++;
+    }
+  }
+  assert.ok(checkedParas >= 300, 'expected >= 300 real paragraphs checked, got ' + checkedParas);
+  // Explicit regression cases for trailing quotes/asterisks & abbreviations
+  const cases = [
+    'He asked, "Are we ready?" Then they marched.',
+    'Visit **St. Augustine.** Next came **Dr. Franklin** in the **U.S.** capital.',
+    'She wrote **"Liberty!"** And **others agreed."**',
+    'Mr. and Mrs. Adams waited with Ms. Wheatley. Then they left.'
+  ];
+  for (const c of cases) {
+    const out = split(c);
+    assert.strictEqual(out.join(''), c, 'regression case lost chars: ' + c);
+    for (const s of out) assert.strictEqual((s.match(/\*\*/g) || []).length % 2, 0, 'unbalanced ** in: ' + s);
+  }
+  assert.strictEqual(split('Visit St. Augustine today.').length, 1, 'St. should not split sentence');
+  assert.strictEqual(split('Call Dr. Smith now.').length, 1, 'Dr. should not split sentence');
+  assert.strictEqual(split('In the U.S. people voted.').length, 1, 'U.S. should not split sentence');
+});
+
 console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

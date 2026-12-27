@@ -26,3 +26,6 @@ tmp/
 temp/
 .cache/
 *.tmp
+
+# Lesson videos are hosted on Cloudflare R2 (not committed)
+assets/video/*.mp4

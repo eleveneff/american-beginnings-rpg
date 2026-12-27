@@ -25,9 +25,8 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MiB
 
-// Paths temporarily allowlisted pending Option A (R2/S3) vs. Option B (720p re-encode).
+// Lesson .mp4 files moved to Cloudflare R2 and are gitignored; nothing is allowlisted now.
 const ALLOWLIST_PREFIXES = [
-  'assets/video/',
 ];
 
 // Directories skipped when falling back to a raw working-tree walk.

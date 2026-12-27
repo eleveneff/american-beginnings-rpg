@@ -721,6 +721,8 @@
     $all(".mg-launch", $screen).forEach(function (b) { b.onclick = function () { window.ABWorld.playMiniGame(sid, b.getAttribute("data-mg")); }; });
     renderHero();
   }
+  /* Lesson videos are served from Cloudflare R2 (public bucket). Captions stay same-origin in git. */
+  const VIDEO_CDN_BASE = "https://pub-3ba7eb9b28d848aebd2cf99c1963b993.r2.dev/assets/video/";
   /* v2 video player component. Every lesson video is an entry in
      GAME_CONTENT.videos (content/videos.js). It shows timed fact captions in
      a lower third and a Key Facts card, then a "What did you see?" check that
@@ -730,11 +732,11 @@
   function videoBlock(l) {
     var v = l.videoKey && C.videos && C.videos[l.videoKey];
     if (v) {
-      var key = l.videoKey, src = v.src || "assets/video/" + key + ".mp4", rec = S.videos[key] || {};
+      var key = l.videoKey, src = v.src || (VIDEO_CDN_BASE + key + ".mp4"), rec = S.videos[key] || {};
       var facts = (v.facts || []).map(function (f) { return "<li>" + md(f) + "</li>"; }).join("");
       var left = v.check.concat(v.checkPool || []).filter(function (c) { return !S.vidQ[c.id]; }).length;
       return '<div class="vslot" data-vkey="' + esc(key) + '">' +
-        '<div class="vstage"><video controls playsinline preload="metadata" hidden data-src="' + esc(src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + '><track kind="captions" srclang="en" label="English" src="' + esc(src.replace(/\.mp4(?:[?#].*)?$/i, ".vtt")) + '"></video>' +
+        '<div class="vstage"><video controls playsinline preload="metadata" hidden data-src="' + esc(src) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + '><track kind="captions" srclang="en" label="English" src="' + esc(v.src ? v.src.replace(/\.mp4(?:[?#].*)?$/i, ".vtt") : ("assets/video/" + key + ".vtt")) + '"></video>' +
         '<button class="vplay" hidden aria-label="Play the video with sound">▶ Play with sound 🔊</button><button class="vsound" hidden>🔇 Tap for sound</button>' +
         (v.audio ? '<audio preload="metadata" data-src="' + esc(v.audio) + '"></audio>' : "") +
         '<div class="video-ph vph2"><div class="vph-ic">🎞️</div><b>' + esc(v.title) + '</b><span class="vph-soon">' + (v.audio ? "Narrated fact tour · turn your sound on 🔊" : "Video coming soon") + '</span><button class="btn small gold vtour">▶ Play the ' + (v.audio ? "narrated " : "") + 'fact tour</button></div>' +

@@ -1,0 +1,265 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * W2-2 R1+R2 behavioral unit tests for walk-mode paged scrolls.
+ * Extracts and executes the real paginateParagraphs() and lesson() from app.js
+ * against all 75 real scrolls loaded from index.html's content/*.js scripts.
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '..');
+const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const cssSrc = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+const htmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+let passed = 0;
+let failed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    console.log('  PASS ' + name);
+    passed++;
+  } catch (e) {
+    console.error('  FAIL ' + name + ': ' + e.message);
+    failed++;
+  }
+}
+
+// Load real content/*.js scripts from index.html
+const cCtx = { window: {}, console };
+cCtx.window = cCtx;
+vm.createContext(cCtx);
+const contentFiles = [...htmlSrc.matchAll(/src="(content\/[^"]+\.js)"/g)].map(m => m[1]);
+for (const rel of contentFiles) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), cCtx, { filename: rel });
+}
+const SECTIONS = cCtx.GAME_CONTENT.sections;
+const allScrolls = [];
+for (const s of SECTIONS) {
+  s.lessons.forEach((l, i) => allScrolls.push({ sid: s.id, s, i, l }));
+}
+
+// Helper to extract a top-level function inside app.js IIFE by brace matching
+function extractFn(src, sig) {
+  const start = src.indexOf(sig);
+  if (start < 0) throw new Error('Could not find ' + sig + ' in app.js');
+  let i = src.indexOf('{', start);
+  let depth = 0;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return src.slice(start, i + 1);
+    }
+  }
+  throw new Error('Unbalanced braces in ' + sig);
+}
+
+const paginateSrc = extractFn(appSrc, 'function paginateParagraphs(');
+const lessonSrc = extractFn(appSrc, 'function lesson(');
+
+function makeHarness(worldLinked) {
+  let lastHTML = '';
+  const handlers = {};
+  const dispatched = [];
+  let scrolled = 0;
+  const classes = new Set(worldLinked ? ['world-linked'] : []);
+  const ctx = {
+    console,
+    Array,
+    String,
+    Object,
+    JSON,
+    Math,
+    CustomEvent: function (type, opts) { this.type = type; this.detail = opts && opts.detail; },
+    document: {
+      body: {
+        classList: {
+          contains: c => classes.has(c),
+          add: c => classes.add(c),
+          remove: c => classes.delete(c)
+        }
+      }
+    },
+    window: {
+      dispatchEvent: ev => dispatched.push(ev),
+      scrollTo: () => { scrolled++; },
+      ABWorld: null
+    },
+    S: { srcQ: {}, run: { phase: 'trial' } },
+    $screen: {},
+    sectionById: sid => SECTIONS.find(s => s.id === sid),
+    esc: s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+    md: s => String(s || ''),
+    videoBlock: l => '<div class="video-mock" data-video="' + (l.video || '') + '"></div>',
+    sourceBlock: l => '<div class="src-mock">' + (l.source && l.source.title || '') + '</div>',
+    scrollBody: l => {
+      let h = l.source ? '<div class="src-mock">' + (l.source && l.source.title || '') + '</div>' : '<div class="video-mock" data-video="' + (l.video || '') + '"></div>';
+      l.text.forEach(t => { h += '<p>' + String(t || '') + '</p>'; });
+      return h;
+    },
+    goDeeperBlock: (sid, l) => {
+      return (sid === 's3' && l.topic === 'columbus')
+        ? '<div class="go-deeper"><button type="button" class="go-deeper-btn" data-yt="abc">Watch</button></div>'
+        : '';
+    },
+    srcQs: () => [],
+    show: h => { lastHTML = h; Object.keys(handlers).forEach(k => delete handlers[k]); },
+    on: (id, fn) => { handlers[id] = fn; },
+    $all: () => [],
+    renderHero: () => {},
+    sourceQuiz: () => {},
+    startTrial: () => {},
+    nextReview: () => {},
+    nextQuestion: () => {},
+    runActivity: () => {},
+    openGoDeeper: () => {}
+  };
+  vm.createContext(ctx);
+  vm.runInContext(paginateSrc + '\n' + lessonSrc, ctx, { filename: 'app-extracted.js' });
+  return {
+    ctx,
+    getHTML: () => lastHTML,
+    click: id => {
+      if (!handlers[id]) throw new Error('No handler bound for #' + id);
+      handlers[id]();
+    },
+    hasHandler: id => !!handlers[id],
+    events: dispatched,
+    getScrolled: () => scrolled
+  };
+}
+
+console.log('=== American Beginnings RPG · W2-2 R1+R2 Paged Scrolls Test ===');
+
+test('paginateParagraphs splits all 75 real scrolls strictly on paragraph boundaries', () => {
+  const h = makeHarness(true);
+  assert.strictEqual(allScrolls.length, 75, 'expected 75 scrolls across s1-s9');
+  let pagedCount = 0, singleCount = 0;
+  for (const { sid, i, l } of allScrolls) {
+    const pages = h.ctx.paginateParagraphs(l.text);
+    assert.ok(Array.isArray(pages) && pages.length >= 1, sid + '[' + i + '] invalid pages');
+    const flat = pages.reduce((a, b) => a.concat(b), []);
+    assert.strictEqual(JSON.stringify(flat), JSON.stringify(l.text), sid + '[' + i + '] paragraph text mismatch');
+    if (pages.length > 1) pagedCount++; else singleCount++;
+  }
+  assert.ok(pagedCount >= 55, 'expected most non-source scrolls to page, got ' + pagedCount);
+  assert.strictEqual(singleCount, 15, 'expected 15 short source scrolls single-page, got ' + singleCount);
+});
+
+test('Level 9 Declaration of Independence (s9[6]) preserves slavery lines verbatim across pages', () => {
+  const h = makeHarness(true);
+  const dec = SECTIONS.find(s => s.id === 's9').lessons[6];
+  const slaveryLines = dec.text.filter(p => /slav/i.test(p));
+  assert.ok(slaveryLines.length >= 1, 'expected Level 9 Declaration slavery line in content');
+  const pages = h.ctx.paginateParagraphs(dec.text);
+  assert.ok(pages.length >= 2, 'expected Declaration scroll to be paged in walk mode');
+  const joined = pages.reduce((a, b) => a.concat(b), []).join('\n');
+  for (const line of slaveryLines) {
+    assert.ok(joined.includes(line), 'slavery line missing or altered after pagination');
+  }
+});
+
+test('Classic mode (no world-linked) renders full scroll with zero pager UI', () => {
+  const h = makeHarness(false);
+  h.ctx.lesson('s6', 0, false);
+  const html = h.getHTML();
+  assert.ok(!html.includes('scroll-pager'), 'Classic mode should not render .scroll-pager');
+  assert.ok(!html.includes('b-scroll-full'), 'Classic mode should not render Read full scroll toggle');
+  assert.ok(!html.includes('b-page-next'), 'Classic mode should not render Next page button');
+  assert.ok(html.includes('id="b-next"'), 'Classic mode must preserve #b-next');
+  assert.strictEqual(h.events.length, 1, 'ab:lesson must fire once');
+  const ne = SECTIONS.find(s => s.id === 's6').lessons[0];
+  for (const p of ne.text) assert.ok(html.includes(p), 'missing paragraph in Classic view');
+});
+
+test('Walk mode (world-linked) pages s6[0] cleanly and disables Prev on page 1', () => {
+  const h = makeHarness(true);
+  h.ctx.lesson('s6', 0, false);
+  const html = h.getHTML();
+  assert.ok(html.includes('scroll-pager'), 'walk mode should render .scroll-pager');
+  assert.ok(html.includes('Page 1 of 6'), 'expected Page 1 of 6 for s6[0]');
+  assert.ok(/id="b-page-prev" disabled/.test(html), 'Prev page must be disabled on page 1');
+  assert.ok(html.includes('video-mock'), 'media block should be visible on page 1');
+  assert.ok(html.includes('Read full scroll'), 'Read full scroll toggle must be present');
+  assert.ok(html.includes('aria-expanded="false"'), 'aria-expanded should start false');
+  assert.strictEqual(h.events.length, 1, 'ab:lesson must fire once on open');
+});
+
+test('Walk mode Next/Prev paging steps through all pages without re-firing ab:lesson', () => {
+  const h = makeHarness(true);
+  h.ctx.lesson('s6', 0, false);
+  assert.strictEqual(h.events.length, 1);
+  for (let p = 2; p <= 6; p++) {
+    h.click('b-page-next');
+    const html = h.getHTML();
+    assert.ok(html.includes('Page ' + p + ' of 6'), 'expected Page ' + p + ' of 6');
+    assert.ok(!/id="b-page-prev" disabled/.test(html), 'Prev should be enabled on page ' + p);
+    assert.ok(html.includes('scroll-cont-note'), 'continuation note expected on page ' + p);
+  }
+  assert.ok(/id="b-page-next" disabled/.test(h.getHTML()), 'Next must be disabled on last page');
+  h.click('b-page-prev');
+  assert.ok(h.getHTML().includes('Page 5 of 6'), 'expected Page 5 of 6 after Prev');
+  assert.strictEqual(h.events.length, 1, 'ab:lesson must NOT re-fire on page turns');
+});
+
+test('Read full scroll toggle switches between full text and paged view', () => {
+  const h = makeHarness(true);
+  const ne = SECTIONS.find(s => s.id === 's6').lessons[0];
+  h.ctx.lesson('s6', 0, false);
+  h.click('b-page-next'); // move to page 2 first
+  h.click('b-scroll-full');
+  let html = h.getHTML();
+  assert.ok(html.includes('Back to pages'), 'toggle label should switch to Back to pages');
+  assert.ok(html.includes('aria-expanded="true"'), 'aria-expanded should be true in full view');
+  assert.ok(html.includes('video-mock'), 'video block must be shown in full view');
+  for (const p of ne.text) assert.ok(html.includes(p), 'full view must include every paragraph');
+  h.click('b-scroll-full');
+  html = h.getHTML();
+  assert.ok(html.includes('Page 2 of 6'), 'returning to pages should preserve current page');
+  assert.ok(html.includes('aria-expanded="false"'), 'aria-expanded should return to false');
+  assert.strictEqual(h.events.length, 1, 'ab:lesson must NOT re-fire on toggle');
+});
+
+test('Walk mode keeps Go Deeper button in DOM on page 1 (go-deeper-test.js compat)', () => {
+  const h = makeHarness(true);
+  const s3 = SECTIONS.find(s => s.id === 's3');
+  const colIdx = s3.lessons.findIndex(l => l.topic === 'columbus');
+  assert.ok(colIdx >= 0, 's3 columbus scroll missing');
+  h.ctx.lesson('s3', colIdx, false);
+  const html = h.getHTML();
+  assert.ok(html.includes('go-deeper-btn'), 'go-deeper-btn must stay reachable in DOM on page 1');
+  assert.ok(html.includes('scroll-pager'), 's3 columbus should be paged in walk mode');
+});
+
+test('Short primary source scrolls stay single-page in walk mode (no extra pager)', () => {
+  const h = makeHarness(true);
+  const s1 = SECTIONS.find(s => s.id === 's1');
+  const srcIdx = s1.lessons.findIndex(l => !!l.source);
+  assert.ok(srcIdx >= 0, 'expected source scroll in s1');
+  h.ctx.lesson('s1', srcIdx, false);
+  const html = h.getHTML();
+  assert.ok(!html.includes('scroll-pager'), 'short source scroll should not show pager chrome');
+  assert.ok(html.includes('src-mock'), 'source block must remain visible');
+});
+
+test('CSS invariants: >=44px touch targets and readable iPad font size', () => {
+  const btnMatch = cssSrc.match(/\.scroll-pager-btns \.btn\{([^}]+)\}/);
+  assert.ok(btnMatch, 'missing .scroll-pager-btns .btn rule');
+  const minH = btnMatch[1].match(/min-height:(\d+)px/);
+  assert.ok(minH && Number(minH[1]) >= 44, 'pager button min-height must be >= 44px');
+  const toggleMatch = cssSrc.match(/\.scroll-full-toggle\{([^}]+)\}/);
+  assert.ok(toggleMatch, 'missing .scroll-full-toggle rule');
+  const tH = toggleMatch[1].match(/min-height:(\d+)px/);
+  const tW = toggleMatch[1].match(/min-width:(\d+)px/);
+  assert.ok(tH && Number(tH[1]) >= 44 && tW && Number(tW[1]) >= 44, 'toggle min size must be >= 44px');
+  const fontMatch = cssSrc.match(/\.panel\.scroll-paged \.scroll-pager-body p\{([^}]+)\}/);
+  assert.ok(fontMatch && /font-size:1\.1\d*rem/.test(fontMatch[1]), 'readable iPad font size missing');
+});
+
+console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

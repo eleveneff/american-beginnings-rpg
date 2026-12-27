@@ -46,9 +46,16 @@ function looksLikeModule(src, file) {
   return /^\s*import\s/m.test(src) || /^\s*export\s/m.test(src);
 }
 
+const NODE_MAJOR = parseInt(process.versions.node.split('.')[0], 10) || 0;
+
 function checkModuleFile(file) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['--check', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const useStdin = NODE_MAJOR < 20 && !file.endsWith('.mjs');
+    const args = useStdin ? ['--input-type=module', '--check'] : ['--check', file];
+    const child = spawn(process.execPath, args, { stdio: [useStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    if (useStdin) {
+      child.stdin.end(fs.readFileSync(file));
+    }
     let err = '';
     child.stderr.on('data', (d) => { err += d; });
     child.stdout.on('data', (d) => { err += d; });
@@ -105,16 +112,24 @@ async function main() {
   const tAll = Date.now();
   console.log('American Beginnings RPG · fast Node pre-check');
   await syntaxCheck();
-  runNode([path.join('tests', 'mesh-winding-check.js')], 'mesh-winding');
-  runNode([path.join('tests', 'ring-overlap-check.js')], 'ring-overlap');
+  if (NODE_MAJOR >= 20) {
+    runNode([path.join('tests', 'mesh-winding-check.js')], 'mesh-winding');
+    runNode([path.join('tests', 'ring-overlap-check.js')], 'ring-overlap');
+  } else {
+    console.warn('SKIP  mesh-winding & ring-overlap (require Node >=20 ESM auto-detection; running v' + process.versions.node + ', CI uses Node 22)');
+  }
   runNode([path.join('tests', 'canoe-followups-test.js')], 'canoe-followups');
   runNode([path.join('tests', 'w2-5-best-time-master-test.js')], 'w2-5-best-time-master');
   runNode([path.join('tests', 'save-fixtures-test.js')], 'save-fixtures');
   runNode([path.join('tests', 'funnel-smoke-test.js')], 'funnel-smoke');
   runNode([path.join('tests', 'arcade-test.js')], 'arcade');
   runNode([path.join('tests', 'video-check-pool-test.js')], 'video-check-pool');
-  runNode(['--import', './tests/three-hook.mjs', path.join('tests', 'game-kit-test.mjs')], 'game-kit HASHES');
-  console.log('ALL FAST PRE-CHECKS PASSED in ' + (Date.now() - tAll) + ' ms');
+  if (NODE_MAJOR >= 20) {
+    runNode(['--import', './tests/three-hook.mjs', path.join('tests', 'game-kit-test.mjs')], 'game-kit HASHES');
+  } else {
+    console.warn('SKIP  game-kit HASHES (requires Node >=20; running v' + process.versions.node + ', CI uses Node 22)');
+  }
+  console.log('ALL FAST PRE-CHECKS PASSED' + (NODE_MAJOR < 20 ? ' (Node 18 subset; ESM import checks skipped)' : '') + ' in ' + (Date.now() - tAll) + ' ms');
 }
 
 main().catch((err) => {

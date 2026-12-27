@@ -173,7 +173,12 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
   body.touch #w-tools{ top:4.1rem; bottom:auto; flex-direction:column; }
   /* On a phone the gap between the stick and Use is too narrow for a label; sit the prompt in the bottom strip just above them */
   body.touch #w-prompt{ bottom:calc(128px + 24px + 1.25rem + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 1.6rem); max-height:none; overflow:visible; }
-  body.touch:has(#w-prompt:not([hidden])) #toast{ bottom:max(7.2rem, calc(env(safe-area-inset-bottom, 0px) + 6rem)); }
+  body.touch #w-banner{ bottom:calc(128px + 24px + 1.25rem + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 1.6rem); }
+  body.touch:has(#w-prompt:not([hidden])) #w-banner{ bottom:calc(128px + 24px + 6.75rem + env(safe-area-inset-bottom, 0px)); }
+  /* JOH-99: keep #toast above wrapped 2-3 line #w-prompt / #w-banner on portrait touch phones (never drop to 7.2rem) */
+  body.touch:has(#w-prompt:not([hidden])) #toast{ bottom:calc(128px + 24px + 6.75rem + env(safe-area-inset-bottom, 0px)); }
+  body.touch:has(#w-banner:not([hidden])) #toast{ bottom:calc(128px + 24px + 6.75rem + env(safe-area-inset-bottom, 0px)); }
+  body.touch:has(#w-prompt:not([hidden])):has(#w-banner:not([hidden])) #toast{ bottom:calc(128px + 24px + 11.75rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (orientation:landscape) and (max-height:500px){
   #w-obj{ font-size:.88rem; padding:.28rem .7rem; min-height:48px; }

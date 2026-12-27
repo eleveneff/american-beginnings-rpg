@@ -1182,8 +1182,9 @@
     var rectHitsRect = function (a, b) {
       return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
     };
+    var placedBoxes = [];
     var placePinLbl = function (idx, xy, txt) {
-      var tw = Math.max(txt.length, 2) * lblFs * 0.58;
+      var tw = Math.max(txt.length, 2) * lblFs * 0.62 + 2 * scale;
       var dyUp = dotR + 4.5 * scale, dyDn = dotR + lblFs + 2.5 * scale;
       var cands = [
         { x: xy[0] + lblDx, y: xy[1] + lblFs * 0.34, anchor: "start" },
@@ -1197,7 +1198,7 @@
         { x: xy[0], y: xy[1] - dyUp - lblFs * 1.1, anchor: "middle" },
         { x: xy[0], y: xy[1] + dyDn + lblFs * 1.1, anchor: "middle" }
       ];
-      var best = cands[0], bestScore = Infinity;
+      var best = cands[0], bestBox = null, bestScore = Infinity;
       for (var c = 0; c < cands.length; c++) {
         var cd = cands[c];
         var bx0 = cd.anchor === "start" ? cd.x : (cd.anchor === "end" ? cd.x - tw : cd.x - tw / 2);
@@ -1214,8 +1215,12 @@
           if (j === idx) continue;
           if (rectHitsCircle(box, allPts[j][0], allPts[j][1], dotR + 2.5 * scale)) score += 500;
         }
-        if (score < bestScore) { bestScore = score; best = cd; }
+        for (var p = 0; p < placedBoxes.length; p++) {
+          if (rectHitsRect(box, placedBoxes[p])) score += 800;
+        }
+        if (score < bestScore) { bestScore = score; best = cd; bestBox = box; }
       }
+      if (bestBox) placedBoxes.push(bestBox);
       return { x: f(best.x), y: f(best.y), anchor: best.anchor };
     };
     var dots = gm.targets.map(function (t, idx) {

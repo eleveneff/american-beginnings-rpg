@@ -1,0 +1,10 @@
+{
+  "name": "american-beginnings-rpg",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "precheck": "node tests/fast-precheck.js"
+  }
+}

@@ -150,8 +150,8 @@ function ensureUi() {
   d.innerHTML = '<div id="mg-top"><span class="mg-t" id="mg-title"></span><span class="mg-s" id="mg-status"></span><button id="mg-hint" type="button" title="Hint (H)">💡 Hint</button><button id="mg-mute" class="mut" type="button" title="Sound on/off">🔊</button><button id="mg-quit" class="q" type="button" title="Quit">✖ Quit</button></div>' +
     '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
   document.body.appendChild(d);
-  $('mg-act').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
-  $('mg-act').addEventListener('click', e => { if (e.detail === 0) press(); });   // keyboard-activated click only (pointer already handled)
+  $('mg-act').addEventListener('pointerdown', onActPointerDown);
+  $('mg-act').addEventListener('click', onActClick);   // keyboard-activated click only (pointer already handled)
   $('mg-hint').onclick = () => hint(); $('mg-quit').onclick = () => quit();
   $('mg-mute').onclick = () => toggleMute();
   syncMute();
@@ -195,8 +195,21 @@ function chromeEvent(e) {
   if (S.phase === 'play') pause();
   else if (S.phase === 'intro' || S.phase === 'won' || S.phase === 'lost' || S.phase === 'pause' || S.phase === 'gate') { /* already on a card */ }
 }
+function onActPointerDown(e) { e.preventDefault(); press(); }
+function onActClick(e) { if (e.detail === 0) press(); }
 function guardChrome(on) {
   if (on && !chromeOn) { chromeOn = true; document.addEventListener('click', chromeEvent, true); document.addEventListener('pointerdown', chromeEvent, true); }
+  else if (!on && chromeOn) { chromeOn = false; document.removeEventListener('click', chromeEvent, true); document.removeEventListener('pointerdown', chromeEvent, true); }
+}
+export function disposeListeners() {
+  const act = $('mg-act');
+  if (act) {
+    act.removeEventListener('pointerdown', onActPointerDown);
+    act.removeEventListener('click', onActClick);
+  }
+  window.removeEventListener('keydown', onKey, true);
+  guardChrome(false);
+  cssOn = false;
 }
 
 function card(html, btns) {

@@ -54,6 +54,7 @@ function checkModuleFile(file) {
     const args = useStdin ? ['--input-type=module', '--check'] : ['--check', file];
     const child = spawn(process.execPath, args, { stdio: [useStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
     if (useStdin) {
+      child.stdin.on('error', () => {});
       child.stdin.end(fs.readFileSync(file));
     }
     let err = '';

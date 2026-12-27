@@ -54,13 +54,32 @@ export const REG = {
 export const LIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const PAY = { first: 10, practice: 2, perDay: 3 };   // mirrored from app.js (for the intro card text only)
 
-let A = null, S = null, cssOn = false, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
+let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
 
 export function attach(api) {
   A = api;
-  if (!cssOn) { cssOn = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./mg.css', import.meta.url).href; document.head.appendChild(l); ensureUi(); sfx = makeSfx(); window.addEventListener('keydown', onKey, true); guardChrome(true); }
+  if (!cssOn) {
+    cssOn = true;
+    const href = new URL('./mg.css', import.meta.url).href;
+    if (!cssLink && document.head && document.head.querySelector) {
+      cssLink = document.head.querySelector('link[rel="stylesheet"][href="' + href + '"]') || null;
+    }
+    if (!cssLink) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href;
+      document.head.appendChild(l);
+      cssLink = l;
+    } else if (!cssLink.parentNode) {
+      document.head.appendChild(cssLink);
+    }
+    if (!sfx) sfx = makeSfx();
+    ensureUi();
+    window.addEventListener('keydown', onKey, true);
+    guardChrome(true);
+  }
   window.__mg = hook;
 }
 export const active = () => !!S;
@@ -145,15 +164,21 @@ function mergeList(list) { let n = 0; for (const g of list) n += g.attributes.po
 
 // ---- UI ----
 function ensureUi() {
-  if ($('mg-ui')) return;
-  const d = document.createElement('div'); d.id = 'mg-ui'; d.hidden = true;
-  d.innerHTML = '<div id="mg-top"><span class="mg-t" id="mg-title"></span><span class="mg-s" id="mg-status"></span><button id="mg-hint" type="button" title="Hint (H)">💡 Hint</button><button id="mg-mute" class="mut" type="button" title="Sound on/off">🔊</button><button id="mg-quit" class="q" type="button" title="Quit">✖ Quit</button></div>' +
-    '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
-  document.body.appendChild(d);
-  $('mg-act').addEventListener('pointerdown', onActPointerDown);
-  $('mg-act').addEventListener('click', onActClick);   // keyboard-activated click only (pointer already handled)
-  $('mg-hint').onclick = () => hint(); $('mg-quit').onclick = () => quit();
-  $('mg-mute').onclick = () => toggleMute();
+  if (!$('mg-ui')) {
+    const d = document.createElement('div'); d.id = 'mg-ui'; d.hidden = true;
+    d.innerHTML = '<div id="mg-top"><span class="mg-t" id="mg-title"></span><span class="mg-s" id="mg-status"></span><button id="mg-hint" type="button" title="Hint (H)">💡 Hint</button><button id="mg-mute" class="mut" type="button" title="Sound on/off">🔊</button><button id="mg-quit" class="q" type="button" title="Quit">✖ Quit</button></div>' +
+      '<div id="mg-meter" hidden></div><div id="mg-prompt" hidden></div><div id="mg-flash" hidden></div><div id="mg-msg" hidden></div><button id="mg-act" type="button" hidden></button><div id="mg-attract" hidden><button type="button" id="mg-attract-go">▶ Play</button><span>Demo</span></div><div id="mg-card" hidden></div>';
+    document.body.appendChild(d);
+    $('mg-hint').onclick = () => hint(); $('mg-quit').onclick = () => quit();
+    $('mg-mute').onclick = () => toggleMute();
+  }
+  const act = $('mg-act');
+  if (act) {
+    act.removeEventListener('pointerdown', onActPointerDown);
+    act.removeEventListener('click', onActClick);
+    act.addEventListener('pointerdown', onActPointerDown);
+    act.addEventListener('click', onActClick);   // keyboard-activated click only (pointer already handled)
+  }
   syncMute();
 }
 function hint() { if (!S) return; S.hints = (S.hints || 0) + 1; msg('💡 ' + (S.mod.hint || 'Take your time!'), 'info', 5); }
@@ -209,6 +234,11 @@ export function disposeListeners() {
   }
   window.removeEventListener('keydown', onKey, true);
   guardChrome(false);
+  if (cssLink) {
+    if (cssLink.parentNode && cssLink.parentNode.removeChild) cssLink.parentNode.removeChild(cssLink);
+    else if (cssLink.remove) cssLink.remove();
+    cssLink = null;
+  }
   cssOn = false;
 }
 

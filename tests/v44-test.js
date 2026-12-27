@@ -2,7 +2,35 @@
    freed, shared cached canvases stay), the s1 glacier-gap cap slabs are gone, the two Level 9 horse rings are 6 m apart, every video file
    has .srt/.vtt sidecars that match its cues, and the two new Level 9 videos are wired, under 180 s, and fact-fixed.
    Usage: NODE_PATH=... BASE=http://localhost:8878/ node tests/v44-test.js */
+const http = require('http'), https = require('https');
 const H = require('./harness-lib');
+const VIDEO_CDN_BASE = 'https://pub-3ba7eb9b28d848aebd2cf99c1963b993.r2.dev/assets/video/';
+const headUrl = (url, hops = 0) => new Promise(res => {
+  if (!url || hops > 5) return res({ status: 0, bytes: 0 });
+  const lib = url.startsWith('https:') ? https : http;
+  const req = lib.request(url, { method: 'HEAD', timeout: 15000 }, r => {
+    if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location) {
+      r.resume();
+      return res(headUrl(new URL(r.headers.location, url).href, hops + 1));
+    }
+    r.resume();
+    res({ status: r.statusCode || 0, bytes: +(r.headers['content-length'] || 0) });
+  });
+  req.on('timeout', () => { req.destroy(); res({ status: 0, bytes: 0 }); });
+  req.on('error', () => res({ status: 0, bytes: 0 }));
+  req.end();
+});
+const resolveVideoUrl = async (key, src, baseUrl) => {
+  const localUrl = new URL('assets/video/' + key + '.mp4', baseUrl).href;
+  const primary = src ? new URL(src, baseUrl).href : (VIDEO_CDN_BASE + key + '.mp4');
+  const h = await headUrl(primary);
+  if (h.status === 200) return { url: primary, status: h.status, bytes: h.bytes };
+  if (primary !== localUrl) {
+    const lh = await headUrl(localUrl);
+    if (lh.status === 200) return { url: localUrl, status: lh.status, bytes: lh.bytes };
+  }
+  return { url: primary, status: h.status, bytes: h.bytes };
+};
 (async () => {
   let fails = 0; const t0 = Date.now();
   const check = (c, m) => { if (!c) { fails++; console.log('  FAIL -', m); } else console.log('  ok -', m); };
@@ -40,9 +68,17 @@ const H = require('./harness-lib');
   check(R9.mid && dd >= 6, 's9: the two horse rings are ' + dd.toFixed(1) + ' m apart (>= 6)');
   check(!R9.solidMid && !R9.solidRiders, 's9: both horse rings stand on open ground');
 
-  // 4. sidecars for every video file, cue for cue
-  const cap = await p.evaluate(async () => { const V = GAME_CONTENT.videos, out = { n: 0, bad: [] };
-    for (const k of Object.keys(V)) { const h = await fetch('assets/video/' + k + '.mp4', { method: 'HEAD' }); if (h.status !== 200) continue; out.n++;
+  // 4. sidecars for every video file (HEAD-checked on configured R2/external URL with local fallback), cue for cue
+  const vMeta = await p.evaluate(() => ({ baseUrl: location.href, list: Object.keys(GAME_CONTENT.videos).map(k => ({ k, src: GAME_CONTENT.videos[k].src || '' })) }));
+  const resolved = {};
+  const okKeys = [];
+  for (const item of vMeta.list) {
+    const r = await resolveVideoUrl(item.k, item.src, vMeta.baseUrl);
+    resolved[item.k] = r;
+    if (r.status === 200) okKeys.push(item.k);
+  }
+  const cap = await p.evaluate(async keys => { const V = GAME_CONTENT.videos, out = { n: keys.length, bad: [] };
+    for (const k of keys) {
       const srt = await (await fetch('assets/video/' + k + '.srt')).text(), vtt = await (await fetch('assets/video/' + k + '.vtt')).text();
       const st = [...srt.matchAll(/(\d+):(\d+):(\d+),(\d+) --> /g)].map(m => +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000);
       const vt = [...vtt.matchAll(/(\d+):(\d+):(\d+)\.(\d+) --> /g)].length;
@@ -50,15 +86,19 @@ const H = require('./harness-lib');
       const legacy = ['s9-lexington', 's9-concord', 's9-second-congress', 's9-bunker-hill', 's9-common-sense'].includes(k);   // hand-made in v3.4–v3.11 (numbers spelled as spoken)
       const okText = legacy || plain.every(c => srt.includes(c) && vtt.includes(c));
       if (!vtt.startsWith('WEBVTT') || st.length !== V[k].cues.length || vt !== V[k].cues.length || !okText || !st.every((x, i) => Math.abs(x - (V[k].cueTimes[i] + 0.5)) < 0.06)) out.bad.push(k); }
-    return out; });
+    return out; }, okKeys);
   check(cap.n >= 56 && cap.bad.length === 0, cap.n + ' video files, each with .srt and .vtt sidecars matching its cues and cueTimes' + (cap.bad.length ? ' BAD ' + cap.bad.join(',') : ''));
 
   // 5. the new Level 9 videos: wired, under 180 s, fact fixes in place
-  const nv = await p.evaluate(async () => { const out = {};
+  const nvSrc = {
+    's9-decision': (resolved['s9-decision'] && resolved['s9-decision'].url) || (VIDEO_CDN_BASE + 's9-decision.mp4'),
+    's9-declaration': (resolved['s9-declaration'] && resolved['s9-declaration'].url) || (VIDEO_CDN_BASE + 's9-declaration.mp4')
+  };
+  const nv = await p.evaluate(async srcMap => { const out = {};
     for (const k of ['s9-decision', 's9-declaration']) { const V = GAME_CONTENT.videos[k];
-      const dur = await new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => res(-1); v.src = 'assets/video/' + k + '.mp4'; });
+      const dur = await new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => res(-1); v.src = srcMap[k]; });
       out[k] = { dur, last: V.cueTimes[V.cueTimes.length - 1], wired: GAME_CONTENT.sections.find(s => s.id === 's9').lessons.some(l => l.videoKey === k), text: JSON.stringify(V) }; }
-    return out; });
+    return out; }, nvSrc);
   for (const k in nv) check(nv[k].wired && nv[k].dur > nv[k].last + 4 && nv[k].dur < 180, k + ': wired, ' + nv[k].dur.toFixed(1) + ' s (< 180) covers the last cue');
   const dec = nv['s9-decision'].text, decl = nv['s9-declaration'].text;
   check(/July 3, 1776/.test(dec) && !/That evening/.test(dec) && !/image of God/.test(dec), 's9-decision: Adams letter dated July 3, 1776; no "That evening" or unsourced Jefferson claim');

@@ -339,7 +339,14 @@
   var toastT; function toast(msg) { var t = document.getElementById("toast"); t.innerHTML = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, 3200); }
   function hideToast() { clearTimeout(toastT); var t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
   var vidTimers = [];
-  function show(html) { vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); window.__abrpgCharSelect = false; }
+  var _pagerKeyFn = null;
+  function clearPagerKeys() {
+    if (_pagerKeyFn) {
+      try { window.removeEventListener("keydown", _pagerKeyFn); } catch (e) { }
+      _pagerKeyFn = null;
+    }
+  }
+  function show(html) { clearPagerKeys(); vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); window.scrollTo({ top: 0, behavior: "smooth" }); window.__abrpgCharSelect = false; }
   function vrec(key) { return S.videos[key] || (S.videos[key] = { views: 0, captions: 0, ended: 0, checked: 0, best: 0, right: 0, wrong: 0, stars: 0, firstAt: now(), lastAt: null }); }
   function wireVideos(root) {
     $all(".vslot", root).forEach(function (slot) {
@@ -873,22 +880,25 @@
     var pageIdx = 0, showFull = false;
     function renderLesson() {
       var bodyH;
+      var vidRec = (!l.source && l.videoKey && typeof C !== "undefined" && C && C.videos && C.videos[l.videoKey]) ? C.videos[l.videoKey] : null;
       if (!usePager || showFull) {
         bodyH = scrollBody(l);
       } else {
         var mediaH = pageIdx === 0 ? (l.source ? sourceBlock(l) : videoBlock(l)) : '<div class="scroll-cont-note">' + (l.source ? "Primary source scroll" : "Video scroll") + " · tap <b>Read full scroll</b> anytime for the full text" + (l.source ? " &amp; source." : " &amp; video.") + "</div>";
+        var rememberH = (pageIdx > 0 && vidRec && vidRec.facts && vidRec.facts.length) ? '<div class="scroll-remember"><b>Remember:</b> ' + md(vidRec.facts[0]) + "</div>" : "";
+        var moreH = (pageIdx === 0 && !l.source && vidRec) ? '<div class="scroll-more-hint" aria-hidden="true"><span class="smh-chev">⌄</span> Read below &amp; turn the page</div>' : "";
         var pH = '<div class="scroll-pager-body">';
         pages[pageIdx].forEach(function (t) { pH += "<p>" + md(t) + "</p>"; });
         pH += "</div>";
-        bodyH = mediaH + pH;
+        bodyH = mediaH + rememberH + moreH + pH;
       }
       var pagerH = "";
       if (usePager) {
         var dotsH = pages.map(function (_, pi) {
           return '<span class="sp-dot' + (!showFull && pi === pageIdx ? " on" : "") + '" aria-hidden="true"></span>';
         }).join("");
-        pagerH = '<div class="scroll-pager" role="navigation" aria-label="Scroll pages">' +
-          '<div class="scroll-pager-meta">' + (showFull ? "<span>Full scroll (" + l.text.length + " paragraphs)</span>" : '<span id="b-page-info">Page ' + (pageIdx + 1) + " of " + pages.length + "</span>") +
+        pagerH = '<div class="scroll-pager' + (showFull ? " is-full" : " is-sticky") + '" role="navigation" aria-label="Scroll pages">' +
+          '<div class="scroll-pager-meta">' + (showFull ? '<span id="b-page-info" aria-live="polite">Full scroll (' + l.text.length + " paragraphs)</span>" : '<span id="b-page-info" aria-live="polite">Page ' + (pageIdx + 1) + " of " + pages.length + "</span>") +
           '<span class="scroll-pager-dots">' + dotsH + "</span>" +
           '<button type="button" class="btn alt small scroll-full-toggle" id="b-scroll-full" aria-expanded="' + (showFull ? "true" : "false") + '">' + (showFull ? "Back to pages" : "Read full scroll") + "</button></div>" +
           (showFull ? "" : '<div class="scroll-pager-btns">' +
@@ -907,9 +917,32 @@
       h += '<div class="scroll-nav"><span>' + (i > 0 ? '<button class="btn alt" id="b-prev">◀ Back</button>' : "") + "</span><span>" +
         (i < s.lessons.length - 1 ? '<button class="btn" id="b-next">Next scroll ▶</button>' : '<button class="btn gold" id="b-trial">⚔️ ' + (resumeAfter ? "Return to my trial" : "Begin the Trial!") + "</button>") + "</span></div></div>";
       show(h);
-      on("b-page-prev", function () { if (pageIdx > 0) { pageIdx--; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } } });
-      on("b-page-next", function () { if (pageIdx < pages.length - 1) { pageIdx++; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } } });
-      on("b-scroll-full", function () { showFull = !showFull; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } });
+      function resetScrollTop() {
+        try { window.scrollTo(0, 0); } catch (e) { }
+        try { if (document.documentElement) document.documentElement.scrollTop = 0; } catch (e) { }
+        try { if (document.body) document.body.scrollTop = 0; } catch (e) { }
+      }
+      function goPrevPage() { if (pageIdx > 0) { pageIdx--; renderLesson(); resetScrollTop(); } }
+      function goNextPage() { if (pageIdx < pages.length - 1) { pageIdx++; renderLesson(); resetScrollTop(); } }
+      on("b-page-prev", goPrevPage);
+      on("b-page-next", goNextPage);
+      on("b-scroll-full", function () { showFull = !showFull; renderLesson(); resetScrollTop(); });
+      if (usePager && !showFull) {
+        var onPagerKey = function (e) {
+          if (document.body && document.body.classList && document.body.classList.contains("walking")) { if (typeof clearPagerKeys === "function") clearPagerKeys(); else try { window.removeEventListener("keydown", onPagerKey); } catch (err) { } return; }
+          if (!document.getElementById("b-page-info")) { if (typeof clearPagerKeys === "function") clearPagerKeys(); else try { window.removeEventListener("keydown", onPagerKey); } catch (err) { } return; }
+          if (!e || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          var modalEl = document.getElementById("modal");
+          if (modalEl && modalEl.classList && !modalEl.classList.contains("hidden")) return;
+          var t = e.target;
+          if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+          if (e.key === "ArrowLeft" && pageIdx > 0) { e.preventDefault(); goPrevPage(); }
+          else if (e.key === "ArrowRight" && pageIdx < pages.length - 1) { e.preventDefault(); goNextPage(); }
+        };
+        if (typeof _pagerKeyFn !== "undefined") _pagerKeyFn = onPagerKey;
+        try { window.addEventListener("keydown", onPagerKey); } catch (e) { }
+      }
       on("b-prev", function () { lesson(sid, i - 1, resumeAfter); });
       on("b-next", function () { lesson(sid, i + 1, resumeAfter); });
       on("b-srcq", function () { sourceQuiz(sid, i); });

@@ -461,3 +461,21 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .review-map-card .rm-comp-s{fill:#54687d}
 .review-map-card .rm-comp-t{fill:#1d3550;font-weight:bold}
 @media (prefers-reduced-motion:reduce){.review-map-card .rm-route,.review-map-card .rm-pin.active .rm-pulse{animation:none}.review-map-card .rm-pin-lbl{transition:none}}
+
+/* ---------- W2-2 R1+R2: walk-mode paged scrolls (Classic unchanged) ---------- */
+.panel.scroll-paged .scroll-pager-body{min-height:6.5rem;margin:.2rem 0 .4rem}
+.panel.scroll-paged .scroll-pager-body p{font-size:1.12rem;line-height:1.62;margin:.65rem 0}
+.scroll-cont-note{margin:.35rem 0 .65rem;padding:.45rem .75rem;border-radius:10px;background:rgba(243,226,181,.65);border:2px dashed #7a5428;color:#5b3a1a;font-size:.94rem}
+.scroll-pager{margin:.75rem 0 .55rem;padding:.65rem .8rem;background:#f7ecd0;border:3px solid #7a5428;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.scroll-pager-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-weight:bold;color:#5b3a1a;font-size:.95rem}
+.scroll-pager-dots{display:inline-flex;align-items:center;gap:.35rem}
+.scroll-pager-dots .sp-dot{width:9px;height:9px;border-radius:50%;background:rgba(91,58,26,.22);border:1.5px solid #7a5428}
+.scroll-pager-dots .sp-dot.on{background:var(--gold);border-color:#000;transform:scale(1.15)}
+.scroll-pager-btns{display:flex;justify-content:space-between;gap:.6rem;margin-top:.55rem}
+.scroll-pager-btns .btn{min-height:48px;min-width:128px;font-size:1rem;touch-action:manipulation}
+.scroll-pager-btns .btn:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.3)}
+.scroll-full-toggle{min-height:44px;min-width:44px;padding:.35rem .75rem;touch-action:manipulation}
+@media (max-width:600px){
+  .scroll-pager-btns{flex-wrap:wrap}
+  .scroll-pager-btns .btn{flex:1 1 130px;min-width:48px}
+}

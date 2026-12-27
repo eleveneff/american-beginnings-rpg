@@ -805,6 +805,27 @@
     }
     return h;
   }
+  function paginateParagraphs(texts, maxWords, maxParas) {
+    var list = Array.isArray(texts) ? texts : [];
+    if (!list.length) return [[]];
+    var mw = maxWords || 110, mp = maxParas || 2;
+    var totalWords = list.join(" ").trim().split(/\s+/).filter(Boolean).length;
+    if (list.length <= 3 && totalWords <= 125) return [list.slice()];
+    var pages = [], cur = [], curW = 0;
+    for (var idx = 0; idx < list.length; idx++) {
+      var p = list[idx];
+      var w = String(p).trim().split(/\s+/).filter(Boolean).length;
+      if (cur.length && (cur.length >= mp || curW + w > mw)) {
+        pages.push(cur);
+        cur = [];
+        curW = 0;
+      }
+      cur.push(p);
+      curW += w;
+    }
+    if (cur.length) pages.push(cur);
+    return pages;
+  }
   function scrollBody(l) {
     var h = l.source ? sourceBlock(l) : videoBlock(l);
     l.text.forEach(function (t) { h += "<p>" + md(t) + "</p>"; });
@@ -846,28 +867,63 @@
     var s = sectionById(sid), l = s.lessons[i];
     try { window.dispatchEvent(new CustomEvent("ab:lesson", { detail: { sid: sid, i: i } })); } catch (e) { } /* v2.2: the world marks scrolls read (its own storage key) */
     var acts = (s.activities || []).filter(function (a) { return a.topic === l.topic; });
-    var h = '<div class="panel"><div class="qmeta"><span>' + s.icon + " " + esc(s.title) + "</span><span>Scroll " + (i + 1) + " of " + s.lessons.length + "</span></div><h2>📜 " + esc(l.title) + "</h2>" + scrollBody(l) + goDeeperBlock(sid, l);
-    if (l.source && !resumeAfter) { var sq = srcQs(s, l.topic), sr = S.srcQ[l.topic]; if (sq.length) h += '<div class="try-act src-q">📜 <button class="btn small gold" id="b-srcq">Answer the source questions (' + sq.length + ")</button> <small>" + (sr && sr.plays ? "Best: " + sr.best + "/" + sq.length : "Counts toward stars and gear unlocks!") + "</small></div>"; }
-    if (acts.length && !resumeAfter) h += '<div class="try-act">🎮 Try it: ' + acts.map(function (a) { return '<button class="btn alt small" data-act="' + a.id + '">' + a.icon + " " + esc(a.title) + "</button>"; }).join("") + "</div>";
-    if (window.ABWorld && window.ABWorld.miniGames && !resumeAfter) {
-      var mgsL = window.ABWorld.miniGames(sid);
-      if (mgsL && mgsL.length) h += '<div class="try-act">🎮 3D mini-games: ' + mgsL.map(function (g) { return '<button class="btn alt small" data-mg="' + g.id + '">' + g.icon + " " + esc(g.title) + "</button>"; }).join("") + "</div>";
+    var isWorldLinked = !!(document.body && document.body.classList && document.body.classList.contains("world-linked"));
+    var pages = isWorldLinked ? paginateParagraphs(l.text) : [l.text.slice()];
+    var usePager = isWorldLinked && pages.length > 1;
+    var pageIdx = 0, showFull = false;
+    function renderLesson() {
+      var bodyH;
+      if (!usePager || showFull) {
+        bodyH = scrollBody(l);
+      } else {
+        var mediaH = pageIdx === 0 ? (l.source ? sourceBlock(l) : videoBlock(l)) : '<div class="scroll-cont-note">' + (l.source ? "Primary source scroll" : "Video scroll") + " · tap <b>Read full scroll</b> anytime for the full text" + (l.source ? " &amp; source." : " &amp; video.") + "</div>";
+        var pH = '<div class="scroll-pager-body">';
+        pages[pageIdx].forEach(function (t) { pH += "<p>" + md(t) + "</p>"; });
+        pH += "</div>";
+        bodyH = mediaH + pH;
+      }
+      var pagerH = "";
+      if (usePager) {
+        var dotsH = pages.map(function (_, pi) {
+          return '<span class="sp-dot' + (!showFull && pi === pageIdx ? " on" : "") + '" aria-hidden="true"></span>';
+        }).join("");
+        pagerH = '<div class="scroll-pager" role="navigation" aria-label="Scroll pages">' +
+          '<div class="scroll-pager-meta">' + (showFull ? "<span>Full scroll (" + l.text.length + " paragraphs)</span>" : '<span id="b-page-info">Page ' + (pageIdx + 1) + " of " + pages.length + "</span>") +
+          '<span class="scroll-pager-dots">' + dotsH + "</span>" +
+          '<button type="button" class="btn alt small scroll-full-toggle" id="b-scroll-full" aria-expanded="' + (showFull ? "true" : "false") + '">' + (showFull ? "Back to pages" : "Read full scroll") + "</button></div>" +
+          (showFull ? "" : '<div class="scroll-pager-btns">' +
+            '<button type="button" class="btn alt" id="b-page-prev"' + (pageIdx <= 0 ? " disabled" : "") + ">◀ Prev page</button>" +
+            '<button type="button" class="btn" id="b-page-next"' + (pageIdx >= pages.length - 1 ? " disabled" : "") + ">Next page ▶</button>" +
+            "</div>") +
+          "</div>";
+      }
+      var h = '<div class="panel' + (usePager && !showFull ? " scroll-paged" : "") + '"><div class="qmeta"><span>' + s.icon + " " + esc(s.title) + "</span><span>Scroll " + (i + 1) + " of " + s.lessons.length + "</span></div><h2>📜 " + esc(l.title) + "</h2>" + bodyH + pagerH + goDeeperBlock(sid, l);
+      if (l.source && !resumeAfter) { var sq = srcQs(s, l.topic), sr = S.srcQ[l.topic]; if (sq.length) h += '<div class="try-act src-q">📜 <button class="btn small gold" id="b-srcq">Answer the source questions (' + sq.length + ")</button> <small>" + (sr && sr.plays ? "Best: " + sr.best + "/" + sq.length : "Counts toward stars and gear unlocks!") + "</small></div>"; }
+      if (acts.length && !resumeAfter) h += '<div class="try-act">🎮 Try it: ' + acts.map(function (a) { return '<button class="btn alt small" data-act="' + a.id + '">' + a.icon + " " + esc(a.title) + "</button>"; }).join("") + "</div>";
+      if (window.ABWorld && window.ABWorld.miniGames && !resumeAfter) {
+        var mgsL = window.ABWorld.miniGames(sid);
+        if (mgsL && mgsL.length) h += '<div class="try-act">🎮 3D mini-games: ' + mgsL.map(function (g) { return '<button class="btn alt small" data-mg="' + g.id + '">' + g.icon + " " + esc(g.title) + "</button>"; }).join("") + "</div>";
+      }
+      h += '<div class="scroll-nav"><span>' + (i > 0 ? '<button class="btn alt" id="b-prev">◀ Back</button>' : "") + "</span><span>" +
+        (i < s.lessons.length - 1 ? '<button class="btn" id="b-next">Next scroll ▶</button>' : '<button class="btn gold" id="b-trial">⚔️ ' + (resumeAfter ? "Return to my trial" : "Begin the Trial!") + "</button>") + "</span></div></div>";
+      show(h);
+      on("b-page-prev", function () { if (pageIdx > 0) { pageIdx--; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } } });
+      on("b-page-next", function () { if (pageIdx < pages.length - 1) { pageIdx++; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } } });
+      on("b-scroll-full", function () { showFull = !showFull; renderLesson(); try { window.scrollTo(0, 0); } catch (e) { } });
+      on("b-prev", function () { lesson(sid, i - 1, resumeAfter); });
+      on("b-next", function () { lesson(sid, i + 1, resumeAfter); });
+      on("b-srcq", function () { sourceQuiz(sid, i); });
+      on("b-trial", function () { if (resumeAfter) { S.run.phase === "review" ? nextReview() : nextQuestion(); } else startTrial(sid); });
+      $all(".try-act button[data-act]", $screen).forEach(function (b) { b.onclick = function () { runActivity(sid, b.getAttribute("data-act"), function () { lesson(sid, i, false); }); }; });
+      $all(".try-act button[data-mg]", $screen).forEach(function (b) { b.onclick = function () { window.ABWorld.playMiniGame(sid, b.getAttribute("data-mg")); }; });
+      $all(".go-deeper-btn", $screen).forEach(function (b) {
+        b.onclick = function () {
+          openGoDeeper({ yt: b.getAttribute("data-yt"), title: b.getAttribute("data-title"), source: b.getAttribute("data-source"), note: b.getAttribute("data-note") });
+        };
+      });
+      renderHero();
     }
-    h += '<div class="scroll-nav"><span>' + (i > 0 ? '<button class="btn alt" id="b-prev">◀ Back</button>' : "") + "</span><span>" +
-      (i < s.lessons.length - 1 ? '<button class="btn" id="b-next">Next scroll ▶</button>' : '<button class="btn gold" id="b-trial">⚔️ ' + (resumeAfter ? "Return to my trial" : "Begin the Trial!") + "</button>") + "</span></div></div>";
-    show(h);
-    on("b-prev", function () { lesson(sid, i - 1, resumeAfter); });
-    on("b-next", function () { lesson(sid, i + 1, resumeAfter); });
-    on("b-srcq", function () { sourceQuiz(sid, i); });
-    on("b-trial", function () { if (resumeAfter) { S.run.phase === "review" ? nextReview() : nextQuestion(); } else startTrial(sid); });
-    $all(".try-act button[data-act]", $screen).forEach(function (b) { b.onclick = function () { runActivity(sid, b.getAttribute("data-act"), function () { lesson(sid, i, false); }); }; });
-    $all(".try-act button[data-mg]", $screen).forEach(function (b) { b.onclick = function () { window.ABWorld.playMiniGame(sid, b.getAttribute("data-mg")); }; });
-    $all(".go-deeper-btn", $screen).forEach(function (b) {
-      b.onclick = function () {
-        openGoDeeper({ yt: b.getAttribute("data-yt"), title: b.getAttribute("data-title"), source: b.getAttribute("data-source"), note: b.getAttribute("data-note") });
-      };
-    });
-    renderHero();
+    renderLesson();
   }
 
   /* ---------------- trial ---------------- */

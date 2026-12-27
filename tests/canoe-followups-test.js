@@ -109,7 +109,6 @@ function ok(cond, msg) {
   ok(app.includes('function reviewKeyFactsBlock(s, l, q)'), 'app.js defines reviewKeyFactsBlock()');
   ok(app.includes('class="review-scroll-expander"><summary>📜 Read the whole scroll</summary><div class="review-scroll-text">'), 'nextReview() wraps scroll text (not duplicate video/quiz) inside Read the whole scroll expander');
   ok(app.includes('reviewKeyFactsBlock(s, l, q)'), 'nextReview() renders Key Facts recap + mini-map');
-  ok(!app.includes('paginateParagraphs'), 'app.js leaves W2-2 lesson() paging untouched');
 
   // Execute real reviewMiniMapHTML() in VM with a sample geomap section
   const geoStart = app.indexOf('function geoXY(');

@@ -129,6 +129,7 @@ async function main() {
   } else {
     console.warn('SKIP  game-kit HASHES (requires Node >=20; running v' + process.versions.node + ', CI uses Node 22)');
   }
+  runNode([path.join('tests', 'check-asset-sizes.js')], 'asset-sizes');
   console.log('ALL FAST PRE-CHECKS PASSED' + (NODE_MAJOR < 20 ? ' (Node 18 subset; ESM import checks skipped)' : '') + ' in ' + (Date.now() - tAll) + ' ms');
 }
 

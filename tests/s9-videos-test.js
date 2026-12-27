@@ -1,36 +1,9 @@
 /* v3.11: Level 9 scroll 5 (Common Sense) joins scrolls 1-4 as a real narrated video; 6-7 are still fact tours. For these five Level 9 videos: the mp4 (R2/external URL with local fallback) and its in-repo .srt/.vtt exist, the file
    plays (metadata loads), duration covers the last cue, the captions sidecar has one cue per game cue starting 0.5 s after
    its cueTime, cueTimes rise, every cue is non-empty, and the lesson is wired (videoKey). Usage: NODE_PATH=... BASE=http://localhost:8891/ node tests/s9-videos-test.js */
-const http = require('http'), https = require('https');
 const H = require('./harness-lib'); const { assert } = H;
-const VIDEO_CDN_BASE = 'https://pub-3ba7eb9b28d848aebd2cf99c1963b993.r2.dev/assets/video/';
+const { METADATA_TIMEOUT_MS, resolveVideoUrl } = require('./r2-video-helper');
 const KEYS = ['s9-lexington', 's9-concord', 's9-second-congress', 's9-bunker-hill', 's9-common-sense', 's9-decision', 's9-declaration'];   // v4.4.0: scrolls 6-7 are real files
-const headUrl = (url, hops = 0) => new Promise(res => {
-  if (!url || hops > 5) return res({ status: 0, bytes: 0 });
-  const lib = url.startsWith('https:') ? https : http;
-  const req = lib.request(url, { method: 'HEAD', timeout: 15000 }, r => {
-    if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location) {
-      r.resume();
-      return res(headUrl(new URL(r.headers.location, url).href, hops + 1));
-    }
-    r.resume();
-    res({ status: r.statusCode || 0, bytes: +(r.headers['content-length'] || 0) });
-  });
-  req.on('timeout', () => { req.destroy(); res({ status: 0, bytes: 0 }); });
-  req.on('error', () => res({ status: 0, bytes: 0 }));
-  req.end();
-});
-const resolveVideoUrl = async (key, src, baseUrl) => {
-  const localUrl = new URL('assets/video/' + key + '.mp4', baseUrl).href;
-  const primary = src ? new URL(src, baseUrl).href : (VIDEO_CDN_BASE + key + '.mp4');
-  const h = await headUrl(primary);
-  if (h.status === 200) return { url: primary, status: h.status, bytes: h.bytes };
-  if (primary !== localUrl) {
-    const lh = await headUrl(localUrl);
-    if (lh.status === 200) return { url: localUrl, status: lh.status, bytes: lh.bytes };
-  }
-  return { url: primary, status: h.status, bytes: h.bytes };
-};
 (async () => {
   const t = await H.start({ viewport: H.VIEWPORTS.desk }); await t.fresh();
   const baseUrl = await t.p.evaluate(() => location.href);
@@ -40,7 +13,7 @@ const resolveVideoUrl = async (key, src, baseUrl) => {
       return { has: !!V, src: (V && V.src) || '' };
     }, k);
     const resolved = meta.has ? await resolveVideoUrl(k, meta.src, baseUrl) : { url: '', status: 0, bytes: 0 };
-    const r = await t.p.evaluate(async ({ key, mp4Url, status, bytes }) => {
+    const r = await t.p.evaluate(async ({ key, mp4Url, status, bytes, timeoutMs }) => {
       const V = GAME_CONTENT.videos[key]; const o = { has: !!V };
       if (!V) return o;
       o.cues = V.cues.length; o.times = V.cueTimes.slice(); o.wired = GAME_CONTENT.sections.find(s => s.id === 's9').lessons.some(l => l.videoKey === key);
@@ -48,9 +21,17 @@ const resolveVideoUrl = async (key, src, baseUrl) => {
       o.status = status; o.bytes = bytes;
       const srt = await (await fetch('assets/video/' + key + '.srt')).text(); const vtt = await (await fetch('assets/video/' + key + '.vtt')).text();
       const st = [...srt.matchAll(/(\d+):(\d+):(\d+),(\d+) --> /g)].map(m => +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000); o.srt = st; o.vttOk = vtt.startsWith('WEBVTT');
-      o.dur = await new Promise(res => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => res(v.duration); v.onerror = () => res(-1); v.src = mp4Url; });
+      o.dur = await new Promise(res => {
+        let done = false;
+        const finish = val => { if (done) return; done = true; clearTimeout(timer); res(val); };
+        const timer = setTimeout(() => finish(-1), timeoutMs);
+        const v = document.createElement('video'); v.preload = 'metadata';
+        v.onloadedmetadata = () => finish(v.duration);
+        v.onerror = () => finish(-1);
+        v.src = mp4Url;
+      });
       return o;
-    }, { key: k, mp4Url: resolved.url, status: resolved.status, bytes: resolved.bytes });
+    }, { key: k, mp4Url: resolved.url, status: resolved.status, bytes: resolved.bytes, timeoutMs: METADATA_TIMEOUT_MS });
     assert(r.has && r.wired, k + ': in the game and wired to its lesson');
     assert(r.status === 200 && r.bytes > 2e6, k + ': mp4 served (' + (r.bytes / 1e6).toFixed(1) + ' MB)');
     assert(r.cues >= 6 && r.cues <= 12 && r.srt.length === r.cues && r.vttOk && r.empty === 0, k + ': ' + r.cues + ' cues, ' + r.srt.length + ' srt cues, vtt valid');

@@ -105,7 +105,7 @@ const WALK = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"];            
 const CUR = () => window.ABRPG && window.ABRPG.sectionById(L.sid);
 const ST = () => window.ABRPG && window.ABRPG.state();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const toast = m => window.ABRPG && window.ABRPG.toast(m);
+const toast = (m, ms) => window.ABRPG && window.ABRPG.toast(m, ms);
 
 // ---- ring definitions (marker order: camp → herds → steppe → hearth → ford → gate → corridor → cave) ----
 const SRC_LESSON = { s1: [[7, "src1"]], s2: [[6, "src2"]], s3: [[6, "src3"]], s4: [[6, "src4"]], s5: [[8, "src5a"], [9, "src5b"]], s6: [[7, "src6a"], [8, "src6b"]], s7: [[7, "src7a"], [8, "src7b"]], s8: [[7, "src8a"], [8, "src8b"]], s9: [[7, "src9a"], [8, "src9b"]] };      // a primary-source scroll also counts once its questions were played (v2.7: Section 5 has two)
@@ -1010,7 +1010,7 @@ function setMode(m, enterNow) {
   if (MGM && MGM.active && MGM.active()) { toast("Finish or pause the mini-game first."); return; }
   if (failed && m === "walk") { toast("Walk mode isn’t available on this device, so the classic screens are on."); return; }
   W.mode = m; W.seenIntro = true; saveW();
-  if (m === "classic") { if (L.phase !== "off") exitLevel(true); toast("🗂️ Classic screens are on. Tap " + WALKNAME[L.sid] + " at the top any time."); }
+  if (m === "classic") { if (L.phase !== "off") exitLevel(true); toast("🗂️ Classic screens are on. Tap " + WALKNAME[L.sid] + " at the top any time.", 2000); }
   else if (enterNow) window.ABRPG.enterSection(L.sid);
   syncChips();
 }
@@ -1429,7 +1429,7 @@ function freezeFx(t) { FX.frozen = (t === false || t == null) ? null : (typeof t
   for (const k of Object.keys(LV)) { const v = LV[k].lvl; if (v.skyfx) v.skyfx.freeze(FX.frozen); if (v.waterfx) v.waterfx.freeze(FX.frozen); if (v.polish) v.polish.freeze(FX.frozen); if (v.people) v.people.freeze(FX.frozen); if (v.scenery && v.scenery.setTime && FX.frozen != null) v.scenery.setTime(FX.frozen); }
   if (L.sparks && L.sparks.clear) try { L.sparks.clear(); } catch (e) { } L.dirty = true; return FX.frozen; }
 // v2.6.2: clear-transients helper: hide a leftover toast (it would otherwise sit over a new level or a QC shot for up to 3.2 s)
-function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); }
+function clearTransients() { const t = document.getElementById("toast"); if (t) t.classList.add("hidden"); try { if (window.ABRPG && window.ABRPG.stopReadAloud) window.ABRPG.stopReadAloud(); } catch (e) { } }
 let useArmed = 0, nearHold = 0, lastNear = null, shiftHeld = false, sprintAuto = false, sprintingNow = false, sprintStuckT = 0;   // v3.5.3 + v4.3.0 sprint
 function syncSprintUI() {
   const b = document.getElementById("w-sprint"), ind = document.getElementById("w-sprint-ind");

@@ -55,7 +55,7 @@ export const LIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const PAY = { first: 10, practice: 2, perDay: 3 };   // mirrored from app.js (for the intro card text only)
 
 let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
-let mgStreak = 0, irisT = null, burstT = null;
+let mgStreak = 0, lastMgKey = null, irisT = null, burstT = null;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
 const reducedMotion = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
@@ -355,6 +355,8 @@ async function openEntry(sid, g, opts) {
   if (opts && opts.returnArcade) returnArcade = true;
   else if (opts && opts.fromClassic) returnClassic = sid;
   const isArcade = !!(opts && opts.arcade);
+  const mgKey = sid + ':' + g.id;
+  if (lastMgKey !== mgKey) { mgStreak = 0; lastMgKey = mgKey; }
   S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
@@ -482,7 +484,7 @@ function win(summary) {
   let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
   const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   mgStreak++;
-  const isReplayWin = !!(res && !res.first);
+  const isReplayWin = !!(res && !res.first && (!S.arcade || res.plays > 1));
   const streakHtml = (isReplayWin || mgStreak >= 2) ? '<div class="mg-streak-banner">🔥 ' + mgStreak + '-win streak!' + (isReplayWin ? ' · Replay victory' : '') + '</div>' : '';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
   if (isReplayWin) playStarBurst();
@@ -521,9 +523,9 @@ function fail(why) {
     card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry</p>' : '') + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (!S.arcade && S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
-function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') exit(); }
+function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') { mgStreak = 0; exit(); } }
 function exit(silent) {
-  if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false;
+  if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false; mgStreak = 0; lastMgKey = null;
   clearTimeout(irisT); irisT = null; clearTimeout(burstT); burstT = null;
   teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; if ($('mg-iris')) { $('mg-iris').hidden = true; $('mg-iris').className = ''; } if ($('mg-burst')) { $('mg-burst').hidden = true; $('mg-burst').innerHTML = ''; } $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
   if (L.cam && S.fov0 != null) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }

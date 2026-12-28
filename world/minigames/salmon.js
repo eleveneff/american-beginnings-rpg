@@ -50,6 +50,10 @@ export default {
     // winter quota: one split salmon on the drying rack per big fish caught (all strips share one geometry and material)
     const stripG = new THREE.BoxGeometry(0.12, 0.6, 0.04), stripM = kit.mat({ color: '#d8603a' }), strips = [];
     for (let i = 0; i < NEED; i++) { const m = new THREE.Mesh(stripG, stripM); m.position.set(RX - 0.62 + i * (1.24 / (NEED - 1)), bed + 2.8, RZ); m.visible = false; root.add(m); strips.push(m); }
+    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
+    const rackCue = kit.label('Winter Rack', { size: 0.62, bg: 'rgba(54,36,18,.84)', color: '#ffe5a8' }); rackCue.position.set(RX, bed + 3.65, RZ); root.add(rackCue);
+    const ruleCue = kit.label('Big Red Only', { size: 0.72, bg: 'rgba(136,42,32,.86)', color: '#fff5e0' }); ruleCue.position.set(0, bed + 3.45, 9.8); root.add(ruleCue);
     // the net: handle + hoop + mesh bag, slides along x on the platform edge
     const net = new THREE.Group(); root.add(net);
     net.add(kit.mesh([P(CYL(0.035, 0.035, 3.2, 5), '#9a7040', 0, 0.8, -1.4, 1.05), P(new THREE.TorusGeometry(NR * 0.75, 0.04, 5, 16), '#7a5230', 0, 0, 0, Math.PI / 2)]));
@@ -77,14 +81,15 @@ export default {
         let got = pick(0.12, 0.9, NR) || pick(0.05, 1.0, NR * 1.15);
         if (got && !got.big) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; got.release = true; kept++; ctx.miss('small');
           kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 8, { spread: 0.5, up: 1.2 });
+          if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06);
           if (ctx.grace('That was a small one! Let it go. Only big red salmon go on the rack. (This first one does not count.)')) kept--;
           else { ctx.msg('🐠 A small one! You let it go, but that counts.', 'bad', 1.5); ctx.flash('bad'); ctx.sfx('miss'); }
           st(); if (kept >= KEEP) { ended = true; pend = { t: 0.8, f: () => ctx.lose('Too many small salmon were scooped. The people let young fish swim on so the run would come back.') }; } return; }
-        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Big chinook!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); if (strips[caught - 1]) { strips[caught - 1].visible = true; strips[caught - 1].userData.pop = 0.35; } if (ctx.feel) ctx.feel.startHitStop();  st();
+        if (got) { pendingScoop = false; scoop = 0.45; got.done = true; got.caught = true; caught++; kit.puff(new THREE.Vector3(nx, NY, NETZ), '#bfe6ff', 12, { spread: 0.6, up: 1.6 }); ctx.msg(['Got one!', 'Nice scoop!', 'Big chinook!', 'Great catch!'][caught % 4], 'good'); ctx.flash('good'); ctx.sfx('scoop'); if (strips[caught - 1]) { strips[caught - 1].visible = true; strips[caught - 1].userData.pop = 0.35; } if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.05); if (ctx.feel.startShake) ctx.feel.startShake(0.055, 0.032); }  st();
           if (caught >= NEED) { ended = true; pend = { t: 0.8, f: () => ctx.win('The drying rack is full: ' + caught + ' big salmon for winter, and ' + missed + ' fish swam on upriver to spawn.') }; }
           else if (!gated && caught >= Math.ceil(NEED / 2)) { gated = true; ctx.gate({ q: 'Half the rack is full. Why did fishers at Celilo Falls let many salmon swim on upriver?', a: ['So enough would spawn and the run would come back', 'Because their nets could not hold any more', 'Because salmon was only eaten in summer'], why: 'Salmon swim upriver to lay their eggs. Letting plenty pass meant salmon returned year after year. Many peoples also held a First Salmon Ceremony to give thanks.', cost: 'A big salmon slipped past while you thought it over (−4 s).', done: ok => { if (!ok) t += 4; } }); } }
         else if (ctx.feel && ctx.feel.pressedWithin(0.15) && fish.some(f => !f.done && f.k > -0.15 && f.k < 1.05)) { pendingScoop = true; }
-        else { pendingScoop = false; scoop = 0.45; ctx.miss('whiff'); ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
+        else { pendingScoop = false; scoop = 0.45; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.05, 0.028); ctx.miss('whiff'); ctx.msg('Missed! Wait for a leap.', 'bad', 0.9); ctx.sfx('miss'); }
       },
       update(dt, inp) {
         t += dt; if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }

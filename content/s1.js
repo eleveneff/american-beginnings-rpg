@@ -105,7 +105,7 @@ GAME_CONTENT.sections.push({
     { id: "s1q10", topic: "paleo", type: "fill", q: "An object made by people long ago, such as a tool, pot, or bead, is called an ____.",
       accept: ["artifact", "artefact", "artifacts"], display: "artifact", explain: "Artifacts are clues to how people lived." },
     { id: "s1q11", topic: "paleo", type: "mc", q: "About how old is the early Paleo-Indian camp found at Monte Verde in southern Chile?",
-      choices: ["About 14,500 years old, older than Clovis", "About 5,000 years old, younger than Maya", "About 2,000 years old, during Roman times", "About 500 years old, near Columbus's era"],
+      choices: ["About 14,500 years old, older than Clovis", "About 5,000 years old, before the Olmec era", "About 2,000 years old, during Roman times", "About 500 years old, near Columbus's era"],
       explain: "Monte Verde in southern Chile is dated to about 14,500 years ago, widely accepted by archaeologists as older than Clovis." },
     { id: "s1q12", topic: "clovis", type: "mc", q: "Clovis spear points are named after a site in which present-day U.S. state?",
       choices: ["New Mexico", "Virginia", "Alaska", "Massachusetts"],
@@ -150,6 +150,12 @@ GAME_CONTENT.sections.push({
       accept: ["verde"], display: "Verde", explain: "Mesa Verde's cliff houses still stand today." },
     { id: "s1q27", topic: "mounds", type: "mc", q: "In which region did the Ancestral Puebloans build multi-story stone and adobe pueblos?",
       choices: ["The Four Corners of the dry Southwest", "The frozen plains near the Bering Sea", "The wet Gulf Coast beside Olmec sites", "The grassy valleys along the Ohio River"],
-      explain: "The Ancestral Puebloans lived in the Four Corners region (Utah, Colorado, Arizona, and New Mexico), building pueblos at sites like Chaco Canyon." }
+      explain: "The Ancestral Puebloans lived in the Four Corners region (Utah, Colorado, Arizona, and New Mexico), building pueblos at sites like Chaco Canyon." },
+    { id: "s1q28", topic: "inca", type: "mc", q: "How did the Inca keep records without a written alphabet?",
+      choices: ["On a quipu, a set of knotted, colored cords", "On clay tablets stamped with picture glyphs", "On birchbark scrolls painted with river dyes", "On carved stone pillars placed in village plazas"],
+      explain: "The Inca kept records on a quipu, a set of knotted, colored cords." },
+    { id: "s1q29", topic: "mounds", type: "mc", q: "How did the Hohokam of Arizona water their crops in the dry Southwest?",
+      choices: ["By digging long irrigation canals from rivers", "By building floating gardens in shallow lakes", "By carving flat terraces into steep mountains", "By catching melting snow inside stone cliff walls"],
+      explain: "In the dry Southwest, the Hohokam dug long irrigation canals to bring river water to their crops." }
   ]
 });

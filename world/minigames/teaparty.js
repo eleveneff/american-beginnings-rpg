@@ -45,6 +45,10 @@ export default {
     g.push(P(CYL(0.08, 0.08, 0.5, 6), '#3a2a1a', 2.4, 1.5, -0.4), P(SPH(0.16, 8, 6), '#ffc878', 2.4, 1.85, -0.4));
     root.add(kit.mesh(g, { cast: false, recv: true }));
     const glow = new THREE.PointLight('#ffb060', 1.4, 10); glow.position.set(2.4, 2.2, -0.2); root.add(glow);
+    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
+    const wharfCue = kit.label("Griffin's Wharf · 1773", { size: 0.95, bg: 'rgba(34,24,14,.86)', color: '#ffe5a8' }); wharfCue.position.set(4.6, 3.15, -3.5); root.add(wharfCue);
+    const dropCue = kit.label('Dump Here ↓', { size: 0.62, bg: 'rgba(22,86,68,.88)', color: '#e6fff4' }); dropCue.position.set(HX, 2.25, LZ - 0.15); root.add(dropCue);
     // Sons of Liberty in blankets and caps (rough disguise — not a feathered costume)
     const folk = [-2.4, 2.4, -3.2, 3.2].map((x, i) => {
       const p = person(kit, { coat: ['#4a3a2a', '#3a3a32', '#5a4a38', '#2a2a28'][i], pants: '#2a2018', hat: i % 2 ? 'cap' : 'brim', skin: ['#c8946a', '#8a5a3a', '#e0b48c', '#6a4a32'][i] });
@@ -66,10 +70,12 @@ export default {
         if (ended || pend || cool > 0 || done >= N) return;
         const b = bk.filter(b => b.s === 'in').sort((a, c) => Math.abs(a.x - HX) - Math.abs(c.x - HX))[0];
         if (b && Math.abs(b.x - HX) <= winW()) {
+          const centerHit = Math.abs(b.x - HX) < winW() * 0.35;
           b.s = 'out'; done++; first = false; wave = 0.8;
-          ctx.msg(Math.abs(b.x - HX) < winW() * 0.35 ? '✨ Over the rail!' : ['Dumped!', 'Into the harbor!', 'That’s the tea!'][done % 3], 'good', 0.7);
+          if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(centerHit ? 0.055 : 0.04); if (ctx.feel.startShake) ctx.feel.startShake(centerHit ? 0.07 : 0.05, centerHit ? 0.042 : 0.028); }
+          ctx.msg(centerHit ? '✨ Over the rail!' : ['Dumped!', 'Into the harbor!', 'That’s the tea!'][done % 3], 'good', 0.7);
           ctx.flash('good'); ctx.sfx('splash'); st();
-        } else { cool = 0.45; ctx.msg(b && b.x > HX ? 'Too early! Wait for the chest.' : 'No chest here yet', 'info', 0.7); }
+        } else { cool = 0.45; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.045, 0.025); ctx.msg(b && b.x > HX ? 'Too early! Wait for the chest.' : 'No chest here yet', 'info', 0.7); }
       },
       update(dt, inp) {
         t += dt; cool -= dt; wave = Math.max(0, wave - dt);
@@ -85,7 +91,7 @@ export default {
               b.s = 'spill'; b.vy = 0;
               kit.puff(new THREE.Vector3(b.x, 0.9, LZ - 0.2), '#7a5230', 10, { spread: 0.5, up: 0.8 });
               if (ctx.grace('The chest hit the deck! This first drop does not count — wait for the green.')) { first = false; st(); }
-              else { miss++; ctx.msg('Dropped on the deck!', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('thunk'); st(); if (miss >= MISS && !ended) end(false); }
+              else { miss++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.1, 0.07); ctx.msg('Dropped on the deck!', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('thunk'); st(); if (miss >= MISS && !ended) end(false); }
             }
           } else if (b.s === 'out') { b.x -= SPD() * 1.3 * dt; if (b.x < -2.6) { b.s = 'throw'; b.tt = 0; } }
           if (b.s === 'throw') {
@@ -102,7 +108,7 @@ export default {
         if (inc && !ended) ctx.meter(clamp(0.5 - (inc.x - HX) / 3.4, 0, 1), { zone: [0.5 - w / 3.4, 0.5 + w / 3.4], label: '🫖 Dump the tea chest in the green' }); else ctx.meter(null);
         camSet(false);
         // v4.1 (kit v1.1/1.2): the Dartmouth rocks gently at her moorings (camera roll under 1 degree) and the deck lantern flickers
-        ctx.roll(swellRoll(t, 0.012, 0.5)); glow.intensity = 1.3 + Math.sin(t * 11) * 0.1 + Math.sin(t * 6.7) * 0.08;
+        ctx.roll(rm() ? 0 : swellRoll(t, 0.012, 0.5)); glow.intensity = 1.3 + Math.sin(t * 11) * 0.1 + Math.sin(t * 6.7) * 0.08;
       },
     };
   }

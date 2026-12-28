@@ -167,6 +167,16 @@
         });
       });
     }
+    /* Wave 6 follow-up: persist a real arcadeWins counter on mg-* records with arcade history so >20 trimmed history plays stay accurate. */
+    Object.keys(d.acts || {}).forEach(function (k) {
+      if (k.indexOf("mg-") !== 0) return;
+      var r = d.acts[k];
+      if (!r || typeof r !== "object") return;
+      if (typeof r.arcadeWins !== "number" || !isFinite(r.arcadeWins)) {
+        var histArcade = Array.isArray(r.history) ? r.history.filter(function (x) { return x && x.arcade; }).length : 0;
+        if (histArcade > 0) r.arcadeWins = histArcade;
+      }
+    });
     d.version = Math.max(5, d.version); return d;
   }
   var _saveWarned = false;
@@ -2452,8 +2462,9 @@
       var masterNow = !!(opts && opts.master);
       var newMaster = masterNow && !r.masterWon;
       if (masterNow) r.masterWon = true;
-      var priorArcadeWins = typeof r.arcadeWins === "number" ? r.arcadeWins : (Array.isArray(r.history) ? r.history.filter(function (x) { return x && x.arcade; }).length : 0);
+      var priorArcadeWins = (typeof r.arcadeWins === "number" && isFinite(r.arcadeWins)) ? r.arcadeWins : (Array.isArray(r.history) ? r.history.filter(function (x) { return x && x.arcade; }).length : 0);
       if (isArcade) r.arcadeWins = priorArcadeWins + 1;
+      else if (priorArcadeWins > 0) r.arcadeWins = priorArcadeWins;
       r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; var hist = { at: now(), mistakes: 0, rating: 3, stars: n }; if (isArcade) hist.arcade = true; if (timeSec > 0) hist.timeSec = timeSec; if (masterNow) hist.master = true; r.history.push(hist); if (r.history.length > 20) r.history = r.history.slice(-20);
       save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade, arcadeWins: r.arcadeWins || 0, bestTime: r.bestTime > 0 ? r.bestTime : 0, newBestTime: newBestTime, masterWon: !!r.masterWon, newMaster: newMaster };
     },

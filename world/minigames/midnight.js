@@ -2,7 +2,7 @@
 // and get the alarm through to Lexington and then Concord.
 // History: on the night of April 18, 1775, Paul Revere and William Dawes rode out of Boston.
 // Dr. Samuel Prescott joined them. Revere was captured in Lincoln; Prescott reached Concord.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
+import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 
@@ -31,28 +31,36 @@ export default {
       P(BOX(0.08, 0.5, 0.24), '#1a1008', 0, 1.88, 0.66, -0.75), P(CONE(0.07, 0.2, 4), '#1a1008', 0.08, 2.18, 0.96), P(CONE(0.07, 0.2, 4), '#1a1008', -0.08, 2.18, 0.96), P(CYL(0.05, 0.1, 0.7, 5), '#1a1008', 0, 1.15, -0.95, 0.6),
       P(BOX(0.74, 0.08, 0.56), '#3a2414', 0, 1.6, -0.05)]);
     horse.add(body); const legs = [];
-    for (const [x, z] of [[0.2, 0.55], [-0.2, 0.55], [0.2, -0.55], [-0.2, -0.55]]) { const l = new THREE.Group(); l.position.set(x, 1.0, z); l.add(kit.mesh([P(BOX(0.13, 0.95, 0.15), '#1a1008', 0, -0.48, 0), P(BOX(0.15, 0.1, 0.17), '#0a0806', 0, -0.95, 0.01)])); horse.add(l); legs.push(l); }
+    const legGeo = M([P(BOX(0.13, 0.95, 0.15), '#1a1008', 0, -0.48, 0), P(BOX(0.15, 0.1, 0.17), '#0a0806', 0, -0.95, 0.01)]);
+    for (const [x, z] of [[0.2, 0.55], [-0.2, 0.55], [0.2, -0.55], [-0.2, -0.55]]) { const l = new THREE.Group(); l.position.set(x, 1.0, z); l.add(kit.mesh(legGeo)); horse.add(l); legs.push(l); }
     const rider = person(kit, { coat: '#2a2a38', pants: '#1e1a14', hat: 'tricorn', skin: '#e2b48c' }); rider.position.set(0, 1.18, -0.05); rider.userData.armL.rotation.x = -0.9; rider.userData.armR.rotation.x = -0.9; horse.add(rider);
     root.add(horse); kit.ink(horse);
     const blob = kit.blob(0.9, 0.35); blob.scale.set(0.8, 1.6, 1); horse.add(blob); blob.position.y = 0.06;
 
+    const houseGeo = M([P(BOX(2.2, 1.8, 1.8), '#3a3228', 0, 0.9, 0), P(CONE(1.8, 1.1, 4), '#2a2218', 0, 2.35, 0, 0, Math.PI / 4), P(BOX(0.4, 0.5, 0.06), '#3a2a10', 0, 1.0, 0.92)]);
+    const winGeo = M([P(BOX(0.36, 0.44, 0.05), '#3a2a10', 0, 0, 0)]);
+    const winLitMat = kit.mat({ color: '#f2d27a' });
+    const lampGeo = M([P(CYL(0.05, 0.05, 0.7, 5), '#5a4634', 0, 0.9, 0), P(SPH(0.14, 6, 5), '#f2d27a', 0, 1.35, 0)]);
+    const treeParts = (r, ox = 0, oz = 0) => [P(CYL(0.15, 0.2, 1.6, 6), '#1a120c', ox, 0.8, oz), P(CONE(1.3 * r, 2.6 * r, 7), '#0e2a14', ox, 2.3, oz), P(CONE(1.0 * r, 2.0 * r, 7), '#16361c', ox, 3.2, oz)];
+    const treeGeo = M(treeParts(1));
+    const fenceGeo = M([P(BOX(0.1, 0.9, 0.1), '#3a2a18', 0, 0.45, -1.6), P(BOX(0.1, 0.9, 0.1), '#3a2a18', 0, 0.45, 1.6), P(BOX(0.08, 0.08, 3.4), '#4a3a22', 0, 0.75, 0, 0.1), P(BOX(0.08, 0.08, 3.4), '#4a3a22', 0, 0.42, 0, -0.08)]);
     const geoHouse = () => {
       const g = new THREE.Group();
-      g.add(kit.mesh([P(BOX(2.2, 1.8, 1.8), '#3a3228', 0, 0.9, 0), P(CONE(1.8, 1.1, 4), '#2a2218', 0, 2.35, 0, 0, Math.PI / 4), P(BOX(0.4, 0.5, 0.06), '#3a2a10', 0, 1.0, 0.92)]));
-      const win = kit.mesh([P(BOX(0.36, 0.44, 0.05), '#3a2a10', 0, 0, 0)], { cast: false }); win.position.set(0, 1.0, 0.95); g.add(win); g.userData.win = win;
+      g.add(kit.mesh(houseGeo));
+      const win = kit.mesh(winGeo, { cast: false }); win.position.set(0, 1.0, 0.95); g.add(win); g.userData.win = win;
       g.add(kit.blob(1.0, 0.4)); g.children[g.children.length - 1].position.y = 0.04;
       return g;
     };
     const geoPatrol = () => {
       const g = new THREE.Group();
       const man = person(kit, { coat: '#b22222', pants: '#e8e2d2', hat: 'tricorn', skin: '#e0b890' }); man.scale.setScalar(0.95); g.add(man);
-      const lamp = kit.mesh([P(CYL(0.05, 0.05, 0.7, 5), '#5a4634', 0, 0.9, 0), P(SPH(0.14, 6, 5), '#f2d27a', 0, 1.35, 0)], { cast: false });
+      const lamp = kit.mesh(lampGeo, { cast: false });
       lamp.position.set(0.35, 0.2, 0.1); g.add(lamp);
       g.add(kit.blob(0.45, 0.3));
       return g;
     };
-    const geoTree = (r) => kit.mesh([P(CYL(0.15, 0.2, 1.6, 6), '#1a120c', 0, 0.8, 0), P(CONE(1.3 * r, 2.6 * r, 7), '#0e2a14', 0, 2.3, 0), P(CONE(1.0 * r, 2.0 * r, 7), '#16361c', 0, 3.2, 0)]);
-    const geoFence = () => kit.mesh([P(BOX(0.1, 0.9, 0.1), '#3a2a18', 0, 0.45, -1.6), P(BOX(0.1, 0.9, 0.1), '#3a2a18', 0, 0.45, 1.6), P(BOX(0.08, 0.08, 3.4), '#4a3a22', 0, 0.75, 0, 0.1), P(BOX(0.08, 0.08, 3.4), '#4a3a22', 0, 0.42, 0, -0.08)]);
+    const geoTree = (r) => { const m = kit.mesh(treeGeo); m.scale.setScalar(r); return m; };
+    const geoFence = () => kit.mesh(fenceGeo);
     const town = new THREE.Group(); root.add(town); town.visible = false;
     town.add(kit.mesh([P(BOX(4, 3, 3), '#4a3a2a', -4.0, 1.5, 0), P(CONE(3.0, 1.6, 4), '#2a2218', -4.0, 3.8, 0, 0, Math.PI / 4), P(BOX(3.6, 2.6, 3), '#5a4a38', 4.0, 1.3, 0), P(CONE(2.7, 1.4, 4), '#2a2218', 4.0, 3.3, 0, 0, Math.PI / 4), P(BOX(0.12, 4.4, 0.12), '#3a2a18', 0, 2.2, -1.4), P(BOX(1.2, 0.8, 0.08), '#efe4c8', 0, 4.0, -1.4)]));
     kit.ink(town);
@@ -73,7 +81,7 @@ export default {
           R.add(ctx.rnd() < 0.3 ? geoFence() : geoTree(0.8 + ctx.rnd() * 0.5), { x, z: 34, y: 0, kind: 'deco' }); }
       },
       onGood(it) {
-        got++; if (it.obj && it.obj.userData.win) try { it.obj.userData.win.material = kit.mat({ color: '#f2d27a' }); } catch (e) {}
+        got++; if (it.obj && it.obj.userData && it.obj.userData.win) it.obj.userData.win.material = winLitMat;
         kit.puff(new THREE.Vector3(it.x, 1.2, 0.3), '#fff6d8', 8, { up: 1.4 }); ctx.msg('The house is awake! ' + got + '/' + NEED, 'good', 0.7); ctx.sfx('hit');
         if (!lexDone && got >= Math.ceil(NEED / 2)) { lexDone = true; ctx.msg('Lexington is warned! Ride on toward Concord.', 'info', 1.6); }
       },
@@ -83,7 +91,9 @@ export default {
         bumps++; ctx.msg('A patrol! Ride around the lantern.', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('miss');
       },
     });
-    for (let z = -6; z < 34; z += 2.2) { const side = (z * 7 | 0) % 2 ? 1 : -1, x = side * (5.0 + ((z * 13) % 3 + 3) % 3); R.add(geoTree(0.9), { x, z, y: 0, kind: 'deco' }); }
+    const initTreeParts = [];
+    for (let z = -6; z < 34; z += 2.2) { const side = (z * 7 | 0) % 2 ? 1 : -1, x = side * (5.0 + ((z * 13) % 3 + 3) % 3); initTreeParts.push(...treeParts(0.9, x, z)); }
+    const initTrees = kit.mesh(initTreeParts); root.add(initTrees);
     const mile = kit.mesh([P(BOX(0.18, 1.6, 0.12), '#6a5a3a', 0, 0.8, 0), P(BOX(0.95, 0.5, 0.08), '#d8c9a0', 0, 1.45, 0.04)]);
     const mileLab = kit.label('Concord →', { size: 1.2, bg: 'rgba(20,16,10,.85)', color: '#f2ead6', font: 'bold 36px Trebuchet MS, sans-serif' }); mile.add(mileLab); mileLab.position.set(0, 2.15, 0);
     R.add(mile, { x: 4.0, z: 20, y: 0, kind: 'deco' });
@@ -95,7 +105,7 @@ export default {
       bot: lose => R.bot(lose),
       action() { if (!ended && R.jump && R.jump()) { kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
       update(dt, inp) {
-        if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
+        if (ended) return; R.update(dt, inp); road.tick(R.dist); if (initTrees.visible) { initTrees.position.z = -R.dist; if (R.dist > 44) initTrees.visible = false; } st();
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
         // v4.1 (kit v1.1): the chase camera follows her across the road and leans into the steer (it was a fixed camera)
         { const top = easy ? 8.2 : 9.6; chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.2, fov0: 58, fovKick: 10, roll: turnRoll(clamp(-R.vx / 6.0, -1, 1), R.speed / top) }); }

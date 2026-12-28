@@ -54,6 +54,10 @@ export default {
       plants.push({ x, z, r, c: c + 1, m, mat, worm, flag, fm, t: -1, dmg: 0, ang: a, crawl: 0, fx: 0, fz: 0 });
     }
     const sel = kit.mesh([P(CYL(0.62, 0.62, 0.03, 18), '#ffe066', 0, 0.03, 0)]); root.add(sel);
+    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
+    const fieldCue = kit.label('Virginia Tobacco · 1620', { size: 0.9, bg: 'rgba(42,32,16,.84)', color: '#f6e7bd' }); fieldCue.position.set(-9.5, 4.9, 14.3); root.add(fieldCue);
+    const hurryCue = kit.label('Pick first!', { size: 0.55, bg: 'rgba(186,42,24,.9)', color: '#fff8e8' }); hurryCue.visible = false; root.add(hurryCue);
     let picked = 0, ruined = 0, crawled = 0, gated = false, t = 0, cr = 0, cc = 1, hx = 0, hz = Z0 - 0.6, ended = false, pend = null, spawnT = 1.2, rep = 0, lastDir = '', wave = 0, lastPick = -9, streak = 0;   // v3.14 polish: quick-pick streak (praise only, no stars)
     const cur = () => plants[cr * 3 + cc];
     const st = () => ctx.status('🐛 ' + picked + '/' + N + ' · 🍂 ' + ruined + '/' + RUIN + ' leaves');
@@ -73,10 +77,10 @@ export default {
         return Math.abs(dc) >= Math.abs(dr) ? { x: Math.sign(dc) } : { y: Math.sign(dr) }; },
       action() { if (ended || pend) return; const p = cur();
         if (Math.hypot(hx - p.x, hz - (p.z - 0.6)) > 0.7) return;
-        if (p.t < 0) { ctx.miss('empty'); ctx.msg('No worm on this plant', 'info', 0.7); return; }
+        if (p.t < 0) { if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.045, 0.025); ctx.miss('empty'); ctx.msg('No worm on this plant', 'info', 0.7); return; }
         if (p.crawl > 0) { ctx.msg('Wait, it is still crawling up!', 'info', 0.6); return; }
         p.t = -1; p.worm.visible = false; p.flag.visible = false; picked++; tint(p);
-        wave = 1.0; kit.puff(new THREE.Vector3(p.x, 0.9, p.z), '#9ad860', 6, { spread: 0.3, up: 0.8 }); streak = t - lastPick < 2.6 ? streak + 1 : 1; lastPick = t; if (ctx.feel) ctx.feel.startHitStop(); ctx.msg(streak >= 3 ? '🔥 ' + streak + ' in a row!' : ['Got it!', 'Plucked!', 'Off you go!', 'Nice catch!'][picked % 4], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); st();
+        wave = 1.0; kit.puff(new THREE.Vector3(p.x, 0.9, p.z), '#9ad860', 6, { spread: 0.3, up: 0.8 }); streak = t - lastPick < 2.6 ? streak + 1 : 1; lastPick = t; if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.05); if (ctx.feel.startShake) ctx.feel.startShake(0.055, 0.03); } ctx.msg(streak >= 3 ? '🔥 ' + streak + ' in a row!' : ['Got it!', 'Plucked!', 'Off you go!', 'Nice catch!'][picked % 4], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); st();
         if (picked >= N) { ended = true; pend = { t: 1.0, f: () => ctx.win('You picked ' + N + ' hornworms' + (ruined ? ' and lost only ' + ruined + ' leaves' : ' and saved every leaf') + (crawled ? '' : ', and no worm ever reached a second plant') + '. The crop is safe for now.') }; }
         else if (!gated && picked >= 6) { gated = true; ctx.gate({ q: 'Tobacco made Virginia rich. Who did much of the hard field work after <b>1619</b>?', a: ['English indentured servants and enslaved Africans', 'Hired workers sent over from France', 'Only the rich planters and their families'], why: 'Indentured servants worked for years to pay for their trip from England. Starting in 1619, Africans who had been captured and enslaved were forced to work the fields. That same year Virginia held the first elected assembly in English America.', cost: 'While you thought, the hungriest worm kept chewing.', done: ok => { if (!ok) { const q = plants.filter(w => w.t >= 0).sort((a, b) => b.t - a.t)[0]; if (q) q.t = Math.min(LIFE - 0.4, q.t + 1.5); } } }); } },
       update(dt, inp) {
@@ -99,11 +103,12 @@ export default {
             if (q.t >= LIFE) { q.t = -1; q.worm.visible = false; q.flag.visible = false; q.dmg++; tint(q); kit.puff(new THREE.Vector3(q.x, 0.8, q.z), '#8a7a3a', 8, { spread: 0.4, up: 0.5 }); ctx.miss('chewed');
               // crawl on: the worm leaves the chewed leaf for a free neighbour, still hungry (not after the run is over)
               const nb = plants.filter(o => o.t < 0 && Math.abs(o.r - q.r) + Math.abs(o.c - q.c) === 1).sort((a, b) => a.dmg - b.dmg);
-              if (nb.length && ruined + 1 < RUIN) { const o = nb[0], ang = q.ang + 3.15; o.t = LIFE * REST; o.crawl = CRAWL; o.fx = q.x + Math.cos(ang) * 0.42; o.fz = q.z + Math.sin(ang) * 0.42; o.worm.visible = true; wormAt(o); crawled++; ctx.miss('spread'); ctx.prompt('🐛 It crawled to the next plant and is still hungry!', 1.8); }
+              if (nb.length && ruined + 1 < RUIN) { const o = nb[0], ang = q.ang + 3.15; o.t = LIFE * REST; o.crawl = CRAWL; o.fx = q.x + Math.cos(ang) * 0.42; o.fz = q.z + Math.sin(ang) * 0.42; o.worm.visible = true; wormAt(o); crawled++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.06, 0.035); ctx.miss('spread'); ctx.prompt('🐛 It crawled to the next plant and is still hungry!', 1.8); }
               if (ctx.grace('A leaf got chewed up! Go for the hungriest worm first — this first loss does not count.')) { st(); }
-              else { ruined++; if (ctx.feel) ctx.feel.startShake(0.09, 0.06); ctx.msg('A leaf got chewed up!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); st();
+              else { ruined++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06); ctx.msg('A leaf got chewed up!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); st();
               if (ruined >= RUIN) { ended = true; for (const w of plants) w.worm.visible = w.flag.visible = false; pend = { t: 1.1, f: () => ctx.lose('The worms chewed ' + ruined + ' leaves. You picked ' + picked + ' of ' + N + '.') }; break; } } } } }
         const near = plants.filter(q => q.t >= 0 && q.crawl <= 0).sort((a, b) => b.t - a.t)[0];
+        if (near && !ended && near.t / LIFE >= 0.62) { hurryCue.visible = true; hurryCue.position.set(near.x, 2.55 + Math.sin(t * 7) * 0.08, near.z); } else hurryCue.visible = false;
         if (near && !ended) ctx.meter(1 - near.t / LIFE, { fill: true, label: '🐛 Hungriest worm' }); else ctx.meter(null);
       },
     };

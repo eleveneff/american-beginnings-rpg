@@ -165,7 +165,9 @@ export default {
         ]), { mat: woodMat }));
       }
       const glow = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.2, 32), kit.basic({ color: '#3ee0b0', transparent: true, opacity: 0.8, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.06; g.add(glow);
-      kit.ink(g); root.add(g); tgts.push({ g, x, z, d: Math.hypot(x - HX, z - HZ), glow, hit: false });
+      // AB-W7b diegetic distance sign above each target (auto-disposed via kit.dispose())
+      const cue = kit.label(d + ' m', { size: 0.78, bg: 'rgba(34,26,18,.84)', color: '#ffe6a8' }); cue.position.set(0, 2.25, 0); cue.visible = i === 0; g.add(cue);
+      kit.ink(g); root.add(g); tgts.push({ g, x, z, d: Math.hypot(x - HX, z - HZ), glow, cue, hit: false });
     });
     // hide rack with a marked hide (not a blank board) and a pile of spare darts
     const hideFace = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.9), kit.mat({ map: hideTex, side: THREE.DoubleSide }));
@@ -215,6 +217,7 @@ export default {
     ]), { mat: woodMat });
     const held = dartGeo(); held.position.set(0, 0.06, 0.55); arm.add(held);
     let phase = 'aim', t = 0, ang = 0, pwr = 0, darts = DARTS, cur = 0, fly = null; const flown = []; let pend = null, pendingThrow = false;
+    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
     const tg = () => tgts[cur];
     const zoneFor = T => { const lo = (T.d - TOL - 5) / 13, hi = (T.d + TOL - 5) / 13; return [clamp(lo, 0, 1), clamp(hi, 0, 1)]; };
     const st = () => ctx.status('🎯 Target ' + Math.min(3, cur + 1) + '/3 · 🪶 Darts ' + darts);
@@ -238,6 +241,7 @@ export default {
     function doThrow() {
       if (phase !== 'power') return; pendingThrow = false;
       phase = 'throw'; t = 0; darts--; st(); ctx.meter(null); ctx.sfx('whoosh'); arcPts.visible = false;
+      if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.045, 0.025);
       const d = 5 + pwr * 13, a = ang, from = arm.localToWorld(new THREE.Vector3(0, 0.06, 0.6)); root.worldToLocal(from);
       const T = tg(); const along = (T.x - HX) * Math.sin(a) + (T.z - HZ) * Math.cos(a), lat = Math.abs(-(T.x - HX) * Math.cos(a) + (T.z - HZ) * Math.sin(a));
       const hit = lat < RAD && Math.abs(d - T.d) < TOL + 0.1;
@@ -278,12 +282,12 @@ export default {
           arm.rotation.x = lerp(arm.rotation.x, 0.9, Math.min(1, dt * 14));
           if (k >= 1) {
             const f = fly; fly = null;
-            if (f.hit) { f.T.hit = true; kit.puff(f.end, '#e8d9a8', 10, { spread: 0.7, up: 1.2 }); ctx.msg(['Hit!', 'Great shot!', 'True!'][cur], 'good'); ctx.flash('good'); ctx.sfx('hit'); f.T.glow.visible = false; cur++; }
-            else { kit.puff(f.end, '#b7a07a', 6, { spread: 0.4, up: 0.9 }); ctx.msg(Math.abs(5 + pwr * 13 - f.T.d) > TOL ? (5 + pwr * 13 < f.T.d ? 'Too short!' : 'Too far!') : 'Missed: aim closer!', 'bad'); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.grace('The dart missed. Watch the glowing target — this first miss does not count.')) darts++; }
+            if (f.hit) { f.T.hit = true; if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.055); if (ctx.feel.startShake) ctx.feel.startShake(0.07, 0.045); } kit.puff(f.end, '#e8d9a8', 10, { spread: 0.7, up: 1.2 }); ctx.msg(['Hit!', 'Great shot!', 'True!'][cur], 'good'); ctx.flash('good'); ctx.sfx('hit'); f.T.glow.visible = false; if (f.T.cue) f.T.cue.visible = false; cur++; }
+            else { if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06); kit.puff(f.end, '#b7a07a', 6, { spread: 0.4, up: 0.9 }); ctx.msg(Math.abs(5 + pwr * 13 - f.T.d) > TOL ? (5 + pwr * 13 < f.T.d ? 'Too short!' : 'Too far!') : 'Missed: aim closer!', 'bad'); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.grace('The dart missed. Watch the glowing target — this first miss does not count.')) darts++; }
             pend = { t: 0.75, f: () => {
               if (cur >= 3) return ctx.win('You hit all 3 targets with ' + (DARTS - darts) + ' darts.');
               if (darts <= 0) return ctx.lose('Out of darts! You hit ' + cur + ' of 3 targets.');
-              tgts.forEach((T, i) => T.glow.visible = i === cur); held.visible = true; arm.rotation.x = 0; phase = 'aim'; t = 0; st(); ctx.actLabel('Stop the aim'); ctx.prompt('Press E to stop the aim line on the glowing target.', 2.6);
+              tgts.forEach((T, i) => { T.glow.visible = i === cur; if (T.cue) T.cue.visible = i === cur; }); held.visible = true; arm.rotation.x = 0; phase = 'aim'; t = 0; st(); ctx.actLabel('Stop the aim'); ctx.prompt('Press E to stop the aim line on the glowing target.', 2.6);
             } };
           }
         }

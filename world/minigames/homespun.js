@@ -1,7 +1,7 @@
 // Mini-game s8 · Spin Homespun. A Daughters of Liberty spinning bee, 1767–68. Draw even yarn on a
 // walking wheel to replace British cloth during the Townshend boycott. Women led the protest at home:
 // spinning bees, herb tea, nonimportation. Self-reliance as political action.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
 
 export default {
   title: 'Spin Homespun', icon: '🧶', era: 'Boston · Daughters of Liberty, 1767–1768', act: 'Draw the yarn',
@@ -50,7 +50,7 @@ export default {
     const zone = () => { const c = 0.5, w = zW(); return [c - w / 2, c + w / 2]; };
     const st = () => ctx.status('🧶 ' + done + '/' + N + ' skeins · ❌ ' + miss + '/' + MISS + ' breaks');
     const yarnLine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), kit.mat({ color: '#e8d8b0' })); yarnLine.geometry.translate(0, 0.5, 0); yarnLine.position.set(WX + 0.4, 0.9, WZ); root.add(yarnLine);
-    const cueDraw = kit.label('DRAW · E', { size: 0.46, bg: 'rgba(34,110,56,.9)', color: '#fff' }); cueDraw.position.set(WX + 0.4, 2.2, WZ); cueDraw.visible = false; root.add(cueDraw);
+    const cueDraw = kit.label(cueText('DRAW', ctx), { size: 0.46, bg: 'rgba(34,110,56,.9)', color: '#fff' }); cueDraw.position.set(WX + 0.4, 2.2, WZ); cueDraw.visible = false; root.add(cueDraw);
     const cueWait = kit.label('WATCH WHEEL', { size: 0.38, bg: 'rgba(30,42,60,.82)', color: '#ffe9a8' }); cueWait.position.set(WX + 0.4, 2.2, WZ); cueWait.visible = false; root.add(cueWait);
     const skeins = [];
     const fail = why => {

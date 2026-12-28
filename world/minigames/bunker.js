@@ -4,7 +4,7 @@
 // History: June 17, 1775. The battle called Bunker Hill was fought on Breed's Hill. Tradition
 // gives "don't fire until you see the whites of their eyes" to Prescott or Putnam. The British
 // took the hill on the third attack, at a cost of about 1,000 killed or wounded.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
 
 export default {
   title: 'Hold the Hill', icon: '⛰️', era: "Breed's Hill · June 17, 1775", act: 'Fire when the needle is green',
@@ -49,7 +49,7 @@ export default {
 
     const flag = kit.mesh([P(CYL(0.06, 0.06, 3.4, 6), '#6b4f36', 0, 1.7, 0), P(BOX(1.4, 0.85, 0.04), '#1f3a7a', 0.75, 3.0, 0)]);
     flag.position.set(6.5, 0, 14); root.add(flag);
-    const cueFire = kit.label('FIRE · E', { size: 0.56, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueFire.position.set(0, 2.55, 0.9); cueFire.visible = false; root.add(cueFire);
+    const cueFire = kit.label(cueText('FIRE', ctx), { size: 0.56, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueFire.position.set(0, 2.55, 0.9); cueFire.visible = false; root.add(cueFire);
     const cueHold = kit.label('HOLD FIRE', { size: 0.44, bg: 'rgba(130,36,24,.84)', color: '#ffe9a8' }); cueHold.position.set(0, 2.55, 0.9); cueHold.visible = false; root.add(cueHold);
 
     // aim meter: a swinging needle, green band in the middle (wider on wave 1)
@@ -81,10 +81,10 @@ export default {
       st();
     }
     function finishWin() {
-      hud.ended = true;
+      hud.ended = true; cueFire.visible = cueHold.visible = false;
       ctx.win('You held through two assaults. On the third, the powder ran out and the British took the hill — at a terrible cost. That is what happened on Breed\'s Hill.');
     }
-    function finishLose(why) { hud.ended = true; ctx.lose(why); }
+    function finishLose(why) { hud.ended = true; cueFire.visible = cueHold.visible = false; ctx.lose(why); }
 
     return {
       start() {
@@ -127,7 +127,7 @@ export default {
         hud.needle += hud.dir * spd * dt * 1.15;
         if (hud.needle > 1) { hud.needle = 1; hud.dir = -1; }
         if (hud.needle < -1) { hud.needle = -1; hud.dir = 1; }
-        if (hud.pending) { hud.pending -= dt; if (hud.pending <= 0) { hud.pending = 0; if (!hud.ended) nextWave(); } return; }
+        if (hud.pending) { cueFire.visible = cueHold.visible = false; hud.pending -= dt; if (hud.pending <= 0) { hud.pending = 0; if (!hud.ended) nextWave(); } return; }
         const g = band(hud.wave), inGreen = Math.abs(hud.needle) <= g;
         cueFire.visible = inGreen && hud.cool <= 0; cueHold.visible = !cueFire.visible;
         ctx.meter((hud.needle + 1) / 2, { zone: zoneOf(hud.wave), label: inGreen ? 'NOW — fire!' : 'Wait for the green…' });

@@ -447,16 +447,21 @@ test('Wave 6 follow-ups: landscape 844x390 pager, narrow Camp Badges tab, s1 qui
   assert.ok(seedMatch, 'could not extract migrate arcadeWins seeding block');
   vm.runInNewContext(seedMatch[0], ctx);
   assert.strictEqual(fakeSave.acts['mg-s1-test'].arcadeWins, 1, 'migrate() must seed arcadeWins from existing arcade history');
-  const r = fakeSave.acts['mg-s1-test'];
-  // Push 20 non-arcade plays so the arcade entry is completely trimmed from r.history
+  // Invoke the REAL app.js miniGame() win path for 20 non-arcade wins, then 1 arcade win
+  const mgStart = appSrc.indexOf('miniGame: function (');
+  const mgEnd = appSrc.indexOf('\n    miniGameRec:', mgStart);
+  assert.ok(mgStart > 0 && mgEnd > mgStart, 'could not extract real miniGame() from app.js');
+  const mgCode = '({' + appSrc.slice(mgStart, mgEnd).trim().replace(/,\s*$/, '') + '}).miniGame';
+  const realMiniGame = vm.runInNewContext(mgCode, ctx);
   for (let i = 0; i < 20; i++) {
-    r.history.push({ at: 2000 + i, mistakes: 0, rating: 3, stars: 0 });
-    if (r.history.length > 20) r.history = r.history.slice(-20);
+    realMiniGame('s1', 'test', 'Test', { arcade: false });
   }
+  const r = fakeSave.acts['mg-s1-test'];
   assert.strictEqual(r.history.filter(x => x && x.arcade).length, 0, 'precondition: arcade entry trimmed from history');
-  const prior = (typeof r.arcadeWins === 'number' && isFinite(r.arcadeWins)) ? r.arcadeWins : r.history.filter(x => x && x.arcade).length;
-  r.arcadeWins = prior + 1;
-  assert.strictEqual(r.arcadeWins, 2, 'second arcade win must increment persisted arcadeWins to 2 even after >20 trimmed history entries');
+  assert.strictEqual(r.arcadeWins, 1, 'non-arcade wins must preserve seeded arcadeWins === 1 after >20 trimmed history entries');
+  const res2 = realMiniGame('s1', 'test', 'Test', { arcade: true });
+  assert.strictEqual(res2.arcadeWins, 2, 'real miniGame() second arcade win must return arcadeWins === 2');
+  assert.strictEqual(r.arcadeWins, 2, 'real miniGame() second arcade win must persist arcadeWins === 2 even after >20 trimmed history entries');
 });
 
 console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');

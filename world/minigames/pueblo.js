@@ -2,7 +2,7 @@
 // down on the course below. Land it mostly on top and it sticks; too far off and it tumbles (a gentle miss).
 // History: Ancestral Puebloans at Chaco Canyon (about 850–1150) built great houses like Pueblo Bonito: hundreds of rooms,
 // four to five stories, shaped sandstone set in mud mortar, roof beams carried by hand from distant mountain forests.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText } from './lib.js';
 
 export default {
   title: 'Build a Pueblo Wall', icon: '🧱', era: 'Ancestral Puebloans · Chaco Canyon, about 850–1150', act: 'Set the stone',
@@ -44,7 +44,7 @@ export default {
       const m = kit.mesh(parts); kit.ink(m); return m; };
     const base = stone(W + 0.6); base.position.y = -H + 0.01; base.scale.y = 1; wall.add(base);
     const baseFoot = kit.mesh([P(BOX(W + 1.2, 0.3, D + 0.6), '#9a7a58', 0, -0.15, 0)]); wall.add(baseFoot);
-    const cueSet = kit.label('SET · E', { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueSet.visible = false; root.add(cueSet);
+    const cueSet = kit.label(cueText('SET', ctx), { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueSet.visible = false; root.add(cueSet);
     const cueAlign = kit.label('LINE UP', { size: 0.4, bg: 'rgba(90,62,20,.86)', color: '#ffe9a8' }); cueAlign.visible = false; root.add(cueAlign);
     let course = 0, lives = LIVES, cx = 0, t = 0, ended = false, pend = null, perfect = 0, drops = 0;
     let mv = null, mx = 0, dir = 1; const fall = [];

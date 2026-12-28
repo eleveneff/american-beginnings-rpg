@@ -474,6 +474,7 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .scroll-pager-tools{display:inline-flex;align-items:center;gap:.35rem;flex-wrap:wrap}
 .scroll-read-toggle{min-height:44px;min-width:44px;padding:.3rem .68rem;font-size:.86rem;touch-action:manipulation}
 .scroll-read-toggle.is-reading{background:#f2c14e;color:#1b1b1b;border-color:#000}
+.scroll-read-rate{min-height:44px;min-width:44px;padding:.3rem .46rem;font-size:.82rem;font-variant-numeric:tabular-nums;touch-action:manipulation}
 .panel.scroll-paged .scroll-pager-body p{font-size:1.12rem;line-height:1.62;margin:.65rem 0}
 .scroll-cont-note{margin:.35rem 0 .65rem;padding:.45rem .75rem;border-radius:10px;background:rgba(243,226,181,.65);border:2px dashed #7a5428;color:#5b3a1a;font-size:.94rem}
 .scroll-remember{margin:.4rem 0 .55rem;padding:.45rem .7rem;border-radius:10px;background:rgba(255,244,205,.88);border:2px solid #b88a28;color:#4a3214;font-size:.94rem;line-height:1.4}
@@ -498,7 +499,7 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   .scroll-pager.is-sticky{position:static;bottom:auto}
   .scroll-pager-meta{font-size:.82rem;gap:.3rem}
   .scroll-pager-tools{gap:.3rem}
-  .scroll-read-toggle,.scroll-full-toggle{padding:.28rem .52rem;font-size:.8rem}
+  .scroll-read-toggle,.scroll-full-toggle,.scroll-read-rate{padding:.28rem .46rem;font-size:.8rem}
   .scroll-pager-btns{flex-wrap:nowrap;gap:.4rem;margin-top:.35rem}
   .scroll-pager-btns .btn{flex:1 1 0;min-width:0;min-height:44px;padding:.4rem .45rem;font-size:.88rem;white-space:nowrap}
 }
@@ -520,6 +521,9 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .cb-card .cb-ic{font-size:1.9rem;line-height:1.15}
 .cb-card .cb-name{font-weight:800;font-size:.94rem;color:#3d2a12;margin:.25rem 0 .12rem}
 .cb-card .cb-sub{font-size:.78rem;color:#6e4f28;line-height:1.25}
+@keyframes cbStamp{0%{transform:scale(.92);opacity:.7}65%{transform:scale(1.03);opacity:1}100%{transform:scale(1);opacity:1}}
+.cb-card.earned{animation:cbStamp .32s ease-out both}
+@media (prefers-reduced-motion:reduce){.cb-card.earned{animation:none}}
 .cb-actions{margin-top:.85rem;display:flex;gap:.5rem;flex-wrap:wrap}
 @media (max-width:600px){
   .cb-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}

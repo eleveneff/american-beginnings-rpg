@@ -1,7 +1,7 @@
 // Mini-game s4 · Make Adobe Bricks. Three steps per brick: stop the mixing needle in the green (mud just right), tap to pack
 // the wooden mold, then lift the mold at the right moment. Three bricks. History: Pueblo peoples built with mud long before
 // the Spanish came; Spanish settlers brought wooden brick molds; Santa Fe (about 1610) and its Palace of the Governors.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText } from './lib.js';
 
 export default {
   title: 'Make Adobe Bricks', icon: '🧱', era: 'Spanish New Mexico · Santa Fe, about 1610', act: 'Mix the mud',
@@ -41,8 +41,9 @@ export default {
     const mudM = kit.mat({ color: '#8a5e3a' }), mud = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1, 0.42), mudM); mud.geometry.translate(0, 0.5, 0); root.add(mud);
     const straw = kit.mesh(Array.from({ length: 14 }, (_, i) => P(BOX(0.18, 0.012, 0.012), '#e0c870', (ctx.rnd() - 0.5) * 0.45, 0.0, (ctx.rnd() - 0.5) * 0.3, 0, ctx.rnd() * 3, 0))); mud.add(straw);
     const tamp = kit.mesh([P(CYL(0.025, 0.025, 0.7, 5), '#7a5230', 0, 0.35, 0), P(BOX(0.22, 0.06, 0.16), '#5a3a1e', 0, 0, 0)]); root.add(tamp);
-    const cueSign = { mix: kit.label('MIX · E', { size: 0.42, bg: 'rgba(34,110,56,.9)', color: '#fff' }), pack: kit.label('PACK · E', { size: 0.42, bg: 'rgba(180,104,24,.9)', color: '#fff' }), lift: kit.label('LIFT · E', { size: 0.42, bg: 'rgba(34,110,56,.9)', color: '#fff' }) };
-    Object.values(cueSign).forEach(s => { s.visible = false; root.add(s); });
+    const cueSign = { mix: kit.label(cueText('MIX', ctx), { size: 0.42, bg: 'rgba(34,110,56,.9)', color: '#fff' }), pack: kit.label(cueText('PACK', ctx), { size: 0.42, bg: 'rgba(180,104,24,.9)', color: '#fff' }), lift: kit.label(cueText('LIFT', ctx), { size: 0.42, bg: 'rgba(34,110,56,.9)', color: '#fff' }) };
+    const hideCues = () => { Object.values(cueSign).forEach(s => { s.visible = false; }); };
+    hideCues(); Object.values(cueSign).forEach(s => root.add(s));
     const made = [];
     let brick = 0, bad = 0, step = 'mix', t = 0, nd = 0, nv = 1, packs = 0, packT = 0, fill = 0, lift = 0, ended = false, pend = null, zone = [0, 0], spot = 0;
     const SPOTS = [1.1, 0, -1.1];
@@ -61,7 +62,7 @@ export default {
     const badMix = why => {
       if (ctx.grace(why + ' This first miss does not count — watch the green and try again.')) { st(); return; }
       bad++; ctx.msg(why, 'bad', 1.2); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); } kit.puff(new THREE.Vector3(-4.2, 0.4, 3.6), '#8a6038', 8, { spread: 0.6, up: 0.8 }); st();
-      if (bad >= BAD) { ended = true; pend = { t: 0.9, f: () => ctx.lose('Too many batches went wrong. You made ' + brick + ' of ' + N + ' bricks.') }; } };
+      if (bad >= BAD) { ended = true; hideCues(); pend = { t: 0.9, f: () => ctx.lose('Too many batches went wrong. You made ' + brick + ' of ' + N + ' bricks.') }; } };
     return {
       start() { st(); setStep('mix'); ctx.prompt('Press E to mix the mud when the needle is in the green.', 3.0); ctx.msg('Brick 1: mix the mud', 'info', 1.4); },
       bot(lose) { if (pend || ended) return {};
@@ -80,7 +81,7 @@ export default {
             if (ctx.feel) { ctx.feel.startHitStop(0.06); ctx.feel.startShake(0.11, 0.07); ctx.feel.markOk(0.25); }
             const b = kit.mesh([P(BOX(0.56, 0.18, 0.42), '#9a6a40', 0, 0.09, 0), ...Array.from({ length: 6 }, () => P(BOX(0.12, 0.01, 0.01), '#e0c870', (ctx.rnd() - 0.5) * 0.45, 0.181, (ctx.rnd() - 0.5) * 0.3, 0, ctx.rnd() * 3, 0))]);
             b.position.set(mx(), 0, MZ); root.add(b); made.push(b); fill = 0; st();
-            if (brick >= N) { ended = true; pend = { t: 1.0, f: () => ctx.win('You made ' + N + ' adobe bricks. Left in the sun for a few weeks, they dry hard enough to build a house.') }; return; }
+            if (brick >= N) { ended = true; hideCues(); pend = { t: 1.0, f: () => ctx.win('You made ' + N + ' adobe bricks. Left in the sun for a few weeks, they dry hard enough to build a house.') }; return; }
             pend = { t: 0.7, f: () => { spot = brick; setStep('mix'); camSet(false); hero(); ctx.msg('Brick ' + (brick + 1) + ': mix the mud', 'info', 1.2); st(); } };
           } else { badMix(nd < zone[0] ? 'Too soon! The brick slumped. Make it again.' : 'Too late! It stuck in the mold. Make it again.'); if (!ended) { fill = 0; setStep('mix'); } st(); } }
       },
@@ -88,14 +89,14 @@ export default {
         t += dt; packT += dt;
         tamp.position.y = lerp(tamp.position.y, 0.6, Math.min(1, dt * 10));
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } place(); tamp.position.y = 0.6; return; }
-        if (ended) return;
+        if (ended) { hideCues(); return; }
         if (step === 'mix' || step === 'lift') { const sp = step === 'mix' ? ((easy ? 0.5 : 0.62) * (brick === 0 ? 0.85 : 1)) : (easy ? 0.45 : 0.58); nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
           ctx.meter(nd, { zone, label: step === 'mix' ? 'too dry ← mix → too wet' : 'too soon ← lift → too late' }); }
         else ctx.meter(packs / PACK, { fill: true, label: 'Tap to pack! ' + packs + '/' + PACK });
         if (step === 'lift') mold.position.y = 0;
         place(); hero();
         st();
-        if (t >= TIME) { ended = true; return ctx.lose('The sun went down before the bricks were done. You made ' + brick + ' of ' + N + '.'); }
+        if (t >= TIME) { ended = true; hideCues(); return ctx.lose('The sun went down before the bricks were done. You made ' + brick + ' of ' + N + '.'); }
       },
     };
   }

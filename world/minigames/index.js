@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { makeKit, rng } from './lib.js';
 import { makeSfx } from './sfx.js';
 import { makeFeel, BUFFER_S } from './feel.js';
+import { reducedMotion } from './lib.js';
 import { waveHeight } from '../terrain.js';
 
 // ---- registry: where each game's ring and arena are. arena = [x, z, yaw]: local +z (yaw 0 = world +z) points into the
@@ -58,8 +59,14 @@ let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = nul
 let mgStreak = 0, lastMgKey = null, irisT = null, burstT = null;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
-const reducedMotion = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
 const motionOk = () => !reducedMotion() && !window.__videoPause;
+function makeGuardedFeel() {
+  const f = makeFeel();
+  const origShake = f.startShake.bind(f), origHitStop = f.startHitStop.bind(f);
+  f.startShake = (s, amp) => { if (reducedMotion()) return; origShake(s, amp); };
+  f.startHitStop = (s) => { if (reducedMotion()) return; origHitStop(s); };
+  return f;
+}
 
 function ensureAttached() {
   if (!cssOn) {
@@ -357,7 +364,7 @@ async function openEntry(sid, g, opts) {
   const isArcade = !!(opts && opts.arcade);
   const mgKey = sid + ':' + g.id;
   if (lastMgKey !== mgKey) { mgStreak = 0; lastMgKey = mgKey; }
-  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
+  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeGuardedFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
   try { S.mod = games[g.file] || (games[g.file] = (await import('./' + g.file + '.js')).default); }
@@ -384,6 +391,7 @@ function build() {
     roll(r) { S.rollT = r || 0; },   // kit v1.1: camera roll target in radians; eased in the camera step and cleared on exit
     wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
     feel: S.feel,
+    rm: reducedMotion,
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes
     isolate(keep = [], drop = []) {
       if (S.hidden) return; S.hidden = [];

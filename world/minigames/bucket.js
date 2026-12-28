@@ -2,7 +2,7 @@
 // Each bucket reaches her hands: press E as it arrives to pass it on. Twelve good passes put the fire out.
 // History: Benjamin Franklin's fire-safety letter (1735: "An ounce of prevention is worth a pound of cure") and the Union
 // Fire Company he founded in Philadelphia in 1736, volunteers who each kept leather fire buckets at home.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
 
 export default {
   title: "Franklin's Bucket Brigade", icon: '🪣', era: 'Philadelphia · 1736', act: 'Pass the bucket',
@@ -45,7 +45,7 @@ export default {
     camSet(true);
     // leather buckets: black, with a painted name band
     const mkB = () => { const m = kit.mesh([P(CYL(0.17, 0.13, 0.32, 10), '#2a1a12', 0, 0, 0), P(CYL(0.175, 0.175, 0.07, 10), '#c8a040', 0, 0.06, 0), P(BOX(0.36, 0.02, 0.02), '#1a120a', 0, 0.24, 0), P(CYL(0.15, 0.15, 0.01, 10), '#4a7aa8', 0, 0.15, 0)]); kit.ink(m); root.add(m); return m; };
-    const cuePass = kit.label('PASS · E', { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cuePass.position.set(HX, 2.05, LZ); cuePass.visible = false; root.add(cuePass);
+    const cuePass = kit.label(cueText('PASS', ctx), { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cuePass.position.set(HX, 2.05, LZ); cuePass.visible = false; root.add(cuePass);
     const cueCatch = kit.label('WAIT', { size: 0.38, bg: 'rgba(30,42,60,.82)', color: '#ffe9a8' }); cueCatch.position.set(HX, 2.05, LZ); cueCatch.visible = false; root.add(cueCatch);
     const bk = []; let done = 0, miss = 0, t = 0, spawnT = 0.6, ended = false, pend = null, cool = 0, str = 1;
     const SPD = () => (easy ? 1.6 : 1.9) + done * (easy ? 0.04 : 0.07);

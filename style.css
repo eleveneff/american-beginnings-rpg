@@ -492,10 +492,10 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 .scroll-full-toggle{min-height:44px;min-width:44px;padding:.3rem .68rem;font-size:.86rem;touch-action:manipulation}
 @media (max-width:600px){
   .vplay{font-size:.92rem;padding:.55rem .95rem;max-width:calc(100% - 16px);white-space:nowrap}
-  .panel.scroll-paged{padding-bottom:calc(.9rem + 6.2rem)}
-  .panel.scroll-paged .vslot{margin-bottom:1.1rem}
+  .panel.scroll-paged{padding-bottom:1rem}
+  .panel.scroll-paged .vslot{margin-bottom:.75rem}
   .scroll-pager{padding:.4rem .5rem;margin:.6rem 0 .35rem}
-  .scroll-pager.is-sticky{bottom:max(.3rem, env(safe-area-inset-bottom, 0px))}
+  .scroll-pager.is-sticky{position:static;bottom:auto}
   .scroll-pager-meta{font-size:.82rem;gap:.3rem}
   .scroll-pager-tools{gap:.3rem}
   .scroll-read-toggle,.scroll-full-toggle{padding:.28rem .52rem;font-size:.8rem}

@@ -278,6 +278,7 @@ export default {
     const flyers = []; for (let i = 0; i < 6; i++) { const m = arrowGeo(); m.visible = false; root.add(m); flyers.push(m); }
 
     let packsLeft = PACKS, hull0 = HULL, hullN = HULL, ended = false, sT = 1.2, dT = 0, eT = 4, rowT = 0, pt = 0, paddled = false;
+    const _puffPos = new THREE.Vector3();
     let lacPhase = 0, signIt = null, fallsIt = null, portW = false, portT = 0, PORT = 3.4, carryX = 0, postIt = null, gateCost = 0;
     let gx0 = 0, duckT = 0, duckCD = 0, vT = 0, vol = null, nVol = 0, rapK = 0, lastRap = -1, dodges = 0, hits = 0, boostT = 0, eddyCombo = 0, lastEddyDist = -999, vBoostT = 0;
     const R = makeRunner(ctx, { W, speed: SPEED, lat: 5.5, player: canoe, py: () => 0, pr: 0.5, lean: 0.6,
@@ -386,7 +387,7 @@ export default {
         if (ended || (typeof window !== 'undefined' && window.__videoPause)) return;
         pt += dt; if (duckT > 0) duckT -= dt; if (duckCD > 0) duckCD -= dt; if (boostT > 0) boostT = Math.max(0, boostT - dt); if (vBoostT > 0) vBoostT = Math.max(0, vBoostT - dt);
         const inRap = RAPS.some(([a, b]) => R.dist > a * DIST - 2 && R.dist < b * DIST + 4); rapK = lerp(rapK, inRap ? 1 : 0, Math.min(1, dt * 2.8));
-        if (inRap && portT <= 0) { for (const it of R.objs) if (!it.dead && it.vee && !it.vScored && Math.abs(it.z) < 1.2 && Math.abs(it.x - R.px) < 1.1) { it.vScored = true; vBoostT = 0.65; kit.puff(new THREE.Vector3(R.px, 0.25, 1.4), '#dff8ff', 8, { spread: 0.7, up: 0.9 }); ctx.sfx('ok'); } }
+        if (inRap && portT <= 0) { for (const it of R.objs) if (!it.dead && it.vee && !it.vScored && Math.abs(it.z) < 1.2 && Math.abs(it.x - R.px) < 1.1) { it.vScored = true; vBoostT = 0.65; _puffPos.set(R.px, 0.25, 1.4); kit.puff(_puffPos, '#dff8ff', 8, { spread: 0.7, up: 0.9 }); ctx.sfx('ok'); } }
         R.speed = SPEED * (1 + 0.42 * rapK) * (boostT > 0 ? 1.35 : 1) * (vBoostT > 0 ? 1.22 : 1) * (duckT > 0 ? 0.7 : 1) * (portT > 0 ? 0.55 : 1) * (portT > 0 || duckT > 0 ? 1 : 1 + 0.05 * Math.sin(pt * (5 + 3 * rapK) - 0.6));   // v4.1 + unified boost surge
         const d0 = R.dist; R.update(dt, portT > 0 || duckT > 0 ? { x: 0, y: 0 } : inp); const sp = (R.dist - d0) / Math.max(dt, 1e-4);
         // Align visual X of scrolling objects onto the curved riverFrame(u) centerline while keeping logical it.x intact.

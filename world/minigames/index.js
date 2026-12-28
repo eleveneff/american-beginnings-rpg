@@ -484,7 +484,7 @@ function win(summary) {
   let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
   const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   mgStreak++;
-  const isReplayWin = !!(res && !res.first && (!S.arcade || res.plays > 1));
+  const isReplayWin = !!(res && (S.arcade ? res.arcadeWins > 1 : !res.first));
   const streakHtml = (isReplayWin || mgStreak >= 2) ? '<div class="mg-streak-banner">🔥 ' + mgStreak + '-win streak!' + (isReplayWin ? ' · Replay victory' : '') + '</div>' : '';
   S.lastWin = res; msg('🎉 You did it!', 'good', 1.4); flash('good'); playSfx('win'); prompt(null);
   if (isReplayWin) playStarBurst();

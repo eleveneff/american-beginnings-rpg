@@ -358,7 +358,7 @@
       if (s[i] === "*" && s[i + 1] === "*") { inBold = !inBold; i += 2; continue; }
       if (s[i] === "*") { inItalic = !inItalic; i++; continue; }
       var ch = s[i];
-      if ((ch === "." || ch === "!" || ch === "?") && !inBold && !inItalic) {
+      if (ch === "." || ch === "!" || ch === "?") {
         var dotEnd = i;
         while (dotEnd + 1 < n && (s[dotEnd + 1] === "." || s[dotEnd + 1] === "!" || s[dotEnd + 1] === "?")) dotEnd++;
         var isAbbr = false;
@@ -370,17 +370,22 @@
         }
         if (!isAbbr) {
           var end = dotEnd + 1;
+          var endBold = inBold, endItalic = inItalic;
+          var closedWrap = false;
           while (end < n && (s[end] === '"' || s[end] === "'" || s[end] === "\u201d" || s[end] === "\u2019" || s[end] === ")" || s[end] === "]" || s[end] === "*")) {
-            if (s[end] === "*" && s[end + 1] === "*") { inBold = !inBold; end += 2; continue; }
-            if (s[end] === "*") { inItalic = !inItalic; end++; continue; }
+            if (s[end] === "*" && s[end + 1] === "*") { endBold = !endBold; closedWrap = true; end += 2; continue; }
+            if (s[end] === "*") { endItalic = !endItalic; closedWrap = true; end++; continue; }
             end++;
           }
           if (end === n || /\s/.test(s[end])) {
             while (end < n && /\s/.test(s[end])) end++;
-            if (!inBold && !inItalic) {
+            var needsCap = (inBold || inItalic) && closedWrap && end < n;
+            if (!endBold && !endItalic && (!needsCap || /[A-Z]/.test(s[end]))) {
               parts.push(s.slice(start, end));
               start = end;
               i = end;
+              inBold = endBold;
+              inItalic = endItalic;
               continue;
             }
           }
@@ -509,6 +514,7 @@
       function audioTour() {
         var ci = -1; au.currentTime = 0; au.muted = false; cue(0);
         var T = setInterval(function () {
+          if (document.hidden) return;
           var t = au.currentTime, k = 0; v.cueTimes.forEach(function (s, j) { if (t >= s) k = j; }); if (k !== ci) { ci = k; cue(k); }
           prog.style.width = Math.min(100, t / (au.duration || 1) * 100) + "%";
           if (au.ended) { clearInterval(T); tourDone(); }
@@ -523,6 +529,7 @@
       function timerTour() {
         var i = 0, per = (C.videoTourSeconds || 4) * 1000, t0 = Date.now(); cue(0);
         var T = setInterval(function () {
+          if (document.hidden) return;
           var f = (Date.now() - t0) / (per * n); prog.style.width = Math.min(100, f * 100) + "%";
           var k = Math.floor(f * n); if (k !== i && k < n) { i = k; cue(k); }
           if (f >= 1) { clearInterval(T); tourDone(); }
@@ -1986,7 +1993,10 @@
   function character() {
     closeModal(); setWorld(null);
     var p = currentPlayer();
-    var h = '<div class="panel char"><div class="camp-tabs" role="tablist" aria-label="Character and Camp Badges"><button type="button" role="tab" aria-selected="true" class="camp-tab active" id="tab-char">🧍 Character</button><button type="button" role="tab" aria-selected="false" class="camp-tab" id="tab-badges">🏅 Camp Badges (' + S.badges.length + "/" + (C.sections.length + 1) + ")</button></div><h2>🧍 " + esc(p.name) + "'s Character</h2><div class=\"char-grid\"><div class=\"char-hero\" id=\"char-hero\">" + heroSVG() + '<div class="hero-stars">⭐ ' + S.stars.balance + " stars</div></div><div class=\"char-slots\">";
+    var earnedBy = {};
+    S.badges.forEach(function (b) { earnedBy[b.section] = b; });
+    var earnedComp = Object.keys(earnedBy).length;
+    var h = '<div class="panel char"><div class="camp-tabs" role="tablist" aria-label="Character and Camp Badges"><button type="button" role="tab" aria-selected="true" class="camp-tab active" id="tab-char">🧍 Character</button><button type="button" role="tab" aria-selected="false" class="camp-tab" id="tab-badges">🏅 Camp Badges (' + earnedComp + "/" + (C.sections.length + 1) + ")</button></div><h2>🧍 " + esc(p.name) + "'s Character</h2><div class=\"char-grid\"><div class=\"char-hero\" id=\"char-hero\">" + heroSVG() + '<div class="hero-stars">⭐ ' + S.stars.balance + " stars</div></div><div class=\"char-slots\">";
     SLOTS.forEach(function (sl) {
       var mine = S.owned.filter(function (k) { return ITEMS[k].slot === sl && ITEMS[k].art; });
       if (!mine.length && !SLOT_NONE[sl]) return;
@@ -2442,10 +2452,12 @@
       var masterNow = !!(opts && opts.master);
       var newMaster = masterNow && !r.masterWon;
       if (masterNow) r.masterWon = true;
+      var priorArcadeWins = typeof r.arcadeWins === "number" ? r.arcadeWins : (Array.isArray(r.history) ? r.history.filter(function (x) { return x && x.arcade; }).length : 0);
+      if (isArcade) r.arcadeWins = priorArcadeWins + 1;
       r.best = 3; r.plays++; r.lastAt = now(); r.earned += n; var hist = { at: now(), mistakes: 0, rating: 3, stars: n }; if (isArcade) hist.arcade = true; if (timeSec > 0) hist.timeSec = timeSec; if (masterNow) hist.master = true; r.history.push(hist); if (r.history.length > 20) r.history = r.history.slice(-20);
-      save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade, bestTime: r.bestTime > 0 ? r.bestTime : 0, newBestTime: newBestTime, masterWon: !!r.masterWon, newMaster: newMaster };
+      save(); renderHero(); return { stars: n, first: first, plays: r.plays, arcade: isArcade, arcadeWins: r.arcadeWins || 0, bestTime: r.bestTime > 0 ? r.bestTime : 0, newBestTime: newBestTime, masterWon: !!r.masterWon, newMaster: newMaster };
     },
-    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, best: r.best || 0, bestStars: r.bestStars || 0, practiceLeft: Math.max(0, left), bestTime: r.bestTime > 0 ? r.bestTime : 0, masterWon: !!r.masterWon } : { won: false, plays: 0, best: 0, bestStars: 0, practiceLeft: C.stars.practicePerDay, bestTime: 0, masterWon: false }; },
+    miniGameRec: function (sid, id) { var r = S.acts["mg-" + sid + "-" + id]; var left = C.stars.practicePerDay - (r && r.practiceDay === today() ? r.practiceCount : 0); return r ? { won: r.bestStars > 0, plays: r.plays, arcadeWins: typeof r.arcadeWins === "number" ? r.arcadeWins : 0, best: r.best || 0, bestStars: r.bestStars || 0, practiceLeft: Math.max(0, left), bestTime: r.bestTime > 0 ? r.bestTime : 0, masterWon: !!r.masterWon } : { won: false, plays: 0, arcadeWins: 0, best: 0, bestStars: 0, practiceLeft: C.stars.practicePerDay, bestTime: 0, masterWon: false }; },
     trial: function (sid) { if (S.run && S.run.sid === sid && (S.run.phase === "trial" || S.run.phase === "review")) enterSection(sid, true); else startTrial(sid); }, stopReadAloud: stopReadAloud, campBadges: campBadges };
   home();
 })();

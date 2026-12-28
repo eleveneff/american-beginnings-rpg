@@ -1,13 +1,14 @@
 /* v3.5.3 / v3.9.1 UI clipping, 24 px margin and touch-target test.
-   For the four skill sizes — phone portrait (390x844), phone landscape (844x390),
-   iPad landscape (1024x768) and iPad portrait (768x1024) — the joystick, Use, prompt
-   and tools stay on screen with a 24 px margin, do not overlap, use 48–72 px (or larger)
+   For the six viewport sizes — phone portrait (390x844), phone landscape (844x390),
+   iPad landscape (1024x768 and 1194x834), iPad portrait (768x1024) and desktop (1440x900) —
+   the joystick, Use, sprint (#w-sprint), prompt and tools stay on screen with a 24 px margin,
+   do not overlap, use 48–72 px (or larger)
    targets, and only one move control is visible. The topbar may sit closer to the top
    (John kept the three phone button rows). World cards still fit the viewport.
    Usage: NODE_PATH=... BASE=http://localhost:8878/ [LEVELS=s8] node tests/ui-clip-test.js */
 const H = require('./harness-lib');
 const LEVELS = (process.env.LEVELS || 's8').split(',');
-const VPS = ['ipadL', 'ipadStdP', 'phone', 'phoneL'];
+const VPS = ['ipadL', 'ipad1194', 'ipadStdP', 'phone', 'phoneL', 'desk1440'];
 const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use', 'w-sprint'];
 
 (async () => {
@@ -91,6 +92,14 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
 
     for (const vp of VPS) {
       await t.setViewport(H.VIEWPORTS[vp]);
+      // JOH-109: switching into desk1440 drops mobile emulation and reloads the page, which leaves the world off.
+      if ((await p.evaluate(() => !window.__world || __world.phase !== 'active'))) {
+        await t.enter(sid);
+        await p.evaluate(() => {
+          const rs = __world.rings().filter(r => r.zone !== 'cave' && __world.walkable(r.x, r.z));
+          const r = rs[0]; if (r) __world.teleport(r.x, r.z);
+        });
+      }
       await p.evaluate(() => { document.body.classList.add('touch'); if (__world.layoutHud) __world.layoutHud(); });
       await p.evaluate(() => window.dispatchEvent(new Event('resize')));
       await sleep(500);

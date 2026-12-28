@@ -826,7 +826,7 @@ function ui() {
   const toggleObj = () => { obj.classList.toggle("open"); obj.setAttribute("aria-expanded", obj.classList.contains("open") ? "true" : "false"); layoutHud(); };
   obj.setAttribute("aria-expanded", "false");
   obj.addEventListener("click", toggleObj);
-  obj.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleObj(); } });
+  obj.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggleObj(); } });
   syncChips();
   Audio.init();
 }
@@ -1417,6 +1417,8 @@ const keys = new Set();
 const KEYMAP = { KeyW: "f", ArrowUp: "f", KeyZ: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyS: "r", ArrowRight: "r" };
 function sndAskOpen() { return !!document.getElementById("snd-ask"); }   // JOH-107: full-screen sound prompt locks walk input
 function walkLocked() { return !!(L.cardOpen || sndAskOpen()); }
+const HUD_CTRL_SEL = '#w-obj, button, a[href], select, input, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
+function isHudControl(t) { return !!(t && typeof t.closest === "function" && t.closest(HUD_CTRL_SEL)); }
 window.addEventListener("keydown", e => {
   if (L.phase === "panel" && e.key === "Escape" && document.getElementById("modal").classList.contains("hidden")) { resume(); return; }
   if (L.phase !== "active") return;
@@ -1424,7 +1426,10 @@ window.addEventListener("keydown", e => {
   const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") { shiftHeld = true; }
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); sprintAuto = false; e.preventDefault(); }
-  if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") { if (!e.repeat) useRing(); e.preventDefault(); }
+  if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") {
+    if ((e.code === "Enter" || e.code === "Space") && isHudControl(t)) return;
+    if (!e.repeat) useRing(); e.preventDefault();
+  }
 });
 window.addEventListener("keyup", e => { if (e.code === "ShiftLeft" || e.code === "ShiftRight") shiftHeld = false; if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
 // v3.14.0: reset keys, stick and Use on hide / blur / pagehide (iOS) so a held input never walks her after a tab switch

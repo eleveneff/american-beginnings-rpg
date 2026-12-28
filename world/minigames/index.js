@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { makeKit, rng, reducedMotion } from './lib.js';
 import { makeSfx } from './sfx.js';
-import { makeFeel, BUFFER_S } from './feel.js';
+import { makeFeel, BUFFER_S, COYOTE_S, HITSTOP_S, SHAKE_S } from './feel.js';
 import { waveHeight } from '../terrain.js';
 
 // ---- registry: where each game's ring and arena are. arena = [x, z, yaw]: local +z (yaw 0 = world +z) points into the
@@ -54,7 +54,8 @@ export const REG = {
 export const LIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const PAY = { first: 10, practice: 2, perDay: 3 };   // mirrored from app.js (for the intro card text only)
 
-let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false;
+const MAX_DT = 0.05;
+let A = null, S = null, cssOn = false, cssLink = null, lastLvl = null, sfx = null, returnClassic = null, returnArcade = false, chromeOn = false, lifecycleOn = false;
 let mgStreak = 0, lastMgKey = null, irisT = null, burstT = null;
 const games = {};   // loaded modules, by file
 const $ = id => document.getElementById(id);
@@ -87,6 +88,7 @@ function ensureAttached() {
     ensureUi();
     window.addEventListener('keydown', onKey, true);
     guardChrome(true);
+    guardLifecycle(true);
   }
 }
 
@@ -126,17 +128,18 @@ export function step(dt, raw) {
   // v3.6 attract: a silent demo after 25 s idle on the intro card (skipped in quiet tests)
   if (S.phase === 'intro' && !quiet()) { S.idleT = (S.idleT || 0) + dt; if (S.idleT > 25 && S.game) startAttract(); }
   else if (S.phase !== 'attract') S.idleT = 0;
-  const feel = S.feel, gdt = feel ? feel.tick(Math.min(dt, 0.05)) : Math.min(dt, 0.05);
+  const cdt = Math.min(Math.max(0, Number(dt) || 0), MAX_DT);
+  const feel = S.feel, gdt = feel ? feel.tick(cdt) : cdt;
   let inp = readInput();
   if (S.phase === 'attract' && S.game && S.game.bot) { try { inp = Object.assign({ x: 0, y: 0, act: false }, S.game.bot(false) || {}); } catch (e) { inp = readInput(); } }
   S.inp = inp;
   if (S.game && (S.phase === 'play' || S.phase === 'attract') && gdt > 0) { S.t += gdt; try { S.game.update(gdt, inp); } catch (e) { console.error('[mg]', e); if (S.phase === 'attract') stopAttract(); else fail('Oops, something went wrong. Try again!'); } }
-  else if (S.game && S.game.idle && S.phase !== 'play' && S.phase !== 'attract') try { S.game.idle(Math.min(dt, 0.05)); } catch (e) { }
+  else if (S.game && S.game.idle && S.phase !== 'play' && S.phase !== 'attract') try { S.game.idle(cdt); } catch (e) { }
   if (S.kit && gdt > 0) S.kit.tickPuffs(gdt);
-  if (L.hero && S.heroOn) L.hero.animate(dt, S.heroSpeed || 0);
+  if (L.hero && S.heroOn) L.hero.animate(cdt, S.heroSpeed || 0);
   // camera: ease toward the game's target (damp ~0.12 s), then a short shake that never moves the HUD
-  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-dt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); S.roll = (S.roll || 0) + ((S.rollT || 0) - (S.roll || 0)) * Math.min(1, dt * 5); if (Math.abs(S.roll) > 1e-4) L.cam.rotateZ(S.roll); if (L.camPos) L.camPos.copy(L.cam.position); }
-  if (S.fov != null && L.cam) { const cur = L.cam.fov, tgt = S.fov; if (Math.abs(cur - tgt) > 0.05) { L.cam.fov = cur + (tgt - cur) * Math.min(1, dt * 4); L.cam.updateProjectionMatrix(); } }
+  if (S.camT) { const k = S.camSnap ? 1 : 1 - Math.exp(-cdt * (1 / 0.12)); S.camSnap = false; S.camP.lerp(S.camT.p, k); S.camL.lerp(S.camT.l, k); L.cam.position.copy(S.camP); const sh = feel && feel.offset(); if (sh) L.cam.position.x += sh.x, L.cam.position.y += sh.y, L.cam.position.z += sh.z; L.cam.lookAt(S.camL); S.roll = (S.roll || 0) + ((S.rollT || 0) - (S.roll || 0)) * Math.min(1, cdt * 5); if (Math.abs(S.roll) > 1e-4) L.cam.rotateZ(S.roll); if (L.camPos) L.camPos.copy(L.cam.position); }
+  if (S.fov != null && L.cam) { const cur = L.cam.fov, tgt = S.fov; if (Math.abs(cur - tgt) > 0.05) { L.cam.fov = cur + (tgt - cur) * Math.min(1, cdt * 4); L.cam.updateProjectionMatrix(); } }
   if (inp) inp.act = false; return true;
 }
 export function action() { if (!S) return; if (S.phase === 'play') press(); else if (S.cardPrimary) S.cardPrimary(); }
@@ -221,9 +224,13 @@ function touchText(s) {
     .replace(/<kbd>A<\/kbd>\s*\/\s*<kbd>S<\/kbd>/gi, '◀ ▶')
     .replace(/\bA\s*\/\s*S\b/g, '◀ ▶')
     .replace(/\bA\s+or\s+S\b/g, '◀ ▶')
+    .replace(/\bDo not mash the key\./gi, 'Do not mash the button.')
+    .replace(/\bpress just before it gets there\./gi, 'tap just before it gets there.')
     .replace(/You do not need E on this crossing\./gi, '')
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([.,!?:;])/g, '$1')
+    .replace(/([.!?]\s+)tap\b/g, '$1Tap')
+    .replace(/^tap\b/, 'Tap')
     .trim();
 }
 function hint() { if (!S) return; S.hints = (S.hints || 0) + 1; msg('💡 ' + touchText(S.mod.hint || 'Take your time!'), 'info', 5); }
@@ -256,6 +263,7 @@ function toggleMute() { if (window.ABAudio) { window.ABAudio.toggle(); syncMute(
 function quiet() { return !!(window.__world && window.__world.quiet); }
 function firstPlay() { try { const r = window.ABRPG && window.ABRPG.miniGameRec && window.ABRPG.miniGameRec(S.sid, S.g.id); return !(r && r.plays); } catch (e) { return true; } }
 function playSfx(n) { if (S && S.attract) return; if (window.ABAudio && window.ABAudio.ready) window.ABAudio.play(n); else if (sfx) sfx.play(n); }
+function playSfxEdge(k, on, n) { if (S && S.attract) return false; return sfx && sfx.playEdge ? sfx.playEdge(k, on, n) : false; }
 
 // Block Map / Classic / Market / Character / Parent while a session is open (stuck-session bug).
 function chromeEvent(e) {
@@ -271,6 +279,26 @@ function onActClick(e) { if (e.detail === 0) press(); }
 function guardChrome(on) {
   if (on && !chromeOn) { chromeOn = true; document.addEventListener('click', chromeEvent, true); document.addEventListener('pointerdown', chromeEvent, true); }
   else if (!on && chromeOn) { chromeOn = false; document.removeEventListener('click', chromeEvent, true); document.removeEventListener('pointerdown', chromeEvent, true); }
+}
+function resetAccum() { if (S) S.fixedAcc = 0; }
+function onPageHide() { resetAccum(); if (S && S.phase === 'play') pause(); }
+function onPageShow() { resetAccum(); }
+function onVisibilityChange() {
+  if (typeof document !== 'undefined' && document.hidden) { resetAccum(); if (S && S.phase === 'play') pause(); }
+  else { resetAccum(); }
+}
+function guardLifecycle(on) {
+  if (on && !lifecycleOn) {
+    lifecycleOn = true;
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  } else if (!on && lifecycleOn) {
+    lifecycleOn = false;
+    window.removeEventListener('pagehide', onPageHide);
+    window.removeEventListener('pageshow', onPageShow);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  }
 }
 /**
  * Fully tears down singleton mini-game listeners and removes mg.css.
@@ -289,6 +317,7 @@ export function disposeListeners() {
   }
   window.removeEventListener('keydown', onKey, true);
   guardChrome(false);
+  guardLifecycle(false);
   if (cssLink) {
     if (cssLink.parentNode && cssLink.parentNode.removeChild) cssLink.parentNode.removeChild(cssLink);
     else if (cssLink.remove) cssLink.remove();
@@ -396,7 +425,7 @@ async function openEntry(sid, g, opts) {
   const isArcade = !!(opts && opts.arcade);
   const mgKey = sid + ':' + g.id;
   if (lastMgKey !== mgKey) { mgStreak = 0; lastMgKey = mgKey; }
-  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeGuardedFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false };
+  S = { sid, g, lvl: L.lvl, phase: 'load', fails: 0, easy: false, tier: 'journeyman', misses: {}, graced: false, arcade: isArcade, camP: L.cam.position.clone(), camL: new THREE.Vector3(), camT: null, feel: makeGuardedFeel(), fov0: L.cam.fov, fov: L.cam.fov, idleT: 0, attract: false, fixedAcc: 0, rewardEmitted: false, _hostSnap: null };
   const fwd = new THREE.Vector3(); L.cam.getWorldDirection(fwd); S.camL.copy(L.cam.position).addScaledVector(fwd, 10);
   document.body.classList.add('mg-on'); $('mg-ui').hidden = false; $('mg-top').hidden = true; A.clearHeld(); if (sfx) { sfx.unlock(); syncMute(); }
   try { S.mod = games[g.file] || (games[g.file] = (await import('./' + g.file + '.js')).default); }
@@ -404,6 +433,66 @@ async function openEntry(sid, g, opts) {
   if (!S) return;
   if (isArcade && window.ABRPG && window.ABRPG.clearArcadeCharge) window.ABRPG.clearArcadeCharge(sid, g.id);
   build(); intro();
+}
+function suspendHostWorld(keep = [], drop = []) {
+  if (!S || !A || !A.L || !A.L.lvl) return false;
+  const L = A.L, scene = L.lvl.scene, rend = A.renderer, cam = L.cam;
+  if (!S._hostSnap) {
+    const clearColor = rend && rend.getClearColor && typeof THREE.Color === 'function' ? rend.getClearColor(new THREE.Color()) : null;
+    S._hostSnap = {
+      fog: scene ? scene.fog : undefined,
+      bg: scene ? scene.background : undefined,
+      clearColor: clearColor ? clearColor.clone() : null,
+      clearAlpha: rend && rend.getClearAlpha ? rend.getClearAlpha() : null,
+      exposure: rend && rend.toneMappingExposure !== undefined ? rend.toneMappingExposure : null,
+      shadow: rend && rend.shadowMap ? { enabled: rend.shadowMap.enabled, auto: rend.shadowMap.autoUpdate } : null,
+      camPos: cam && cam.position ? cam.position.clone() : null,
+      camQuat: cam && cam.quaternion ? cam.quaternion.clone() : null,
+      camFov: cam ? cam.fov : null,
+      focus: typeof document !== 'undefined' ? document.activeElement : null,
+      children: [],
+    };
+  }
+  if (!S.hidden && scene && scene.children) {
+    S.hidden = [];
+    for (const o of scene.children) {
+      if (o === S.root || o.isLight || o.isCamera || (L.hero && o === L.hero.root)) continue;
+      const nm = o.name || '';
+      if ((/^(sky|sea|sea-floor)$/.test(nm) && !drop.includes(nm)) || keep.includes(nm)) continue;
+      o._mgIso = o.visible; o._mgLay = o.layers ? o.layers.mask : 0;
+      o.visible = false; if (o.layers) o.layers.mask = 0;
+      S.hidden.push(o);
+      S._hostSnap.children.push({ o, vis: o._mgIso, mask: o._mgLay });
+    }
+  }
+  if (rend && rend.shadowMap && S._sh == null) {
+    S._sh = { enabled: rend.shadowMap.enabled, auto: rend.shadowMap.autoUpdate };
+    rend.shadowMap.enabled = false; rend.shadowMap.autoUpdate = false;
+  }
+  return true;
+}
+function restoreHostWorld() {
+  if (!S || !A || !A.L || !A.L.lvl) return false;
+  const L = A.L, scene = L.lvl.scene, rend = A.renderer, cam = L.cam, snap = S._hostSnap;
+  if (S.hidden) {
+    for (const o of S.hidden) { o.visible = o._mgIso; if (o.layers) o.layers.mask = o._mgLay; }
+    S.hidden = null;
+  }
+  if (snap) {
+    if (scene && snap.fog !== undefined) scene.fog = snap.fog;
+    if (scene && snap.bg !== undefined) scene.background = snap.bg;
+    if (rend && snap.clearColor && rend.setClearColor) rend.setClearColor(snap.clearColor, snap.clearAlpha != null ? snap.clearAlpha : 1);
+    if (rend && snap.exposure != null) rend.toneMappingExposure = snap.exposure;
+    if (rend && rend.shadowMap && snap.shadow) { rend.shadowMap.enabled = snap.shadow.enabled; rend.shadowMap.autoUpdate = snap.shadow.auto; }
+    if (cam && snap.camPos) cam.position.copy(snap.camPos);
+    if (cam && snap.camQuat) cam.quaternion.copy(snap.camQuat);
+    if (cam && snap.camFov != null) { cam.fov = snap.camFov; if (cam.updateProjectionMatrix) cam.updateProjectionMatrix(); }
+    if (snap.focus && snap.focus.isConnected && typeof snap.focus.focus === 'function') { try { snap.focus.focus(); } catch (e) { /* focus unavailable */ } }
+    S._hostSnap = null;
+  }
+  if (S._sh && rend && rend.shadowMap) { rend.shadowMap.enabled = S._sh.enabled; rend.shadowMap.autoUpdate = S._sh.auto; }
+  S._sh = null;
+  return true;
 }
 function build() {
   const L = A.L, g = S.g, m = S.mod;
@@ -424,21 +513,14 @@ function build() {
     wave(lx, lz, kind = 'salt') { const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return waveHeight(w.x, w.z, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, kind); },
     feel: S.feel,
     rm: reducedMotion,
+    isTouch: () => isTouchUI(),
+    cueText: (label, key = 'E') => (isTouchUI() ? label : (label + ' · ' + key)),
+    sfxEdge: (edgeKey, active, name) => playSfxEdge(edgeKey, active, name),
+    feelSpec: { BUFFER_S, COYOTE_S, HITSTOP_S, SHAKE_S },
+    suspendHostWorld: (keep = [], drop = []) => suspendHostWorld(keep, drop),
+    restoreHostWorld: () => restoreHostWorld(),
     // open-sea / night games: hide the level's own scenery (lights, sky and the hero stay) until the game closes
-    isolate(keep = [], drop = []) {
-      if (S.hidden) return; S.hidden = [];
-      for (const o of L.lvl.scene.children) {
-        if (o === root || o.isLight || o.isCamera || (L.hero && o === L.hero.root)) continue;
-        const nm = o.name || '';
-        if ((/^(sky|sea|sea-floor)$/.test(nm) && !drop.includes(nm)) || keep.includes(nm)) continue;
-        o._mgIso = o.visible; o._mgLay = o.layers.mask; o.visible = false; o.layers.mask = 0; S.hidden.push(o);
-      }
-      // v3.9.1: drop the host shadow cascade while the arena is isolated (restored in teardown)
-      if (A.renderer && A.renderer.shadowMap && S._sh == null) {
-        S._sh = { enabled: A.renderer.shadowMap.enabled, auto: A.renderer.shadowMap.autoUpdate };
-        A.renderer.shadowMap.enabled = false; A.renderer.shadowMap.autoUpdate = false;
-      }
-    },
+    isolate(keep = [], drop = []) { suspendHostWorld(keep, drop); },
     status, meter, msg, actLabel, prompt, flash,
     // v3.13 rails: tagged misses for the recap card, and one multiple-choice history gate per run
     miss(tag) { if (!S || S.attract || !tag) return; S.misses[tag] = (S.misses[tag] || 0) + 1; },
@@ -457,8 +539,7 @@ function teardown() {
   if (!S || !S.root) return;
   try { S.game && S.game.dispose && S.game.dispose(); } catch (e) { }
   try { S.kit && S.kit.dispose(); } catch (e) { }
-  if (S.hidden) { for (const o of S.hidden) { o.visible = o._mgIso; o.layers.mask = o._mgLay; } S.hidden = null; }
-  if (S._sh && A.renderer && A.renderer.shadowMap) { A.renderer.shadowMap.enabled = S._sh.enabled; A.renderer.shadowMap.autoUpdate = S._sh.auto; } S._sh = null;
+  restoreHostWorld();
   if (S.root.parent) S.root.parent.remove(S.root); S.root = null; S.game = null; S.kit = null;
 }
 const starBal = () => { try { const st = window.ABRPG && window.ABRPG.state ? window.ABRPG.state() : null; return st && st.stars ? st.stars.balance : 0; } catch (e) { return 0; } };
@@ -495,7 +576,7 @@ function intro() {
   card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + touchText(m.how) + '</p>' + bestLine + tl + '<p class="pay">' + payLine() + '</p>', btns);
 }
 function play() {
-  hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false;
+  hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.fixedAcc = 0; S.rewardEmitted = false; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false; if (sfx && sfx.resetEdges) sfx.resetEdges();
   $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); status(''); A.clearHeld();
   S.tut = !quiet() && firstPlay() && !S.easy; S.tutT = S.tut ? 4.8 : 0;
   playIris();
@@ -508,20 +589,28 @@ function play() {
 }
 function pause() {
   if (!S || S.phase !== 'play') return;
-  S.phase = 'pause'; prompt(null); meter(null);
+  S.phase = 'pause'; S.fixedAcc = 0; prompt(null); meter(null); A.clearHeld();
+  if (S.game && S.game.onPause) { try { S.game.onPause(); } catch (e) { console.warn('[mg] onPause', e); } }
   card('<h3>⏸ Paused</h3><p>' + (isTouchUI() ? 'Your game is waiting. Tap Resume to continue, or Quit to leave.' : 'Your game is waiting. Press <kbd>E</kbd> to resume, or leave with <kbd>Esc</kbd>.') + '</p>',
     [{ t: touchText('▶ Resume <kbd>E</kbd>'), f: unpause }, { t: touchText(S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Quit <kbd>Esc</kbd>'), cls: 'alt', back: true, f: () => exit() }]);
 }
 function unpause() {
   if (!S || S.phase !== 'pause') return;
-  hideCard(); S.phase = 'play'; $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); A.clearHeld();
+  hideCard(); S.phase = 'play'; S.fixedAcc = 0; $('mg-top').hidden = false; $('mg-act').hidden = false; actLabel(S.mod.act || 'Go'); A.clearHeld();
+  if (S.game && S.game.onResume) { try { S.game.onResume(); } catch (e) { console.warn('[mg] onResume', e); } }
 }
+const resume = unpause;
 function win(summary) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
   if (S.attract) { loopAttract(); return; } S.phase = 'won'; meter(null); $('mg-act').hidden = true;
+  try { S.game && S.game.onEnd && S.game.onEnd(); } catch (e) { console.warn('[mg] onEnd', e); }
   const winTime = S.t > 0 ? Math.round(S.t * 10) / 10 : 0;
   const winOpts = { arcade: !!S.arcade, timeSec: winTime, master: S.tier === 'master' };
-  let res = null; try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
+  let res = null;
+  if (!S.rewardEmitted) {
+    S.rewardEmitted = true;
+    try { res = window.ABRPG.miniGame(S.sid, S.g.id, S.mod.title, winOpts); } catch (e) { console.error(e); }
+  }
   const pay = S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry (0 ⭐ payout · practice quota unchanged)</p>' : !res ? '' : res.first ? '<p class="big">+' + res.stars + ' ⭐ for your first win!</p>' : res.stars ? '<p class="big">+' + res.stars + ' ⭐ practice stars</p>' : '<p class="pay">No more practice stars today, but you can always play for fun.</p>';
   mgStreak++;
   const isReplayWin = !!(res && (S.arcade ? res.arcadeWins > 1 : !res.first));
@@ -547,6 +636,7 @@ function win(summary) {
 function fail(why) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
   if (S.attract) { loopAttract(); return; } S.phase = 'lost'; S.fails++; mgStreak = 0; meter(null); $('mg-act').hidden = true;
+  try { S.game && S.game.onEnd && S.game.onEnd(); } catch (e) { console.warn('[mg] onEnd', e); }
   msg('😅 So close!', 'bad', 1.2); flash('bad'); playSfx('lose'); prompt(null);
   setTimeout(() => { if (!S || S.phase !== 'lost') return;
     let btns;
@@ -584,6 +674,31 @@ const hook = {
   reg: REG, L: () => A && A.L, ctx: () => S && S.ctx, game: () => S && S.game, live: LIVE,
   open: (sid, id, opts) => open(sid, id, opts),
   play: () => S && S.phase === 'intro' && play(), press, quit, exit: () => exit(), pause, unpause,
+  resume, suspendHostWorld, restoreHostWorld,
+  step: (dt = 1 / 60) => step(Math.min(Math.max(0, Number(dt) || 0), MAX_DT), Math.min(Math.max(0, Number(dt) || 0), MAX_DT)),
+  forceTimeout: () => { if (!S || S.phase !== 'play') return false; if (S.game && S.game.forceTimeout) { S.game.forceTimeout(); step(0.016, 0.016); return true; } fail('(timeout)'); return true; },
+  forceWin: () => { if (!S || S.phase !== 'play') return false; if (S.game && S.game.forceWin) { S.game.forceWin(); return true; } win('(test)'); return true; },
+  getDebugState: () => ({
+    active: !!S,
+    phase: S ? S.phase : null,
+    id: S ? S.g.id : null,
+    sid: S ? S.sid : null,
+    tier: S ? S.tier : null,
+    easy: S ? S.easy : null,
+    t: S ? S.t : 0,
+    fixedAcc: S ? (S.fixedAcc || 0) : 0,
+    maxDt: MAX_DT,
+    presses: S ? (S.presses || 0) : 0,
+    hints: S ? (S.hints || 0) : 0,
+    fails: S ? (S.fails || 0) : 0,
+    rewardEmitted: !!(S && S.rewardEmitted),
+    rewardCap: PAY.first,
+    hostSuspended: !!(S && S._hostSnap),
+    hostDrawsWhileActive: S && S._hostSnap ? 0 : null,
+    reducedMotion: reducedMotion(),
+    touch: isTouchUI(),
+    game: S && S.game ? (S.game.getDebugState ? S.game.getDebugState() : (S.game.peek ? S.game.peek() : null)) : null,
+  }),
   cheatWin: () => S && S.phase === 'play' && win('(test)'), cheatLose: () => S && S.phase === 'play' && fail('(test)'),
   card: () => { const c = $('mg-card'); return c.hidden ? null : c.innerText; }, primary: () => S && S.cardPrimary && S.cardPrimary(), back: () => S && S.cardBack && S.cardBack(),
 };

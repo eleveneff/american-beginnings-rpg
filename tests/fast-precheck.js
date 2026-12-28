@@ -119,6 +119,7 @@ async function main() {
   } else {
     console.warn('SKIP  mesh-winding & ring-overlap (require Node >=20 ESM auto-detection; running v' + process.versions.node + ', CI uses Node 22)');
   }
+  runNode([path.join('tests', 'joh-105-107-test.js')], 'joh-105-107');
   runNode([path.join('tests', 'canoe-followups-test.js')], 'canoe-followups');
   runNode([path.join('tests', 'w2-5-best-time-master-test.js')], 'w2-5-best-time-master');
   runNode([path.join('tests', 'save-fixtures-test.js')], 'save-fixtures');

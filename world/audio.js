@@ -273,11 +273,16 @@ function promptHtml() {
     '<div class="snd-ask-btns"><button type="button" class="btn" data-snd="on">Sound on</button>' +
     '<button type="button" class="btn alt" data-snd="off">Sound off</button></div></div></div>';
 }
+function clearWorldHeld() {   // JOH-107: drop held walk keys / stick while the sound prompt is up, and again when it closes
+  try { if (window.__world && typeof window.__world.clearHeld === 'function') window.__world.clearHeld(); }
+  catch (e) { console.warn('[audio] clearHeld', e); }
+}
 export function showPrompt() {
   if (window.__abrpgCharSelect) return;   // v4.3.0: the character screen has its own inline Sound On/Off choice
   if (quiet() || asked || document.getElementById('snd-ask')) return;
   const w = document.createElement('div'); w.innerHTML = promptHtml(); const el = w.firstChild; document.body.appendChild(el);
-  const choose = (v) => { const sl = document.getElementById('snd-vol-ask'); if (sl) vol = Math.max(0, Math.min(1, sl.value / 100)); el.remove(); setOn(v); };
+  clearWorldHeld();
+  const choose = (v) => { const sl = document.getElementById('snd-vol-ask'); if (sl) vol = Math.max(0, Math.min(1, sl.value / 100)); el.remove(); clearWorldHeld(); setOn(v); };
   el.querySelector('[data-snd="on"]').onclick = () => choose(true);
   el.querySelector('[data-snd="off"]').onclick = () => choose(false);
   const sl = document.getElementById('snd-vol-ask'); if (sl) sl.oninput = () => { vol = sl.value / 100; applyVol(); };

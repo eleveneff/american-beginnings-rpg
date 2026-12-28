@@ -3,7 +3,7 @@
 // Virginia's cash crop, and the hard hand labour behind it: indentured servants and, from 1619, enslaved Africans.
 // v3.13: spread. A worm left until it chews a leaf does not vanish: it crawls to the next plant and keeps eating, so one
 // ignored worm can ruin a row. Triage the hungriest worm. Master: 3 leaves, 4 s worms, faster crawl-on, up to 3 at once.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, reducedMotion } from './lib.js';
 
 export default {
   title: 'Hornworm Patrol', icon: '🐛', era: 'Virginia tobacco fields · about 1620', act: 'Pick the hornworm',
@@ -54,7 +54,7 @@ export default {
       plants.push({ x, z, r, c: c + 1, m, mat, worm, flag, fm, t: -1, dmg: 0, ang: a, crawl: 0, fx: 0, fz: 0 });
     }
     const sel = kit.mesh([P(CYL(0.62, 0.62, 0.03, 18), '#ffe066', 0, 0.03, 0)]); root.add(sel);
-    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    const rm = reducedMotion;
     // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
     const fieldCue = kit.label('Virginia Tobacco · 1620', { size: 0.9, bg: 'rgba(42,32,16,.84)', color: '#f6e7bd' }); fieldCue.position.set(-9.5, 4.9, 14.3); root.add(fieldCue);
     const hurryCue = kit.label('Pick first!', { size: 0.55, bg: 'rgba(186,42,24,.9)', color: '#fff8e8' }); hurryCue.visible = false; root.add(hurryCue);
@@ -108,7 +108,7 @@ export default {
               else { ruined++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06); ctx.msg('A leaf got chewed up!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); st();
               if (ruined >= RUIN) { ended = true; for (const w of plants) w.worm.visible = w.flag.visible = false; pend = { t: 1.1, f: () => ctx.lose('The worms chewed ' + ruined + ' leaves. You picked ' + picked + ' of ' + N + '.') }; break; } } } } }
         const near = plants.filter(q => q.t >= 0 && q.crawl <= 0).sort((a, b) => b.t - a.t)[0];
-        if (near && !ended && near.t / LIFE >= 0.62) { hurryCue.visible = true; hurryCue.position.set(near.x, 2.55 + Math.sin(t * 7) * 0.08, near.z); } else hurryCue.visible = false;
+        if (near && !ended && near.t / LIFE >= 0.62) { hurryCue.visible = true; hurryCue.position.set(near.x, 2.55 + (rm() ? 0 : Math.sin(t * 7) * 0.08), near.z); } else hurryCue.visible = false;
         if (near && !ended) ctx.meter(1 - near.t / LIFE, { fill: true, label: '🐛 Hungriest worm' }); else ctx.meter(null);
       },
     };

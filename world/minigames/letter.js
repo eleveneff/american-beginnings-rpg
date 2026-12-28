@@ -5,7 +5,7 @@
 // the Continental Army.
 // v3.14: wind gusts push you sideways; leaving the packed path drains a 🔥 warmth meter (empty = a miss). At the fort, a short
 // courteous dialogue (the history gate). Win or rude, the French still refuse: never invent a French withdrawal.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch } from './lib.js';
 import { chasePose, turnRoll } from './feel.js';
 import { makeToboggan, makeSpeedLines, makeSpray, makeSpring } from './ride.js';
 
@@ -59,7 +59,7 @@ export default {
     const fortLab = kit.label('Fort Le Boeuf · 1753', { size: 0.72, bg: 'rgba(38,26,16,.88)', color: '#f7efd8', font: 'bold 34px Trebuchet MS, sans-serif' });
     fortLab.position.set(-2.2, 2.35, FORT - 0.6); root.add(fortLab);
     CREEKS.forEach((cz, i) => {
-      const cLab = kit.label('Creek ' + (i + 1) + ' · Ford [E]', { size: 0.55, bg: 'rgba(18,52,78,.86)', color: '#e6f7ff', font: 'bold 32px Trebuchet MS, sans-serif' });
+      const cLab = kit.label('Creek ' + (i + 1) + ' · Ford' + (isTouch(ctx) ? '' : ' [E]'), { size: 0.55, bg: 'rgba(18,52,78,.86)', color: '#e6f7ff', font: 'bold 32px Trebuchet MS, sans-serif' });
       cLab.position.set(-2.6, 1.75, cz); root.add(cLab);
     });
     const slopeLab = kit.label('Toboggan Slope ↓', { size: 0.6, bg: 'rgba(28,46,66,.86)', color: '#fff3cc', font: 'bold 32px Trebuchet MS, sans-serif' });

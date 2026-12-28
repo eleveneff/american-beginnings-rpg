@@ -357,7 +357,8 @@
       _pagerKeyFn = null;
     }
   }
-  var _ttsState = { active: false, idx: -1, token: 0 };
+  var _ttsRates = [0.8, 1.0, 1.2];
+  var _ttsState = { active: false, idx: -1, token: 0, rate: 1.0 };
   function splitSentences(text) {
     var s = String(text || "");
     if (!s) return [];
@@ -461,7 +462,7 @@
       var u;
       try { u = new window.SpeechSynthesisUtterance(txt); } catch (e) { stopReadAloud(); return; }
       u.lang = "en-US";
-      u.rate = 0.96;
+      u.rate = _ttsState.rate || 1.0;
       u.onend = function () { if (_ttsState.token === myToken && _ttsState.active) speakAt(i + 1); };
       u.onerror = function () { if (_ttsState.token === myToken) stopReadAloud(); };
       try { window.speechSynthesis.speak(u); } catch (e) { stopReadAloud(); if (typeof toast === "function") toast("Read Aloud couldn't start here.", 2400); }
@@ -1039,6 +1040,7 @@
           '<span class="scroll-pager-dots">' + dotsH + "</span>" +
           '<span class="scroll-pager-tools">' +
           '<button type="button" class="btn alt small scroll-read-toggle" id="b-read-aloud" aria-pressed="false">🔊 Read Aloud</button>' +
+          '<button type="button" class="btn alt small scroll-read-rate" id="b-read-rate" aria-label="Read Aloud speed ' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x">' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x</button>' +
           '<button type="button" class="btn alt small scroll-full-toggle" id="b-scroll-full" aria-expanded="' + (showFull ? "true" : "false") + '">' + (showFull ? "Back to pages" : "Read full scroll") + "</button></span></div>" +
           (showFull ? "" : '<div class="scroll-pager-btns">' +
             '<button type="button" class="btn alt" id="b-page-prev"' + (pageIdx <= 0 ? " disabled" : "") + ">◀ Prev page</button>" +
@@ -1066,6 +1068,7 @@
       on("b-page-prev", goPrevPage);
       on("b-page-next", goNextPage);
       on("b-read-aloud", function () { if (typeof _ttsState !== "undefined" && _ttsState.active) stopReadAloud(); else if (typeof startReadAloud === "function") startReadAloud(); });
+      on("b-read-rate", function () { var cur = _ttsRates.indexOf(_ttsState.rate); _ttsState.rate = _ttsRates[(cur + 1) % _ttsRates.length]; var rb = document.getElementById("b-read-rate"); if (rb) { var lbl = _ttsState.rate.toFixed(1) + "x"; rb.textContent = lbl; rb.setAttribute("aria-label", "Read Aloud speed " + lbl); } if (_ttsState.active && typeof startReadAloud === "function") startReadAloud(); });
       on("b-scroll-full", function () { if (typeof stopReadAloud === "function") stopReadAloud(); showFull = !showFull; renderLesson(); resetScrollTop(); });
       if (usePager && !showFull) {
         var onPagerKey = function (e) {

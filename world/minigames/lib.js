@@ -13,6 +13,9 @@ import { vc, P, M, scatter, tuftGeo, rockGeo } from '../../shared/game-kit/clutt
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const ease = t => t * t * (3 - 2 * t);
+export const reducedMotion = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+export const isTouch = ctx => !!(ctx && ctx.L && ctx.L.touch);
+export const cueText = (label, ctx, key = 'E') => isTouch(ctx) ? label : (label + ' · ' + key);
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // v1.2 (ABRPG v4.1.0): vc, P and M live in eleveneff/game-kit minigame/clutter.js (vendored read-only in shared/game-kit/)

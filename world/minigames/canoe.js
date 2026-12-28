@@ -237,7 +237,8 @@ export default {
 
     // Shared props & single eddy texture/material/geometry (eliminates duplicate ownedTex per spawned eddy)
     const foamRingMat = ownMat(kit.basic({ color: '#fff', transparent: true, opacity: 0.6, depthWrite: false }));
-    const geoRock = (s = 1) => { const g = new THREE.Group(); g.add(ownObj(kit.mesh([P(new THREE.DodecahedronGeometry(0.75 * s, 0), '#7d7a74', 0, 0.15, 0, 0.3, 0.5, 0, 1, 0.7, 1), P(new THREE.DodecahedronGeometry(0.4 * s, 0), '#8e8b84', 0.5 * s, 0.05, 0.3, 0.1, 1, 0)]))); const f = new THREE.Mesh(ownGeo(new THREE.RingGeometry(0.8 * s, 1.15 * s, 16)), foamRingMat); f.rotation.x = -Math.PI / 2; f.position.y = 0.11; g.add(f); return g; };
+    const rockWarnMat = ownMat(kit.basic({ color: '#ff5a4a', transparent: true, opacity: 0.58, depthWrite: false }));
+    const geoRock = (s = 1, rapid = false) => { const g = new THREE.Group(); g.add(ownObj(kit.mesh([P(new THREE.DodecahedronGeometry(0.75 * s, 0), '#7d7a74', 0, 0.15, 0, 0.3, 0.5, 0, 1, 0.7, 1), P(new THREE.DodecahedronGeometry(0.4 * s, 0), '#8e8b84', 0.5 * s, 0.05, 0.3, 0.1, 1, 0)]))); const f = new THREE.Mesh(ownGeo(new THREE.RingGeometry(0.8 * s, 1.15 * s, 16)), rapid ? rockWarnMat : foamRingMat); f.rotation.x = -Math.PI / 2; f.position.y = 0.11; g.add(f); return g; };
     const geoLog = () => ownObj(kit.mesh([P(CYL(0.22, 0.22, 2.4, 8), '#5a3e24', 0, 0.06, 0, 0, 0, Math.PI / 2), P(CYL(0.2, 0.2, 0.02, 8), '#b08a5a', 1.21, 0.06, 0, 0, 0, Math.PI / 2), P(BOX(0.08, 0.08, 0.6), '#4a3220', 0.4, 0.2, 0.2, 0, 0.8)]));
     const geoSpruce = s => ownObj(kit.mesh([P(CYL(0.12, 0.16, 1.2, 5), '#4a3220', 0, 0.6, 0), P(CONE(1.0 * s, 2.4 * s, 7), '#1f4a2e', 0, 1.9 * s, 0), P(CONE(0.75 * s, 1.8 * s, 7), '#2a5a36', 0, 2.8 * s, 0), P(CONE(0.45 * s, 1.2 * s, 7), '#2f6a3a', 0, 3.5 * s, 0)]));
     const geoBank = () => ownObj(kit.mesh([P(new THREE.DodecahedronGeometry(1.6, 1), '#55663a', 0, -0.55, 0, 0, 0.4, 0, 1.3, 0.45, 1.1), P(new THREE.DodecahedronGeometry(0.5, 0), '#7a776f', (Math.random() - 0.5) * 2, 0.05, 0.6, 0.3, 1, 0, 1, 0.7, 1)], { cast: false }));
@@ -245,7 +246,9 @@ export default {
     const wave = ownMat(kit.basic({ color: '#ffffff', transparent: true, opacity: 0.85 })), vMat = ownMat(kit.basic({ color: '#0b2536', transparent: true, opacity: 0.82, depthWrite: false }));
     const geoWaves = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(ownGeo(new THREE.ConeGeometry(0.3 + Math.random() * 0.3, 0.45, 5)), wave); m.position.set((Math.random() - 0.5) * 1.6, 0.14, (Math.random() - 0.5) * 1.2); g.add(m); } return g; };
     const vGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.9, 1.6); s.lineTo(0, -1.2); s.lineTo(0.9, 1.6); s.lineTo(0.45, 1.6); s.lineTo(0, 0.2); s.lineTo(-0.45, 1.6); return ownGeo(new THREE.ShapeGeometry(s)); })();
-    const geoV = () => { const m = new THREE.Mesh(vGeo, vMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.14; m.scale.setScalar(1.3); m.renderOrder = 3; return m; };
+    const vChevMat = ownMat(kit.basic({ color: '#ffd24a', transparent: true, opacity: 0.9, depthWrite: false }));
+    const vChevGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.48, 1.25); s.lineTo(0, -0.55); s.lineTo(0.48, 1.25); s.lineTo(0.26, 1.25); s.lineTo(0, 0.22); s.lineTo(-0.26, 1.25); return ownGeo(new THREE.ShapeGeometry(s)); })();
+    const geoV = () => { const grp = new THREE.Group(); const m = new THREE.Mesh(vGeo, vMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.14; m.scale.setScalar(1.3); m.renderOrder = 3; grp.add(m); const c = new THREE.Mesh(vChevGeo, vChevMat); c.rotation.x = -Math.PI / 2; c.position.y = 0.155; c.scale.setScalar(1.3); c.renderOrder = 4; grp.add(c); return grp; };
     const geoFalls = () => { const g = new THREE.Group(); for (let i = 0; i < 34; i++) { const m = new THREE.Mesh(ownGeo(new THREE.ConeGeometry(0.35 + Math.random() * 0.35, 0.6 + Math.random() * 0.5, 5)), wave); m.position.set((i % 11 - 5) * 0.85 + Math.random() * 0.3, 0.2, (i / 11 | 0) * 1.4); g.add(m); } for (const x of [-3.2, -1.1, 1.3, 3.4]) { const r = geoRock(1.2); r.position.set(x, 0, 1.2 + Math.random()); g.add(r); } return g; };
     const eddyTex = ownTex(kit.canvasTex(128, 128, (x, w) => { x.clearRect(0, 0, w, w); x.strokeStyle = 'rgba(230,250,255,.75)'; x.lineWidth = 5; for (let r = 14; r < 60; r += 13) { x.beginPath(); x.arc(64, 64, r, 0.3 * r, 0.3 * r + 4.2); x.stroke(); } }));
     const eddyMat = ownMat(kit.basic({ map: eddyTex, transparent: true, depthWrite: false, color: '#bff4ff' }));
@@ -291,7 +294,7 @@ export default {
         if (inRapAhead >= 0 && !quiet) {   // white water: rock rows with one safe gap marked by a dark downstream V
           if (inRapAhead !== lastRap) { lastRap = inRapAhead; ctx.msg('🌊 Rapids! Aim for the dark V.', 'info', 2.0); ctx.sfx('water'); }
           if (rowT <= 0) { rowT = easy ? 1.05 : master ? 0.78 : 0.88; const gx = gx0 = clamp(gx0 + (ctx.rnd() - 0.5) * 2.6, -1.8, 1.8), off = master ? 1.95 : 2.1;
-            for (const x of [gx - off, gx + off, gx - off - 1.9, gx + off + 1.9]) if (Math.abs(x) <= W + 0.3) R.add(geoRock(0.95), { x, z: 33, r: 0.66, kind: 'bad', what: 'rock' });
+            for (const x of [gx - off, gx + off, gx - off - 1.9, gx + off + 1.9]) if (Math.abs(x) <= W + 0.3) R.add(geoRock(0.95, true), { x, z: 33, r: 0.66, kind: 'bad', what: 'rock' });
             R.add(geoV(), { x: gx, z: 32.2, kind: 'deco', vee: true }); R.add(geoWaves(4), { x: gx, z: 35, kind: 'deco' }); }
         } else if (sT <= 0 && !quiet) { sT = (easy ? 1.6 : master ? 1.1 : 1.3) + ctx.rnd() * 0.6; const x = (ctx.rnd() - 0.5) * 6; const log = ctx.rnd() < 0.3;
           R.add(log ? geoLog() : geoRock(), { x, z: 33, r: log ? 1.1 : 0.7, kind: 'bad', what: log ? 'log' : 'rock', bob: log ? 0.04 : 0 }); }

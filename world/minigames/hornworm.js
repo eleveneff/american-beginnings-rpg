@@ -3,7 +3,7 @@
 // Virginia's cash crop, and the hard hand labour behind it: indentured servants and, from 1619, enslaved Africans.
 // v3.13: spread. A worm left until it chews a leaf does not vanish: it crawls to the next plant and keeps eating, so one
 // ignored worm can ruin a row. Triage the hungriest worm. Master: 3 leaves, 4 s worms, faster crawl-on, up to 3 at once.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
 
 export default {
   title: 'Hornworm Patrol', icon: '🐛', era: 'Virginia tobacco fields · about 1620', act: 'Pick the hornworm',
@@ -54,6 +54,8 @@ export default {
       plants.push({ x, z, r, c: c + 1, m, mat, worm, flag, fm, t: -1, dmg: 0, ang: a, crawl: 0, fx: 0, fz: 0 });
     }
     const sel = kit.mesh([P(CYL(0.62, 0.62, 0.03, 18), '#ffe066', 0, 0.03, 0)]); root.add(sel);
+    const pickRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.74, 20), kit.basic({ color: '#9ad860', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); pickRing.rotation.x = -Math.PI / 2; pickRing.visible = false; root.add(pickRing);
+    let pickRingT = 0;
     const rm = reducedMotion;
     // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
     const fieldCue = kit.label('Virginia Tobacco · 1620', { size: 0.9, bg: 'rgba(42,32,16,.84)', color: '#f6e7bd' }); fieldCue.position.set(-9.5, 4.9, 14.3); root.add(fieldCue);
@@ -69,7 +71,7 @@ export default {
       else { p.worm.position.set(p.x + Math.cos(ang) * 0.42, 0.9, p.z + Math.sin(ang) * 0.42); p.worm.rotation.set(0, -ang + Math.PI / 2 + Math.sin(t * 4) * 0.15, 0); } p.worm.scale.setScalar(1.6 + k * 0.5); p.flag.visible = p.crawl <= 0; p.flag.position.y = 1.85 + Math.abs(Math.sin(t * 5)) * 0.15; p.flag.rotation.y = t * 3; p.fm.color.setRGB(1, 0.82 - k * 0.6, 0.23 - k * 0.2); };
     const tint = p => { const k = Math.min(1, p.dmg * 0.34 + (p.t > 0 ? p.t / LIFE * 0.4 : 0)); p.mat.color.setRGB(1 - k * 0.1, 1 - k * 0.35, 1 - k * 0.75); };
     return {
-      start() { st(); ctx.actLabel('Pick the hornworm'); ctx.prompt('Walk to a plant with a worm, then press E to pick the hornworm off the leaf.', 3.0); ctx.msg('Pick the hornworms!', 'info', 1.4); },
+      start() { st(); ctx.actLabel('Pick the hornworm'); ctx.prompt(isTouch(ctx) ? 'Walk to a plant with a worm, then tap to pick the hornworm off the leaf.' : 'Walk to a plant with a worm, then press E to pick the hornworm off the leaf.', 3.0); ctx.msg('Pick the hornworms!', 'info', 1.4); },
       bot(lose) { if (pend || ended) return {}; const live = plants.filter(p => p.t >= 0); if (lose || !live.length) return {};
         if (!plants.some(q => q.t >= 0 && q.crawl <= 0) && live.length) { const p = live[0]; const dc = p.c - cc, dr = p.r - cr; return !dc && !dr ? {} : Math.abs(dc) >= Math.abs(dr) ? { x: Math.sign(dc) } : { y: Math.sign(dr) }; }
         const p = live.sort((a, b) => b.t - a.t)[0]; const dc = p.c - cc, dr = p.r - cr;
@@ -80,8 +82,8 @@ export default {
         if (p.t < 0) { if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.045, 0.025); ctx.miss('empty'); ctx.msg('No worm on this plant', 'info', 0.7); return; }
         if (p.crawl > 0) { ctx.msg('Wait, it is still crawling up!', 'info', 0.6); return; }
         p.t = -1; p.worm.visible = false; p.flag.visible = false; picked++; tint(p);
-        wave = 1.0; kit.puff(new THREE.Vector3(p.x, 0.9, p.z), '#9ad860', 6, { spread: 0.3, up: 0.8 }); streak = t - lastPick < 2.6 ? streak + 1 : 1; lastPick = t; if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.05); if (ctx.feel.startShake) ctx.feel.startShake(0.055, 0.03); } ctx.msg(streak >= 3 ? '🔥 ' + streak + ' in a row!' : ['Got it!', 'Plucked!', 'Off you go!', 'Nice catch!'][picked % 4], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); st();
-        if (picked >= N) { ended = true; pend = { t: 1.0, f: () => ctx.win('You picked ' + N + ' hornworms' + (ruined ? ' and lost only ' + ruined + ' leaves' : ' and saved every leaf') + (crawled ? '' : ', and no worm ever reached a second plant') + '. The crop is safe for now.') }; }
+        wave = 1.0; if (!rm()) { pickRingT = 0.38; pickRing.position.set(p.x, 0.06, p.z); pickRing.visible = true; pickRing.scale.setScalar(0.9); } kit.puff(new THREE.Vector3(p.x, 0.9, p.z), '#9ad860', 6, { spread: 0.3, up: 0.8 }); streak = t - lastPick < 2.6 ? streak + 1 : 1; lastPick = t; if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.05); if (ctx.feel.startShake) ctx.feel.startShake(0.055, 0.03); } ctx.msg(streak >= 3 ? '🔥 ' + streak + ' in a row!' : ['Got it!', 'Plucked!', 'Off you go!', 'Nice catch!'][picked % 4], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); st();
+        if (picked >= N) { ended = true; pickRing.visible = false; hurryCue.visible = false; pend = { t: 1.0, f: () => ctx.win('You picked ' + N + ' hornworms' + (ruined ? ' and lost only ' + ruined + ' leaves' : ' and saved every leaf') + (crawled ? '' : ', and no worm ever reached a second plant') + '. The crop is safe for now.') }; }
         else if (!gated && picked >= 6) { gated = true; ctx.gate({ q: 'Tobacco made Virginia rich. Who did much of the hard field work after <b>1619</b>?', a: ['English indentured servants and enslaved Africans', 'Hired workers sent over from France', 'Only the rich planters and their families'], why: 'Indentured servants worked for years to pay for their trip from England. Starting in 1619, Africans who had been captured and enslaved were forced to work the fields. That same year Virginia held the first elected assembly in English America.', cost: 'While you thought, the hungriest worm kept chewing.', done: ok => { if (!ok) { const q = plants.filter(w => w.t >= 0).sort((a, b) => b.t - a.t)[0]; if (q) q.t = Math.min(LIFE - 0.4, q.t + 1.5); } } }); } },
       update(dt, inp) {
         t += dt;
@@ -96,17 +98,18 @@ export default {
         const p = cur(), tx = p.x, tz = p.z - 0.6, d = Math.hypot(tx - hx, tz - hz), sp = Math.min(d, dt * 6.8);
         if (d > 1e-3) { hx += (tx - hx) / d * sp; hz += (tz - hz) / d * sp; }
         ctx.placeHero(hx, 0, hz, d > 0.05 ? Math.atan2(tx - hx, tz - hz) : 0, d > 0.05 ? 2.5 : 0);
-        sel.position.set(p.x, 0, p.z); sel.scale.setScalar(1 + Math.sin(t * 6) * 0.05);
+        sel.position.set(p.x, 0, p.z); sel.scale.setScalar(rm() ? 1 : 1 + Math.sin(t * 6) * 0.05);
+        if (pickRingT > 0) { pickRingT = Math.max(0, pickRingT - dt); const k = 1 - pickRingT / 0.38; pickRing.scale.setScalar(0.9 + k * 1.15); pickRing.material.opacity = (1 - k) * 0.85; if (pickRingT <= 0) pickRing.visible = false; }
         // worms grow and chew
         if (!ended) { spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = (easy ? 2.0 : master ? 1.35 : 1.6) - Math.min(0.5, picked * 0.04); }
-          for (const q of plants) { if (q.t < 0) continue; if (q.crawl > 0) { q.crawl = Math.max(0, q.crawl - dt); wormAt(q); continue; } q.t += dt; wormAt(q); tint(q); { const k = q.t / LIFE; q.worm.scale.setScalar(1 + (k > 0.6 ? 0.12 * Math.abs(Math.sin(t * (6 + 14 * k))) : 0)); }   // hungry worms wriggle faster
+          for (const q of plants) { if (q.t < 0) continue; if (q.crawl > 0) { q.crawl = Math.max(0, q.crawl - dt); wormAt(q); continue; } q.t += dt; wormAt(q); tint(q); { const k = q.t / LIFE; q.worm.scale.setScalar(1 + (!rm() && k > 0.6 ? 0.12 * Math.abs(Math.sin(t * (6 + 14 * k))) : 0)); }   // hungry worms wriggle faster
             if (q.t >= LIFE) { q.t = -1; q.worm.visible = false; q.flag.visible = false; q.dmg++; tint(q); kit.puff(new THREE.Vector3(q.x, 0.8, q.z), '#8a7a3a', 8, { spread: 0.4, up: 0.5 }); ctx.miss('chewed');
               // crawl on: the worm leaves the chewed leaf for a free neighbour, still hungry (not after the run is over)
               const nb = plants.filter(o => o.t < 0 && Math.abs(o.r - q.r) + Math.abs(o.c - q.c) === 1).sort((a, b) => a.dmg - b.dmg);
               if (nb.length && ruined + 1 < RUIN) { const o = nb[0], ang = q.ang + 3.15; o.t = LIFE * REST; o.crawl = CRAWL; o.fx = q.x + Math.cos(ang) * 0.42; o.fz = q.z + Math.sin(ang) * 0.42; o.worm.visible = true; wormAt(o); crawled++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.06, 0.035); ctx.miss('spread'); ctx.prompt('🐛 It crawled to the next plant and is still hungry!', 1.8); }
               if (ctx.grace('A leaf got chewed up! Go for the hungriest worm first — this first loss does not count.')) { st(); }
               else { ruined++; if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06); ctx.msg('A leaf got chewed up!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); st();
-              if (ruined >= RUIN) { ended = true; for (const w of plants) w.worm.visible = w.flag.visible = false; pend = { t: 1.1, f: () => ctx.lose('The worms chewed ' + ruined + ' leaves. You picked ' + picked + ' of ' + N + '.') }; break; } } } } }
+              if (ruined >= RUIN) { ended = true; pickRing.visible = false; hurryCue.visible = false; for (const w of plants) w.worm.visible = w.flag.visible = false; pend = { t: 1.1, f: () => ctx.lose('The worms chewed ' + ruined + ' leaves. You picked ' + picked + ' of ' + N + '.') }; break; } } } } }
         const near = plants.filter(q => q.t >= 0 && q.crawl <= 0).sort((a, b) => b.t - a.t)[0];
         if (near && !ended && near.t / LIFE >= 0.62) { hurryCue.visible = true; hurryCue.position.set(near.x, 2.55 + (rm() ? 0 : Math.sin(t * 7) * 0.08), near.z); } else hurryCue.visible = false;
         if (near && !ended) ctx.meter(1 - near.t / LIFE, { fill: true, label: '🐛 Hungriest worm' }); else ctx.meter(null);

@@ -4,7 +4,7 @@
 // History: June 17, 1775. The battle called Bunker Hill was fought on Breed's Hill. Tradition
 // gives "don't fire until you see the whites of their eyes" to Prescott or Putnam. The British
 // took the hill on the third attack, at a cost of about 1,000 killed or wounded.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, person, tuftGeo, rockGeo, rng, cueText, isTouch } from './lib.js';
 
 export default {
   title: 'Hold the Hill', icon: '⛰️', era: "Breed's Hill · June 17, 1775", act: 'Fire when the needle is green',
@@ -89,7 +89,7 @@ export default {
     return {
       start() {
         st(); ctx.actLabel('Fire when the needle is green');
-        ctx.prompt('Wait until the needle is in the green, then press E or Space to fire a volley. The first wave is slower.', 3.4);
+        ctx.prompt(isTouch(ctx) ? 'Wait until the needle is in the green, then tap to fire a volley. The first wave is slower.' : 'Wait until the needle is in the green, then press E or Space to fire a volley. The first wave is slower.', 3.4);
         ctx.msg('Hold your fire until you see the whites of their eyes!', 'info', 1.8);
       },
       bot(lose) {

@@ -159,10 +159,10 @@ export default {
           else { warm = Math.min(1, warm + 0.12 * dt); slipT = 0; }
           if (warm <= 0) { fail('Too cold! Gist pulls you back onto the packed path.', 'cold'); px = 0; warm = 0.5; }
           stepT += dt; if (stepT > 0.42) { stepT = 0; ctx.sfx('snow'); }
-          if (ci < 3 && pz >= CREEKS[ci] - 0.35) { phase = 'ford'; nd = 0; nv = 1; pz = CREEKS[ci] - 0.2; ctx.actLabel('Ford the creek'); ctx.prompt('Press E to ford the creek — when the needle is in the green.', 2.8); ctx.sfx('wind'); }
+          if (ci < 3 && pz >= CREEKS[ci] - 0.35) { phase = 'ford'; nd = 0; nv = 1; pz = CREEKS[ci] - 0.2; ctx.actLabel('Ford the creek'); ctx.prompt(isTouch(ctx) ? 'Tap Ford the creek — when the needle is in the green.' : 'Press E to ford the creek — when the needle is in the green.', 2.8); ctx.sfx('wind'); }
           if (ci >= 3 && !slid && pz >= SL0) { phase = 'slide'; slid = true; sv = 5; sx = 0; sled.visible = true; ctx.actLabel('Steer the toboggan', 'A/S'); ctx.sfx('wind');
             ctx.msg('🛷 A snow-country toboggan hauls the packs down the slope. Steer round the stumps!', 'info', 2.6); ctx.prompt('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.', 3.4); }
-          if (ci >= 3 && pz >= FORT - 0.4) { phase = 'fort'; pz = FORT - 0.2; ctx.actLabel('Deliver the letter'); ctx.prompt('Press E to deliver the letter to the commandant.', 3.2); }
+          if (ci >= 3 && pz >= FORT - 0.4) { phase = 'fort'; pz = FORT - 0.2; ctx.actLabel('Deliver the letter'); ctx.prompt(isTouch(ctx) ? 'Tap Deliver the letter to the commandant.' : 'Press E to deliver the letter to the commandant.', 3.2); }
         } else if (phase === 'slide') {
           sx = clamp(sx + ((-(inp.x || 0)) - sx) * Math.min(1, dt * 7.5), -1, 1);
           sv = Math.min(master ? 11.5 : easy ? 8.5 : 10, sv + (easy ? 2.4 : 3.2) * dt);   // a push downhill: speed builds up

@@ -94,4 +94,5 @@ body.touch #mg-card kbd,body.touch #mg-prompt kbd{opacity:.9;font-size:.75rem;pa
   #mg-act{transition:none}
   #mg-act:active,#mg-act.hit{transform:translateY(3px)}
   #mg-iris,#mg-iris.in,#mg-burst,#mg-burst .mb-s{animation:none!important;display:none!important}
+  #mg-flash,#mg-flash.good,#mg-flash.bad{animation:none!important;background:transparent!important}
 }

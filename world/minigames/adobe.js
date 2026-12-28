@@ -1,7 +1,7 @@
 // Mini-game s4 · Make Adobe Bricks. Three steps per brick: stop the mixing needle in the green (mud just right), tap to pack
 // the wooden mold, then lift the mold at the right moment. Three bricks. History: Pueblo peoples built with mud long before
 // the Spanish came; Spanish settlers brought wooden brick molds; Santa Fe (about 1610) and its Palace of the Governors.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText, isTouch } from './lib.js';
 
 export default {
   title: 'Make Adobe Bricks', icon: '🧱', era: 'Spanish New Mexico · Santa Fe, about 1610', act: 'Mix the mud',
@@ -51,11 +51,12 @@ export default {
     const newZone = () => { const c = 0.3 + ctx.rnd() * 0.4, w = zW(); zone = [c - w / 2, c + w / 2]; };
     const setStep = s => { step = s; nd = 0; nv = 1; packs = 0; packT = 0; lift = 0;
       if (s === 'mix') { newZone(); fill = 0; } ctx.actLabel({ mix: 'Mix the mud', pack: 'Pack the mold', lift: 'Lift the brick' }[s]);
-      ctx.prompt({ mix: 'Press E to mix the mud when the needle is in the green.', pack: 'Tap E quickly to pack the mold tight.', lift: 'Press E to lift the brick when the needle is in the green.' }[s], 2.8); };
+      ctx.prompt({ mix: isTouch(ctx) ? 'Tap Mix the mud when the needle is in the green.' : 'Press E to mix the mud when the needle is in the green.', pack: isTouch(ctx) ? 'Tap Pack the mold quickly to pack the mold tight.' : 'Tap E quickly to pack the mold tight.', lift: isTouch(ctx) ? 'Tap Lift the brick when the needle is in the green.' : 'Press E to lift the brick when the needle is in the green.' }[s], 2.8); };
     const st = () => ctx.status('🧱 ' + brick + '/' + N + ' bricks · ' + { mix: '🥣 Mix', pack: '👐 Pack', lift: '⬆️ Lift' }[step] + ' · ❌ ' + bad + '/' + BAD + ' · ⏱ ' + Math.max(0, Math.ceil(TIME - t)));
     const mx = () => SPOTS[spot];
     const place = () => { mold.position.set(mx(), 0, MZ); mud.position.set(mx(), 0.01, MZ); mud.scale.y = Math.max(0.001, fill * 0.18); mud.visible = fill > 0.01; tamp.position.set(mx(), 0.6, MZ - 0.05); tamp.visible = step === 'pack';
-      Object.entries(cueSign).forEach(([k, s]) => { s.visible = !ended && !pend && k === step; s.position.set(mx(), k === 'pack' ? 1.18 : 0.78, MZ); }); };
+      if (ended || pend) { hideCues(); return; }
+      Object.entries(cueSign).forEach(([k, s]) => { s.visible = k === step; s.position.set(mx(), k === 'pack' ? 1.18 : 0.78, MZ); }); };
     const hero = () => ctx.placeHero(mx() - 0.95, 0, MZ + 0.15, Math.PI / 2 - 0.2); hero();
     const camSet = snap => ctx.cam(mx() + 0.35, 2.3, MZ - 2.0, mx() - 0.15, 0.1, MZ + 0.7, snap);
     camSet(true); setStep('mix'); place();
@@ -64,7 +65,7 @@ export default {
       bad++; ctx.msg(why, 'bad', 1.2); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); } kit.puff(new THREE.Vector3(-4.2, 0.4, 3.6), '#8a6038', 8, { spread: 0.6, up: 0.8 }); st();
       if (bad >= BAD) { ended = true; hideCues(); pend = { t: 0.9, f: () => ctx.lose('Too many batches went wrong. You made ' + brick + ' of ' + N + ' bricks.') }; } };
     return {
-      start() { st(); setStep('mix'); ctx.prompt('Press E to mix the mud when the needle is in the green.', 3.0); ctx.msg('Brick 1: mix the mud', 'info', 1.4); },
+      start() { st(); setStep('mix'); ctx.prompt(isTouch(ctx) ? 'Tap Mix the mud when the needle is in the green.' : 'Press E to mix the mud when the needle is in the green.', 3.0); ctx.msg('Brick 1: mix the mud', 'info', 1.4); },
       bot(lose) { if (pend || ended) return {};
         if (step === 'pack') return { press: !lose && packT > 0.12 };
         const c = (zone[0] + zone[1]) / 2; if (lose) return { press: Math.abs(nd - c) > 0.35 && nd > 0.05 && nd < 0.95 };
@@ -93,10 +94,10 @@ export default {
         if (step === 'mix' || step === 'lift') { const sp = step === 'mix' ? ((easy ? 0.5 : 0.62) * (brick === 0 ? 0.85 : 1)) : (easy ? 0.45 : 0.58); nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
           ctx.meter(nd, { zone, label: step === 'mix' ? 'too dry ← mix → too wet' : 'too soon ← lift → too late' }); }
         else ctx.meter(packs / PACK, { fill: true, label: 'Tap to pack! ' + packs + '/' + PACK });
+        if (t >= TIME) { ended = true; hideCues(); st(); return ctx.lose('The sun went down before the bricks were done. You made ' + brick + ' of ' + N + '.'); }
         if (step === 'lift') mold.position.y = 0;
         place(); hero();
         st();
-        if (t >= TIME) { ended = true; hideCues(); return ctx.lose('The sun went down before the bricks were done. You made ' + brick + ' of ' + N + '.'); }
       },
     };
   }

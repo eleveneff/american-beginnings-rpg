@@ -2,7 +2,7 @@
 // Each bucket reaches her hands: press E as it arrives to pass it on. Twelve good passes put the fire out.
 // History: Benjamin Franklin's fire-safety letter (1735: "An ounce of prevention is worth a pound of cure") and the Union
 // Fire Company he founded in Philadelphia in 1736, volunteers who each kept leather fire buckets at home.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText, isTouch } from './lib.js';
 
 export default {
   title: "Franklin's Bucket Brigade", icon: '🪣', era: 'Philadelphia · 1736', act: 'Pass the bucket',
@@ -53,7 +53,7 @@ export default {
     const handY = x => 0.68 + Math.abs(Math.sin(x * Math.PI)) * 0.25;
     const end = (win) => { ended = true; for (const b of bk) b.m.visible = false; pend = { t: 1.1, f: () => win ? ctx.win('Twelve buckets, passed hand to hand, and the fire is out. The houses next door are safe!') : ctx.lose('Too many buckets spilled. The neighbours will keep the fire from spreading; try again!') }; };
     return {
-      start() { st(); ctx.actLabel('Pass the bucket'); ctx.prompt('Press E to pass the bucket when it reaches your hands (the needle in the green).', 3.0); ctx.msg('Here come the buckets!', 'info', 1.4); },
+      start() { st(); ctx.actLabel('Pass the bucket'); ctx.prompt(isTouch(ctx) ? 'Tap Pass the bucket when it reaches your hands (the needle in the green).' : 'Press E to pass the bucket when it reaches your hands (the needle in the green).', 3.0); ctx.msg('Here come the buckets!', 'info', 1.4); },
       bot(lose) { if (pend || ended || lose || cool > 0) return {}; return { press: bk.some(b => b.s === 'in' && Math.abs(b.x - HX) < W * 0.7) }; },
       action() { if (ended || pend || cool > 0 || done >= N) return;
         const b = bk.filter(b => b.s === 'in').sort((a, c) => Math.abs(a.x - HX) - Math.abs(c.x - HX))[0];

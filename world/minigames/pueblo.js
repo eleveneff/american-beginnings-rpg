@@ -2,7 +2,7 @@
 // down on the course below. Land it mostly on top and it sticks; too far off and it tumbles (a gentle miss).
 // History: Ancestral Puebloans at Chaco Canyon (about 850–1150) built great houses like Pueblo Bonito: hundreds of rooms,
 // four to five stories, shaped sandstone set in mud mortar, roof beams carried by hand from distant mountain forests.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, cueText, isTouch } from './lib.js';
 
 export default {
   title: 'Build a Pueblo Wall', icon: '🧱', era: 'Ancestral Puebloans · Chaco Canyon, about 850–1150', act: 'Set the stone',
@@ -56,7 +56,7 @@ export default {
     let camY = 0; const camSet = (snap) => ctx.cam(-1.4, camY + 3.0, -1.6, 0, camY + 0.7, WZ + 2, snap);
     camSet(true); newStone();
     return {
-      start() { st(); ctx.actLabel('Set the stone'); ctx.prompt('Press E to set the stone when it lines up with the course below.', 3.0); ctx.msg('Set each stone on the course below', 'info', 1.6); },
+      start() { st(); ctx.actLabel('Set the stone'); ctx.prompt(isTouch(ctx) ? 'Tap Set the stone when it lines up with the course below.' : 'Press E to set the stone when it lines up with the course below.', 3.0); ctx.msg('Set each stone on the course below', 'info', 1.6); },
       bot(lose) { if (!mv || pend || ended) return {}; const off = mx - cx; return { press: lose ? Math.abs(off) > TOL * 1.4 && Math.abs(off) < TOL * 1.8 : Math.abs(off) < W * 0.08 }; },
       action() { if (ended || pend || !mv) return; drops++;
         const off = mx - cx;

@@ -1,6 +1,6 @@
 // Mini-game s5 · Raise the Palisade. Carry an upright log along the trench (A/S); it sways when you start and stop.
 // Press E over the glowing gap while the log stands straight to drop it in. Six gaps. History: James Fort, Jamestown, 1607.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, cueText, isTouch } from './lib.js';
 
 export default {
   title: 'Raise the Palisade', icon: '🪵', era: 'Jamestown, Virginia · June 1607', act: 'Drop the log',
@@ -64,7 +64,7 @@ export default {
       if (miss >= MISS) { ended = true; arrow.visible = glow.visible = cueDrop.visible = cueGap.visible = false; pend = { t: 1.1, f: () => ctx.lose('Too many logs toppled. You set ' + done + ' of ' + N + '.') }; return; }
       pend = { t: 0.9, f: () => { log = mkLog(); th = 0; w = 0; holdLog(); } }; };
     return {
-      start() { st(); ctx.actLabel('Drop the log'); ctx.prompt('Steer to the glowing gap, then press E to drop the log when the needle is in the green.', 3.2); ctx.msg('Carry the log to the glowing gap', 'info', 1.6); },
+      start() { st(); ctx.actLabel('Drop the log'); ctx.prompt(isTouch(ctx) ? 'Steer to the glowing gap, then tap Drop the log when the needle is in the green.' : 'Steer to the glowing gap, then press E to drop the log when the needle is in the green.', 3.2); ctx.msg('Carry the log to the glowing gap', 'info', 1.6); },
       bot(lose) { if (pend || ended || drop || !log) return {}; const d = hx - tx();
         if (lose) return { x: Math.abs(d) < 1.2 ? (d >= 0 ? 1 : -1) : 0, press: Math.abs(d) > 1.0 };
         const x = Math.abs(d) > 0.05 ? clamp(d * 1.6, -1, 1) : 0; return { x: Math.abs(x) < 0.35 && Math.abs(d) > 0.05 ? Math.sign(x) : x, press: Math.abs(d) < TOL * 0.5 && Math.abs(th) < TILT * 0.5 && Math.abs(v) < 0.2 }; },

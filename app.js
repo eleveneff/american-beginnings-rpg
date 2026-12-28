@@ -435,7 +435,7 @@
     syncReadBtn();
   }
   try { window.addEventListener("pagehide", stopReadAloud); } catch (e) { }
-  function startReadAloud() {
+  function startReadAloud(startIdx) {
     if (typeof window === "undefined" || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== "function") {
       if (typeof toast === "function") toast("Read Aloud isn't available in this browser.", 2400);
       return false;
@@ -445,14 +445,16 @@
       if (typeof toast === "function") toast("Nothing on this page to read aloud.", 2000);
       return false;
     }
+    var idx0 = (typeof startIdx === "number" && startIdx >= 0 && startIdx < spans.length) ? Math.floor(startIdx) : 0;
     stopReadAloud();
     var myToken = _ttsState.token;
     _ttsState.active = true;
-    _ttsState.idx = 0;
+    _ttsState.idx = idx0;
     syncReadBtn();
     function speakAt(i) {
       if (!_ttsState.active || _ttsState.token !== myToken) return;
       if (i >= spans.length) { stopReadAloud(); return; }
+      _ttsState.idx = i;
       clearReadHighlights();
       var el = spans[i];
       el.classList.add("is-speaking");
@@ -467,7 +469,7 @@
       u.onerror = function () { if (_ttsState.token === myToken) stopReadAloud(); };
       try { window.speechSynthesis.speak(u); } catch (e) { stopReadAloud(); if (typeof toast === "function") toast("Read Aloud couldn't start here.", 2400); }
     }
-    speakAt(0);
+    speakAt(idx0);
     return true;
   }
   function show(html, opts) { stopReadAloud(); clearPagerKeys(); vidTimers.forEach(clearInterval); vidTimers = []; $screen.innerHTML = html; wireVideos($screen); if (opts && opts.noSmooth) { try { window.scrollTo(0, 0); } catch (e) { } } else { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { } } window.__abrpgCharSelect = false; }
@@ -1040,7 +1042,7 @@
           '<span class="scroll-pager-dots">' + dotsH + "</span>" +
           '<span class="scroll-pager-tools">' +
           '<button type="button" class="btn alt small scroll-read-toggle" id="b-read-aloud" aria-pressed="false">🔊 Read Aloud</button>' +
-          '<button type="button" class="btn alt small scroll-read-rate" id="b-read-rate" aria-label="Read Aloud speed ' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x">' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x</button>' +
+          '<button type="button" class="btn alt small scroll-read-rate" id="b-read-rate" aria-label="Read Aloud speed ' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x">' + ((typeof _ttsState !== "undefined" && _ttsState && _ttsState.rate) || 1.0).toFixed(1) + 'x</button><span id="b-read-rate-hint" class="scroll-read-rate-hint" role="status" aria-live="polite"></span>' +
           '<button type="button" class="btn alt small scroll-full-toggle" id="b-scroll-full" aria-expanded="' + (showFull ? "true" : "false") + '">' + (showFull ? "Back to pages" : "Read full scroll") + "</button></span></div>" +
           (showFull ? "" : '<div class="scroll-pager-btns">' +
             '<button type="button" class="btn alt" id="b-page-prev"' + (pageIdx <= 0 ? " disabled" : "") + ">◀ Prev page</button>" +
@@ -1068,7 +1070,7 @@
       on("b-page-prev", goPrevPage);
       on("b-page-next", goNextPage);
       on("b-read-aloud", function () { if (typeof _ttsState !== "undefined" && _ttsState.active) stopReadAloud(); else if (typeof startReadAloud === "function") startReadAloud(); });
-      on("b-read-rate", function () { var cur = _ttsRates.indexOf(_ttsState.rate); _ttsState.rate = _ttsRates[(cur + 1) % _ttsRates.length]; var rb = document.getElementById("b-read-rate"); if (rb) { var lbl = _ttsState.rate.toFixed(1) + "x"; rb.textContent = lbl; rb.setAttribute("aria-label", "Read Aloud speed " + lbl); } if (_ttsState.active && typeof startReadAloud === "function") startReadAloud(); });
+      on("b-read-rate", function () { var wasActive = _ttsState.active, curIdx = _ttsState.idx, cur = _ttsRates.indexOf(_ttsState.rate); _ttsState.rate = _ttsRates[(cur + 1) % _ttsRates.length]; var lbl = _ttsState.rate.toFixed(1) + "x", rb = document.getElementById("b-read-rate"); if (rb) { rb.textContent = lbl; rb.setAttribute("aria-label", "Read Aloud speed " + lbl); } var hint = document.getElementById("b-read-rate-hint"); if (hint) { hint.textContent = "Speed " + lbl; hint.classList.add("is-on"); clearTimeout(hint._t); hint._t = setTimeout(function () { hint.classList.remove("is-on"); hint.textContent = ""; }, 1100); } if (wasActive && typeof startReadAloud === "function") startReadAloud(curIdx >= 0 ? curIdx : 0); });
       on("b-scroll-full", function () { if (typeof stopReadAloud === "function") stopReadAloud(); showFull = !showFull; renderLesson(); resetScrollTop(); });
       if (usePager && !showFull) {
         var onPagerKey = function (e) {
@@ -2031,6 +2033,8 @@
     on("b-market", function () { market(); }); on("b-map", home);
     renderHero();
   }
+  var _seenBadges = {};
+  function _isNewBadge(key, earned) { if (!earned || _seenBadges[key]) return false; _seenBadges[key] = true; return true; }
   function campBadges() {
     closeModal(); setWorld(null);
     var earnedBy = {};
@@ -2041,11 +2045,11 @@
     var totalComp = C.sections.length + 1;
     var earnedComp = Object.keys(earnedBy).length;
     var compCards = C.sections.map(function (s) {
-      var b = earnedBy[s.id];
-      return '<div class="cb-card' + (b ? " earned" : " locked") + '"><div class="cb-ic">' + (b ? b.icon : "🔒") + '</div><div class="cb-name">' + esc(s.badge ? s.badge.name : s.title) + '</div><div class="cb-sub">' + (b ? "Earned " + fmtDate(b.at) : "Master " + esc(s.title)) + "</div></div>";
+      var b = earnedBy[s.id], bNew = _isNewBadge("sec:" + s.id, !!b);
+      return '<div class="cb-card' + (b ? " earned" + (bNew ? " is-new" : "") : " locked") + '"><div class="cb-ic">' + (b ? b.icon : "🔒") + '</div><div class="cb-name">' + esc(s.badge ? s.badge.name : s.title) + '</div><div class="cb-sub">' + (b ? "Earned " + fmtDate(b.at) : "Master " + esc(s.title)) + "</div></div>";
     }).join("");
-    var finB = earnedBy["final"];
-    compCards += '<div class="cb-card' + (finB ? " earned" : " locked") + '"><div class="cb-ic">' + (finB ? finB.icon : "🔒") + '</div><div class="cb-name">' + esc(C.final.badge ? C.final.badge.name : C.final.title) + '</div><div class="cb-sub">' + (finB ? "Earned " + fmtDate(finB.at) : "Pass the Grand Trial") + "</div></div>";
+    var finB = earnedBy["final"], finNew = _isNewBadge("sec:final", !!finB);
+    compCards += '<div class="cb-card' + (finB ? " earned" + (finNew ? " is-new" : "") : " locked") + '"><div class="cb-ic">' + (finB ? finB.icon : "🔒") + '</div><div class="cb-name">' + esc(C.final.badge ? C.final.badge.name : C.final.title) + '</div><div class="cb-sub">' + (finB ? "Earned " + fmtDate(finB.at) : "Pass the Grand Trial") + "</div></div>";
     var milestones = [
       { ic: "🔥", name: "Quick Spark", desc: "5 correct answers", done: S.totalCorrect >= 5 },
       { ic: "📘", name: "Rising Scholar", desc: "25 correct answers", done: S.totalCorrect >= 25 },
@@ -2055,7 +2059,8 @@
       { ic: "🏅", name: "Master Medalist", desc: "Clear 1 Master mini-game", done: mgMaster >= 1 }
     ];
     var streakCards = milestones.map(function (m) {
-      return '<div class="cb-card' + (m.done ? " earned" : " locked") + '"><div class="cb-ic">' + (m.done ? m.ic : "🔒") + '</div><div class="cb-name">' + esc(m.name) + '</div><div class="cb-sub">' + esc(m.desc) + (m.done ? " · ✓" : "") + "</div></div>";
+      var mNew = _isNewBadge("ms:" + m.name, !!m.done);
+      return '<div class="cb-card' + (m.done ? " earned" + (mNew ? " is-new" : "") : " locked") + '"><div class="cb-ic">' + (m.done ? m.ic : "🔒") + '</div><div class="cb-name">' + esc(m.name) + '</div><div class="cb-sub">' + esc(m.desc) + (m.done ? " · ✓" : "") + "</div></div>";
     }).join("");
     var h = '<div class="panel camp-badges">' +
       '<div class="camp-tabs" role="tablist" aria-label="Character and Camp Badges">' +

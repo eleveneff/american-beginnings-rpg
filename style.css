@@ -506,8 +506,13 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   .scroll-pager-btns .btn{flex:1 1 0;min-width:0;min-height:44px;padding:.4rem .45rem;font-size:.88rem;white-space:nowrap}
 }
 @media (max-height:500px) and (orientation:landscape){
-  .panel.scroll-paged{padding-bottom:1rem}
+  .panel.scroll-paged{padding-bottom:1rem;scroll-margin-top:3.75rem}
+  .scroll-pager{margin-top:.5rem;scroll-margin-top:3.75rem}
   .scroll-pager.is-sticky{position:static;bottom:auto}
+  .scroll-pager-meta{gap:.3rem .45rem}
+  .scroll-pager-tools{flex-wrap:nowrap;gap:.28rem;max-width:100%;align-items:center}
+  .scroll-read-toggle,.scroll-full-toggle,.scroll-read-rate{min-height:44px;padding:.24rem .44rem;font-size:.78rem;white-space:nowrap}
+  .scroll-read-rate-hint{flex:0 0 auto;font-size:.72rem;white-space:nowrap}
 }
 /* ---------- Camp Badges separate tab (JOH-59) ---------- */
 .camp-tabs{display:flex;gap:.45rem;margin:0 0 .85rem;border-bottom:2px solid rgba(122,84,40,.28);padding-bottom:.45rem;flex-wrap:wrap}

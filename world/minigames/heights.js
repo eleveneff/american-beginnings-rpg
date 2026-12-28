@@ -5,7 +5,7 @@
 // Britain's war debt and colonial officers like Washington were steps on the road to independence.
 // v3.14: near the cove a French sentry on the dark bank (a lantern; voice only, no new people) calls "Qui vive?". The
 // history gate: a Highland officer answers in French that they are provision boats (the attested ruse). Wrong = a miss.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, reducedMotion } from './lib.js';
 
 export default {
   title: 'Scale the Heights of Abraham', icon: '⛰️', era: 'Quebec · 12–13 September 1759', act: 'Steer to the cove',

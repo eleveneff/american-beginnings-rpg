@@ -194,7 +194,39 @@ function ensureUi() {
   }
   syncMute();
 }
-function hint() { if (!S) return; S.hints = (S.hints || 0) + 1; msg('💡 ' + (S.mod.hint || 'Take your time!'), 'info', 5); }
+const isTouchUI = () => !!(A && A.L && A.L.touch);
+function touchText(s) {
+  if (!isTouchUI() || !s) return s || '';
+  return String(s)
+    .replace(/\s*<kbd>Esc<\/kbd>/gi, '')
+    .replace(/press\s+<kbd>E<\/kbd>\s+or\s+<kbd>Space<\/kbd>\s*\(or the ✋ button\)/gi, 'tap the button')
+    .replace(/press\s+<kbd>E<\/kbd>\s+or\s+<kbd>Space<\/kbd>/gi, 'tap')
+    .replace(/press\s+E\s+or\s+Space/gi, 'tap')
+    .replace(/tap\s+<kbd>E<\/kbd>\s+fast/gi, 'tap fast')
+    .replace(/tap\s+<kbd>E<\/kbd>/gi, 'tap')
+    .replace(/\bPress\s+<kbd>E<\/kbd>/g, 'Tap')
+    .replace(/\bpress\s+<kbd>E<\/kbd>/g, 'tap')
+    .replace(/then\s+<kbd>E<\/kbd>\s+again/gi, 'then tap again')
+    .replace(/\s*<kbd>E<\/kbd>/gi, '')
+    .replace(/\bPress\s+E\b/g, 'Tap')
+    .replace(/\bpress\s+E\b/g, 'tap')
+    .replace(/\btap\s+E\s+fast\b/gi, 'tap fast')
+    .replace(/<kbd>W<\/kbd>\s*<kbd>[AZ]<\/kbd>\s*<kbd>[AZ]<\/kbd>\s*<kbd>S<\/kbd>\s*\(or (?:the )?arrows\)/gi, 'the touch pad')
+    .replace(/<kbd>W<\/kbd>\s*<kbd>[AZ]<\/kbd>\s*<kbd>[AZ]<\/kbd>\s*<kbd>S<\/kbd>/gi, 'the touch pad')
+    .replace(/\bW\s*Z\s*A\s*S\b/g, 'the touch pad')
+    .replace(/Hold\s+<kbd>W<\/kbd>\s*\(▲\)/gi, 'Hold ▲')
+    .replace(/Hold\s+W\s*\(▲\)/gi, 'Hold ▲')
+    .replace(/creep in with W\b/gi, 'creep in with ▲')
+    .replace(/<kbd>A<\/kbd>\s*(?:\/|and)\s*<kbd>S<\/kbd>\s*\(or (?:◀ ▶|the arrows)\)/gi, '◀ ▶')
+    .replace(/<kbd>A<\/kbd>\s*\/\s*<kbd>S<\/kbd>/gi, '◀ ▶')
+    .replace(/\bA\s*\/\s*S\b/g, '◀ ▶')
+    .replace(/\bA\s+or\s+S\b/g, '◀ ▶')
+    .replace(/You do not need E on this crossing\./gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,!?:;])/g, '$1')
+    .trim();
+}
+function hint() { if (!S) return; S.hints = (S.hints || 0) + 1; msg('💡 ' + touchText(S.mod.hint || 'Take your time!'), 'info', 5); }
 let msgT = null;
 function msg(t, cls = '', secs = 1.1) { const m = $('mg-msg'); m.hidden = false; m.className = cls; m.innerHTML = t; m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; clearTimeout(msgT); msgT = setTimeout(() => { m.hidden = true; }, secs * 1000); }
 function meter(v, o) {
@@ -207,7 +239,8 @@ function meter(v, o) {
 function status(h) { const el = $('mg-status'); if (el._h !== h) { el._h = h; el.innerHTML = h; } }
 function actLabel(t, key) {
   const el = $('mg-act');
-  const k = key !== undefined ? key : (A.L.touch ? 'tap' : 'E');
+  const rawK = key !== undefined ? key : (isTouchUI() ? 'tap' : 'E');
+  const k = isTouchUI() && (rawK === 'E' || rawK === 'A/S') ? (rawK === 'A/S' ? '◀ ▶' : 'tap') : rawK;
   const h = (k ? '<span class="k">' + k + '</span>' : '') + (t || '');
   if (el._h !== h) { el._h = h; el.innerHTML = h; }
   el.hidden = !t && !k;
@@ -343,10 +376,10 @@ function gate(q) {
   const pick = k => { if (!S || S.phase !== 'gate') return; const ok = order[k] === 0; S.gateQ = null;
     if (!ok) S.misses.gate = (S.misses.gate || 0) + 1;
     card('<h3>' + (ok ? '✅ Right!' : '❌ Not quite') + '</h3><p>' + (ok ? '' : 'The answer: <b>' + q.a[0] + '</b>. ') + (q.why || '') + '</p>' + (!ok && q.cost ? '<p class="pay">' + q.cost + '</p>' : ''),
-      [{ t: '▶ Keep going <kbd>E</kbd>', f: () => { hideCard(); if (!S) return; S.phase = 'play'; $('mg-act').hidden = false; A.clearHeld(); try { q.done && q.done(ok); } catch (e) { console.error(e); } } }]);
+      [{ t: touchText('▶ Keep going <kbd>E</kbd>'), f: () => { hideCard(); if (!S) return; S.phase = 'play'; $('mg-act').hidden = false; A.clearHeld(); try { q.done && q.done(ok); } catch (e) { console.error(e); } } }]);
     playSfx(ok ? 'hit' : 'miss'); };
   card('<h3>📜 History check</h3><p>' + q.q + '</p>', order.map((o, k) => ({ t: (k + 1) + '. ' + q.a[o], cls: 'alt gate', f: () => pick(k) })));
-  S.cardPrimary = S.cardBack = () => msg('Tap an answer (or press 1–' + order.length + ').', 'info', 1.4);
+  S.cardPrimary = S.cardBack = () => msg(isTouchUI() ? 'Tap an answer.' : 'Tap an answer (or press 1–' + order.length + ').', 'info', 1.4);
   S.gatePick = pick; return true;
 }
 
@@ -450,16 +483,16 @@ const payLine = () => { if (S && S.arcade) return 'Arcade play · ⭐ ' + PAY.fi
   return r && r.won ? '✅ You won this one before. Replays pay ' + PAY.practice + ' ⭐ (' + r.practiceLeft + ' left today).' : 'Win it once for <b>' + PAY.first + ' ⭐</b>. Replays pay ' + PAY.practice + ' ⭐ (up to ' + PAY.perDay + ' a day).'; };
 function intro() {
   const m = S.mod; S.phase = 'intro'; $('mg-title').textContent = m.icon + ' ' + m.title;
-  const unl = masterOpen(), btns = [{ t: '▶ Play <kbd>E</kbd>', f: () => { setTier(S.easy ? 'apprentice' : 'journeyman'); play(); } }];
+  const unl = masterOpen(), btns = [{ t: touchText('▶ Play <kbd>E</kbd>'), f: () => { setTier(S.easy ? 'apprentice' : 'journeyman'); play(); } }];
   if (unl && m.master) btns.push({ t: '🏅 Master', cls: 'alt', f: () => { setTier('master'); S.phase = 'again'; play(); } });
-  btns.push({ t: S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Not now <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+  btns.push({ t: touchText(S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Not now <kbd>Esc</kbd>'), cls: 'alt', back: true, f: () => exit() });
   const rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(S.sid, S.g.id) : null;
   const bestParts = [];
   if (rec && rec.bestTime > 0) bestParts.push('⏱ Best: <b>' + rec.bestTime.toFixed(1) + 's</b>');
   if (rec && rec.masterWon) bestParts.push('🏅 <b>Master medal</b>');
   const bestLine = bestParts.length ? '<p class="tier">' + bestParts.join(' · ') + '</p>' : '';
   const tl = !m.master ? '' : unl ? '<p class="tier">🏅 <b>Master</b> is open: ' + (m.masterNote || 'tighter and tougher') + '. Same stars.</p>' : '<p class="tier">🔒 Win once to open 🏅 <b>Master</b>.</p>';
-  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + m.how + '</p>' + bestLine + tl + '<p class="pay">' + payLine() + '</p>', btns);
+  card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + touchText(m.how) + '</p>' + bestLine + tl + '<p class="pay">' + payLine() + '</p>', btns);
 }
 function play() {
   hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false;
@@ -467,8 +500,8 @@ function play() {
   S.tut = !quiet() && firstPlay() && !S.easy; S.tutT = S.tut ? 4.8 : 0;
   playIris();
   if (S.game.start) S.game.start();
-  if (S.tut && S.mod.tryit) prompt('👋 Try it: ' + S.mod.tryit, 4.8);
-  else if (S.tut) prompt('👋 Try it: ' + (S.mod.how || 'Follow the hint on the screen.'), 4.8);
+  if (S.tut && S.mod.tryit) prompt('👋 Try it: ' + touchText(S.mod.tryit), 4.8);
+  else if (S.tut) prompt('👋 Try it: ' + touchText(S.mod.how || 'Follow the hint on the screen.'), 4.8);
   if (S.easy) msg('🐢 Easy mode', 'info', 1.6); else if (S.tier === 'master') msg('🏅 Master', 'info', 1.6);
   tierTitle();
   if (sfx) sfx.unlock();
@@ -476,8 +509,8 @@ function play() {
 function pause() {
   if (!S || S.phase !== 'play') return;
   S.phase = 'pause'; prompt(null); meter(null);
-  card('<h3>⏸ Paused</h3><p>Your game is waiting. Press <kbd>E</kbd> to resume, or leave with <kbd>Esc</kbd>.</p>',
-    [{ t: '▶ Resume <kbd>E</kbd>', f: unpause }, { t: S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Quit <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() }]);
+  card('<h3>⏸ Paused</h3><p>' + (isTouchUI() ? 'Your game is waiting. Tap Resume to continue, or Quit to leave.' : 'Your game is waiting. Press <kbd>E</kbd> to resume, or leave with <kbd>Esc</kbd>.') + '</p>',
+    [{ t: touchText('▶ Resume <kbd>E</kbd>'), f: unpause }, { t: touchText(S.arcade ? '🕹️ Back to Arcade <kbd>Esc</kbd>' : 'Quit <kbd>Esc</kbd>'), cls: 'alt', back: true, f: () => exit() }]);
 }
 function unpause() {
   if (!S || S.phase !== 'pause') return;
@@ -500,9 +533,9 @@ function win(summary) {
     if (S.arcade) {
       btns = [];
       if (starBal() >= PAY.first) btns.push({ t: '🔁 Play Again (⭐ ' + PAY.first + ')', f: () => replayArcade() });
-      btns.push({ t: '🕹️ Back to Arcade <kbd>Esc</kbd>', cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
+      btns.push({ t: touchText('🕹️ Back to Arcade <kbd>Esc</kbd>'), cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
     } else {
-      btns = [{ t: '▶ Keep exploring <kbd>E</kbd>', back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
+      btns = [{ t: touchText('▶ Keep exploring <kbd>E</kbd>'), back: true, f: () => exit() }, { t: '🔁 Play again', cls: 'alt', f: again }];
       if (S.tier !== 'master' && S.mod.master) btns.push({ t: '🏅 Try Master', cls: 'alt', f: () => { setTier('master'); again(); } });
     }
     const meta = [];
@@ -520,14 +553,14 @@ function fail(why) {
     if (S.arcade) {
       btns = [];
       if (starBal() >= PAY.first) btns.push({ t: '🔁 Play Again (⭐ ' + PAY.first + ')', f: () => replayArcade() });
-      btns.push({ t: '🕹️ Back to Arcade <kbd>Esc</kbd>', cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
+      btns.push({ t: touchText('🕹️ Back to Arcade <kbd>Esc</kbd>'), cls: btns.length ? 'alt' : '', back: true, f: () => exit() });
     } else {
-      btns = [{ t: '🔁 Try again <kbd>E</kbd>', f: again }];
+      btns = [{ t: touchText('🔁 Try again <kbd>E</kbd>'), f: again }];
       if (S.fails >= 2 && !S.easy) btns.push({ t: '🐢 Try easy mode', cls: 'alt', f: () => { setTier('apprentice'); again(); } });
       if (S.tier === 'master') btns.push({ t: '⚒ Journeyman', cls: 'alt', f: () => { setTier('journeyman'); again(); } });
-      btns.push({ t: 'Back to exploring <kbd>Esc</kbd>', cls: 'alt', back: true, f: () => exit() });
+      btns.push({ t: touchText('Back to exploring <kbd>Esc</kbd>'), cls: 'alt', back: true, f: () => exit() });
     }
-    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry</p>' : '') + (S.fails >= 2 ? '<p class="how">💡 ' + S.mod.hint + '</p>' : '') + (!S.arcade && S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
+    card('<h3>😅 So close!</h3><p>' + (why || 'Give it another go.') + '</p>' + recapHtml(false) + (S.arcade ? '<p class="pay">Arcade play · ⭐ ' + PAY.first + ' entry</p>' : '') + (S.fails >= 2 ? '<p class="how">💡 ' + touchText(S.mod.hint) + '</p>' : '') + (!S.arcade && S.fails >= 2 && !S.easy ? '<p class="pay">Easy mode still pays the same stars.</p>' : ''), btns); }, 900);
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
 function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') { mgStreak = 0; exit(); } }

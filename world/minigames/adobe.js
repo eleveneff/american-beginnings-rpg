@@ -65,6 +65,9 @@ export default {
       bad++; ctx.msg(why, 'bad', 1.2); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); } kit.puff(new THREE.Vector3(-4.2, 0.4, 3.6), '#8a6038', 8, { spread: 0.6, up: 0.8 }); st();
       if (bad >= BAD) { ended = true; hideCues(); pend = { t: 0.9, f: () => ctx.lose('Too many batches went wrong. You made ' + brick + ' of ' + N + ' bricks.') }; } };
     return {
+      forceTimeout() { t = TIME; },
+      setTime(sec) { t = Math.max(0, Number(sec) || 0); },
+      peek() { return { t, TIME, ended, brick, bad, step, cuesVisible: Object.values(cueSign).some(s => s.visible) }; },
       start() { st(); setStep('mix'); ctx.prompt(isTouch(ctx) ? 'Tap Mix the mud when the needle is in the green.' : 'Press E to mix the mud when the needle is in the green.', 3.0); ctx.msg('Brick 1: mix the mud', 'info', 1.4); },
       bot(lose) { if (pend || ended) return {};
         if (step === 'pack') return { press: !lose && packT > 0.12 };

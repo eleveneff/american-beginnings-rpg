@@ -109,7 +109,7 @@ export default {
     camSet(true); hero(); st();
     return {
       get phase() { return phase; },   // read by the test harness only
-      start() { st(); ctx.msg('Follow Gist along the packed-snow path!', 'info', 1.6); ctx.actLabel('Steer toward the fort', 'A/S'); },
+      start() { st(); ctx.msg('Follow Gist along the packed-snow path!', 'info', 1.6); ctx.actLabel('Steer toward the fort', isTouch(ctx) ? '◀ ▶' : 'A/S'); },
       bot(lose) {
         if (pend || ended) return {};
         if (phase === 'fort') return { press: true };
@@ -125,7 +125,7 @@ export default {
             ctx.msg(['Made it across!', 'Good ford!', 'On to the next creek!'][ci % 3], 'good', 0.9);
             ctx.flash('good'); ctx.sfx('splash'); puffAt('#8fd4e8', 14); gistWave = 1.2; ci++; bounce = 0.2;
             phase = 'walk'; nd = 0; nv = 1;   // v4.0: after the third creek you walk (and toboggan) on to the fort instead of cutting straight to it
-            gist.position.z = (CREEKS[ci] || FORT) + 1.6; ctx.actLabel('Steer toward the fort', 'A/S');
+            gist.position.z = (CREEKS[ci] || FORT) + 1.6; ctx.actLabel('Steer toward the fort', isTouch(ctx) ? '◀ ▶' : 'A/S');
             st();
           } else fail(nd < z[0] ? 'Too soon! The ice is still thin.' : 'Too late — the current caught you!', nd < z[0] ? 'soon' : 'late');
           return;
@@ -160,7 +160,7 @@ export default {
           if (warm <= 0) { fail('Too cold! Gist pulls you back onto the packed path.', 'cold'); px = 0; warm = 0.5; }
           stepT += dt; if (stepT > 0.42) { stepT = 0; ctx.sfx('snow'); }
           if (ci < 3 && pz >= CREEKS[ci] - 0.35) { phase = 'ford'; nd = 0; nv = 1; pz = CREEKS[ci] - 0.2; ctx.actLabel('Ford the creek'); ctx.prompt(isTouch(ctx) ? 'Tap Ford the creek — when the needle is in the green.' : 'Press E to ford the creek — when the needle is in the green.', 2.8); ctx.sfx('wind'); }
-          if (ci >= 3 && !slid && pz >= SL0) { phase = 'slide'; slid = true; sv = 5; sx = 0; sled.visible = true; ctx.actLabel('Steer the toboggan', 'A/S'); ctx.sfx('wind');
+          if (ci >= 3 && !slid && pz >= SL0) { phase = 'slide'; slid = true; sv = 5; sx = 0; sled.visible = true; ctx.actLabel('Steer the toboggan', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.sfx('wind');
             ctx.msg('🛷 A snow-country toboggan hauls the packs down the slope. Steer round the stumps!', 'info', 2.6); ctx.prompt('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.', 3.4); }
           if (ci >= 3 && pz >= FORT - 0.4) { phase = 'fort'; pz = FORT - 0.2; ctx.actLabel('Deliver the letter'); ctx.prompt(isTouch(ctx) ? 'Tap Deliver the letter to the commandant.' : 'Press E to deliver the letter to the commandant.', 3.2); }
         } else if (phase === 'slide') {
@@ -168,7 +168,7 @@ export default {
           sv = Math.min(master ? 11.5 : easy ? 8.5 : 10, sv + (easy ? 2.4 : 3.2) * dt);   // a push downhill: speed builds up
           px = clamp(px + sx * 5.2 * dt * (0.6 + sv / 20), -2.3, 2.3); pz += sv * dt;
           for (const s of STUMPS) if (!s.hit && Math.abs(s.z - pz) < 0.7 && Math.abs(s.x - px) < 0.85) { s.hit = true; sv = Math.max(3.2, sv * 0.45); warm = Math.max(0.2, warm - (easy ? 0.12 : 0.25)); ctx.miss('stump'); ctx.msg('Bump! A stump cost you speed and warmth.', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); ctx.feel.startShake(0.12, 0.09); ctx.feel.startHitStop(); puffAt('#ffffff', 10); bounce = 0.25; }
-          if (pz >= SL1) { phase = 'walk'; sled.visible = false; for (const m of stumpMeshes) m.visible = false; sv = 0; sx = 0; ctx.actLabel('Steer toward the fort', 'A/S'); ctx.msg('Off the toboggan: on foot to the fort!', 'good', 1.2); ctx.sfx('hit'); }
+          if (pz >= SL1) { phase = 'walk'; sled.visible = false; for (const m of stumpMeshes) m.visible = false; sv = 0; sx = 0; ctx.actLabel('Steer toward the fort', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.msg('Off the toboggan: on foot to the fort!', 'good', 1.2); ctx.sfx('hit'); }
         } else if (phase === 'ford') {
           const sp = (ci === 0 ? 0.48 : ci >= 2 ? 0.7 : 0.58) * (easy ? 0.85 : 1);
           nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }

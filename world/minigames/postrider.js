@@ -1,6 +1,6 @@
 // Mini-game s6 · Post Rider. Gallop the post road, steer to grab letters, dodge ruts and stumps.
 // History: in 1753 Benjamin Franklin and William Hunter became joint deputy postmasters general for the colonies.
-import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person, isTouch, reducedMotion } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 

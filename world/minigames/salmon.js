@@ -3,7 +3,7 @@
 // Celilo Falls for thousands of years; salmon was dried and smoked for winter; the First Salmon Ceremony.
 // v3.13: a winter quota. Big salmon fill the drying rack; small ones stand for the fish the people let swim on upriver,
 // so scooping one is a slip. Master: 50 s, a smaller net, and more small fish late in the run.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch } from './lib.js';
 
 export default {
   title: 'Salmon Dip-Net', icon: '🐟', era: 'Pacific Northwest · long before 1492', act: 'Scoop the salmon',
@@ -74,7 +74,7 @@ export default {
     ctx.placeHero(0.4, bed + 2.07, 1.0, 0);
     ctx.cam(-0.8, bed + 6.0, -2.6, 0, bed + 0.4, 7.2, true);
     return {
-      start() { st(); ctx.actLabel('Scoop the salmon'); ctx.prompt('Steer with A/S under the splash. Scoop only the BIG red salmon; let the small silver ones go.', 3.6); ctx.msg('Watch for leaping salmon!', 'info', 1.5); },
+      start() { st(); ctx.actLabel('Scoop the salmon'); ctx.prompt(isTouch(ctx) ? 'Steer with ◀/▶ under the splash. Scoop only the BIG red salmon; let the small silver ones go.' : 'Steer with A/S under the splash. Scoop only the BIG red salmon; let the small silver ones go.', 3.6); ctx.msg('Watch for leaping salmon!', 'info', 1.5); },
       bot(lose) { const f = fish.filter(f => !f.done && f.big === !lose && f.k < 0.8).sort((a, b) => a.t0 - b.t0)[0]; if (!f) return {}; const dx = f.x - nx; const up = f.k > 0 && f.k < 1;
         const near = pick(0.12, 0.9, NR); return { x: Math.abs(dx) < 0.15 ? 0 : (dx > 0 ? -1 : 1), press: up && near === f && Math.abs(dx) < NR * 0.6 && f.k > 0.25 && f.k < 0.75 && scoop <= 0 }; },
       action() { if (ended || scoop > 0) return;

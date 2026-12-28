@@ -2,7 +2,7 @@
 // and get the alarm through to Lexington and then Concord.
 // History: on the night of April 18, 1775, Paul Revere and William Dawes rode out of Boston.
 // Dr. Samuel Prescott joined them. Revere was captured in Lincoln; Prescott reached Concord.
-import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
+import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person, isTouch } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 
@@ -101,7 +101,7 @@ export default {
     ctx.cam(0, 3.6, -6.6, 0, 1.2, 9, true);
     let gal = 0;
     return {
-      start() { st(); ctx.actLabel('Steer past the patrol'); ctx.prompt('Steer with A/S toward the glowing houses. Slide around a redcoat patrol.', 3.2); ctx.msg('Ride for Lexington — then Concord!', 'info', 1.5); },
+      start() { st(); ctx.actLabel('Steer past the patrol'); ctx.prompt(isTouch(ctx) ? 'Steer with ◀/▶ toward the glowing houses. Slide around a redcoat patrol.' : 'Steer with A/S toward the glowing houses. Slide around a redcoat patrol.', 3.2); ctx.msg('Ride for Lexington — then Concord!', 'info', 1.5); },
       bot: lose => R.bot(lose),
       action() { if (!ended && R.jump && R.jump()) { kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
       update(dt, inp) {

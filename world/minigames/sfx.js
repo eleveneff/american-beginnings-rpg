@@ -18,8 +18,14 @@ export function makeSfx() {
   };
   return {
     muteKey: MG_MUTE_KEY,
-    get mute() { return bus() ? bus().muted : readLocalMute(); },
+    get mute() { return bus() ? !!bus().muted : readLocalMute(); },
     setMute(v) { const on = !!v; writeLocalMute(on); if (bus()) bus().setMuted(on); },
+    syncMuteFromBus() {
+      if (!bus()) return readLocalMute();
+      const on = !!bus().muted;
+      writeLocalMute(on);
+      return on;
+    },
     unlock() { if (!unlockedByGesture()) return false; if (bus()) { bus().unlock(); return true; } return false; },
     play(name) { if (silenced()) return false; try { bus().play(name); return true; } catch (e) { return false; } },
     playEdge(edgeKey, active, name) {

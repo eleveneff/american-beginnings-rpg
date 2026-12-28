@@ -8,7 +8,7 @@
 const H = require('./harness-lib');
 const LEVELS = (process.env.LEVELS || 's8').split(',');
 const VPS = ['ipadL', 'ipadStdP', 'phone', 'phoneL'];
-const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'];
+const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use', 'w-sprint'];
 
 (async () => {
   const t = await H.start({ viewport: H.VIEWPORTS.ipadL });
@@ -33,7 +33,7 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
       };
     }
     const targets = {};
-    for (const sel of ['#topbar .chip', '#w-tools .chip', '#w-use', '#w-prompt', '#w-joy']) {
+    for (const sel of ['#topbar .chip', '#w-tools .chip', '#w-use', '#w-prompt', '#w-joy', '#w-sprint']) {
       document.querySelectorAll(sel).forEach((el, i) => {
         if (el.hidden || el.offsetParent === null || getComputedStyle(el).display === 'none') return;
         const r = el.getBoundingClientRect();
@@ -57,7 +57,7 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
         if (a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2) hit.push(k[i] + '/' + k[j]);
       }
     }
-    assert(lay.R['w-obj'] && lay.R['w-era'] && lay.R['w-joy'] && lay.R['w-use'] && lay.R['w-tools'] && lay.R['topbar'],
+    assert(lay.R['w-obj'] && lay.R['w-era'] && lay.R['w-joy'] && lay.R['w-use'] && lay.R['w-sprint'] && lay.R['w-tools'] && lay.R['topbar'],
       tag + ': HUD strips are on screen (' + k.join(',') + ')');
     assert(!outside.length, tag + ': no clipped chrome (' + outside.join('; ') + ')');
     assert(!hit.length, tag + ': HUD pieces do not overlap (' + hit.join(', ') + ')');
@@ -69,7 +69,7 @@ const IDS = ['topbar', 'w-obj', 'w-era', 'w-tools', 'w-prompt', 'w-joy', 'w-use'
     const small = Object.entries(lay.targets).filter(([, t]) => Math.min(t.w, t.h) < 48 - 0.5);
     assert(!small.length, tag + ': touch targets are at least 48 px (' + JSON.stringify(small) + ')');
     assert(!overflow.length, tag + ': era and banner do not overflow their boxes (' + overflow.join('; ') + ')');
-    const MARGIN = 24, insetIds = ['w-joy', 'w-use', 'w-prompt', 'w-tools'];
+    const MARGIN = 24, insetIds = ['w-joy', 'w-use', 'w-sprint', 'w-prompt', 'w-tools'];
     const tight = insetIds.filter(id => {
       const a = lay.R[id]; if (!a) return false;
       return a.left < MARGIN - 0.5 || a.top < MARGIN - 0.5 || a.right > lay.iw - MARGIN + 0.5 || a.bottom > lay.ih - MARGIN + 0.5;

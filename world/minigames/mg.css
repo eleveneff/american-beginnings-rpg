@@ -1,6 +1,6 @@
 /* world/minigames/mg.css — 3D mini-game HUD + cards. Sits on the world's z ladder: hud 8..11, card 12 (we use 13 so the
    game card sits above the world HUD but under modal 20 / toast 30 / fade 60). Everything fits a 440 px tall landscape phone. */
-body.mg-on #w-obj,body.mg-on #w-era,body.mg-on #w-prompt,body.mg-on #w-tools,body.mg-on #w-keys,body.mg-on #w-use,body.mg-on #w-banner{display:none!important}
+body.mg-on #w-obj,body.mg-on #w-era,body.mg-on #w-prompt,body.mg-on #w-tools,body.mg-on #w-keys,body.mg-on #w-use,body.mg-on #w-sprint,body.mg-on #w-banner{display:none!important}
 /* Hide Map / Classic / Market / Character / Parent while a game is open so they cannot leave a stuck session. */
 body.mg-on #topbar,body.mg-on #w-mode,body.mg-on #w-back{display:none!important;pointer-events:none!important}
 /* v3.9.1: only one touch set. Keep the world stick during play (it is the move control); hide it under intro/pause/win cards. */

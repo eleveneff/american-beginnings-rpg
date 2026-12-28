@@ -677,7 +677,12 @@ function fail(why) {
 }
 function again() { hideCard(); S.phase = 'again'; build(); play(); }
 function quit() { if (!S) return; if (S.phase === 'play' || S.phase === 'intro' || S.phase === 'pause' || S.phase === 'attract' || S.phase === 'gate') { mgStreak = 0; exit(); } }
-function exit(silent) {
+export function abort() {   // JOH-106: host fail / exitLevel / palette — tear down without Classic/Arcade return side effects
+  if (!S) return;
+  returnClassic = null; returnArcade = false;
+  exit(true);
+}
+export function exit(silent) {
   if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false; mgStreak = 0; lastMgKey = null;
   clearTimeout(irisT); irisT = null; clearTimeout(burstT); burstT = null;
   teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; if ($('mg-iris')) { $('mg-iris').hidden = true; $('mg-iris').className = ''; } if ($('mg-burst')) { $('mg-burst').hidden = true; $('mg-burst').innerHTML = ''; } $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;

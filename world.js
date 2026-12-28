@@ -1100,7 +1100,7 @@ const relabelMap = () => { if (failed || mode() !== "walk" || L.phase !== "panel
 window.addEventListener("palette", e => {
   const p = e.detail; classicBg.setPalette(p || DEFAULT);
   // the market paints its own era's sky (and its tabs other eras'): opened from a world ring that is still a world panel
-  if (L.phase !== "off" && !(CUR() && p === CUR().palette) && !(L.inMarket && L.phase === "panel")) exitLevel(false);
+  if (L.phase !== "off" && !(CUR() && p === CUR().palette) && !(L.inMarket && L.phase === "panel")) { dropMiniGame(); exitLevel(false); }
   setTimeout(syncChips, 0);
 });
 
@@ -1335,7 +1335,13 @@ function openPanel(fn) {
   window.ABRPG.touchSection(L.sid);      // same "lessons" bookkeeping a Classic section visit does (never touches a running Trial)
   setPhase("panel"); fn(); window.scrollTo(0, 0);
 }
+function dropMiniGame() {   // JOH-106: fail / exitLevel / palette must tear MiniGameKit down, not leave body.mg-on stuck
+  if (!(MGM && MGM.active && MGM.active())) return;
+  try { if (typeof MGM.abort === "function") MGM.abort(); else if (typeof MGM.exit === "function") MGM.exit(true); else if (window.__mg && window.__mg.exit) window.__mg.exit(); }
+  catch (e) { console.warn("[world] mini-game teardown", e); }
+}
 function exitLevel(toClassic) {
+  dropMiniGame();
   ++_enterSeq; saveWorldPos(); closeCard(); setPhase("off");
   if (toClassic) window.ABRPG.home();
 }
@@ -1354,6 +1360,7 @@ function setPhase(p) {
 }
 function offerClassic(fps) { if (L.phase !== "active" || window.__world.quiet) return; card({ title: "🐢 The 3D world is running slowly", body: "<p>This device is drawing about " + Math.round(fps) + " frames a second. Would you like the classic screens instead? Your progress is the same in both.</p>", btns: [{ t: "🗂️ Switch to Classic", f: () => { closeCard(); setMode("classic"); } }], close: "Keep walking" }); }
 function fail(why, e) {
+  dropMiniGame();
   failed = why; if (L.phase !== "off") { setPhase("off"); try { window.ABRPG.enterSection(L.sid, true); } catch (x) { wwarn("[world] fail fallback enterSection", L.sid, x); } }
   toast("🗂️ The 3D world couldn’t start here, so the classic screens are on."); syncChips();
 }
@@ -1408,10 +1415,12 @@ function inWater(x, z) { const B = L.mods.B; return L.sid === "s1" && L.zone ===
 const keys = new Set();
 // v2.8.1 (John): W forward, Z back, A left, S right, all relative to the camera; arrows still work. D no longer moves.
 const KEYMAP = { KeyW: "f", ArrowUp: "f", KeyZ: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyS: "r", ArrowRight: "r" };
+function sndAskOpen() { return !!document.getElementById("snd-ask"); }   // JOH-107: full-screen sound prompt locks walk input
+function walkLocked() { return !!(L.cardOpen || sndAskOpen()); }
 window.addEventListener("keydown", e => {
   if (L.phase === "panel" && e.key === "Escape" && document.getElementById("modal").classList.contains("hidden")) { resume(); return; }
   if (L.phase !== "active") return;
-  if (L.cardOpen) { if (e.key === "Escape") closeCard(); return; }
+  if (walkLocked()) { if (L.cardOpen && e.key === "Escape") closeCard(); return; }
   const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") { shiftHeld = true; }
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); sprintAuto = false; e.preventDefault(); }
@@ -1437,7 +1446,7 @@ function syncSprintUI() {
   if (ind) ind.hidden = !sprintingNow;
 }
 function toggleSprint() {
-  if (L.phase !== "active" || L.cardOpen || L.frozen || (MGM && MGM.active())) return false;
+  if (L.phase !== "active" || walkLocked() || L.frozen || (MGM && MGM.active())) return false;
   sprintAuto = !sprintAuto; sprintStuckT = 0;
   sprintingNow = sprintAuto; syncSprintUI();
   return sprintAuto;
@@ -1455,7 +1464,7 @@ function wireTouch() {
   const j = document.getElementById("w-joy"), knob = document.getElementById("w-knob");
   const joyR = () => { const r = j.getBoundingClientRect(); return Math.max(36, Math.min(56, r.width * 0.38)); };
   const joyHalf = () => (j.getBoundingClientRect().width || 128) / 2;
-  j.addEventListener("pointerdown", e => { L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; const r = j.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; j.classList.add("held"); j.setPointerCapture(e.pointerId); moveJoy(e); e.preventDefault(); });
+  j.addEventListener("pointerdown", e => { if (walkLocked()) return; L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; const r = j.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; j.classList.add("held"); j.setPointerCapture(e.pointerId); moveJoy(e); e.preventDefault(); });
   // v3.5.3: analog stick with a gentle snap to W/Z/A/S cardinals so a thumb can walk straight
   const moveJoy = e => { if (e.pointerId !== joy.id) return; let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const R = joyR(), d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
     let ang = Math.atan2(dx, -dy); const snap = Math.PI / 2, nearest = Math.round(ang / snap) * snap; let err = ang - nearest; while (err > Math.PI) err -= Math.PI * 2; while (err < -Math.PI) err += Math.PI * 2;
@@ -1465,7 +1474,7 @@ function wireTouch() {
   const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; j.classList.remove("held");
     if (j.classList.contains("float")) { j.classList.remove("float"); j.style.left = j.style.top = j.style.bottom = ""; } };
   // v2.6.2 floating joystick: a thumb that lands anywhere in the lower-left of the screen gets the stick right under it
-  const floatJoy = e => { if (e.pointerType !== "touch" || joy.id != null || L.phase !== "active" || L.cardOpen) return false;
+  const floatJoy = e => { if (e.pointerType !== "touch" || joy.id != null || L.phase !== "active" || walkLocked()) return false;
     if (e.clientX > window.innerWidth * 0.42 || e.clientY < window.innerHeight * 0.4) return false;
     L.touch = true; document.body.classList.add("touch"); joy.id = e.pointerId; j.classList.add("float", "held"); const half = joyHalf(); j.style.left = (e.clientX - half) + "px"; j.style.top = (e.clientY - half) + "px"; j.style.bottom = "auto";
     joy.cx = e.clientX; joy.cy = e.clientY; knob.style.transform = ""; try { canvas.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); return true; };
@@ -1490,7 +1499,7 @@ function activeRings() { const zr = L.zone === "cave" ? L.cave.rings : L.lvl.rin
 function findNear() { let best = null, bd = 1.6; for (const r of activeRings()) { const d = Math.hypot(L.pos.x - r.def.x, L.pos.z - r.def.z); if (d < bd) { bd = d; best = r; } } return best; }
 function requestUse() {
   if (MGM && MGM.active()) return MGM.action();
-  if (L.phase !== "active" || L.cardOpen || L.frozen) return false;
+  if (L.phase !== "active" || walkLocked() || L.frozen) return false;
   const r = findNear() || (nearHold > 0 ? lastNear : null);
   if (r && r.def) { r.def.act(); useArmed = 0; return true; }
   useArmed = 0.12;   // 120 ms input buffer (arcade skill: 80–150 ms)
@@ -1697,10 +1706,10 @@ function step(dt, raw) {
   if (MGM && MGM.step(dt, raw)) return;   // v2.9: a mini-game is running (it drives the hero + camera itself)
   const B = L.mods.B;
   let sx = 0, sf = 0;
-  if (!L.cardOpen && !L.frozen) { if (keys.has("f")) sf += 1; if (keys.has("b")) sf -= 1; if (keys.has("r")) sx += 1; if (keys.has("l")) sx -= 1; sx += joy.x; sf += joy.y; }
+  if (!walkLocked() && !L.frozen) { if (keys.has("f")) sf += 1; if (keys.has("b")) sf -= 1; if (keys.has("r")) sx += 1; if (keys.has("l")) sx -= 1; sx += joy.x; sf += joy.y; }
   if (Math.hypot(joy.x, joy.y) > 0.15) sprintAuto = false;
   const m = Math.min(1, Math.hypot(sx, sf));
-  const wantSprint = !L.cardOpen && !L.frozen && (shiftHeld || sprintAuto);
+  const wantSprint = !walkLocked() && !L.frozen && (shiftHeld || sprintAuto);
   let vx = 0, vz = 0, speed = 0, autoMove = false;
   const tgNow = L.target || nextTarget();
   if (m > 0.01) {
@@ -1761,7 +1770,7 @@ function step(dt, raw) {
   // prompt + objective arrow
   near = findNear();
   if (near) { lastNear = near; nearHold = 0.14; } else if (nearHold > 0) nearHold = Math.max(0, nearHold - dt);
-  if (useArmed > 0) { const r = near || (nearHold > 0 ? lastNear : null); if (r && r.def && !L.cardOpen && !L.frozen) { r.def.act(); useArmed = 0; } else { useArmed = Math.max(0, useArmed - dt); } }
+  if (useArmed > 0) { const r = near || (nearHold > 0 ? lastNear : null); if (r && r.def && !walkLocked() && !L.frozen) { r.def.act(); useArmed = 0; } else { useArmed = Math.max(0, useArmed - dt); } }
   const pr = document.getElementById("w-prompt");
   if (near && !L.cardOpen) { const lab = near.def.icon + " " + near.def.label(); if (pr.dataset.k !== lab) { pr.dataset.k = lab; pr.innerHTML = esc(lab) + ' <span class="w-key">' + (L.touch ? "tap ✋" : "press E") + "</span>"; } pr.hidden = false; } else if (!pr.hidden) { pr.hidden = true; pr.dataset.k = ""; }
   const tg = nextTarget(); L.target = tg;
@@ -1847,7 +1856,7 @@ window.__world = {
   setMode: (m) => setMode(m), fail: (w) => fail(w || "test"), miniGames: (sid) => miniGameList(sid), playMiniGame: (sid, id) => playMiniGame(sid, id), gateOpen: () => !!(L.built && hasCloak()), caveOpen: () => caveOpen(), read: () => W.read.s1.slice(), tracks: () => W.season.tracks.slice(),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), gfx: L.gfx && L.gfx.mode, deg: L.gfx && L.gfx.st.deg, aa: AA, soft: SOFT_GL, bg: bgStats }),
   _dbg: () => ({ L, renderer, THREE }),
-  freezeFx: t => freezeFx(t), clearTransients: () => clearTransients(),
+  freezeFx: t => freezeFx(t), clearTransients: () => clearTransients(), clearHeld: () => clearHeld(),
   qc: (t = 10) => { freezeFx(t); clearTransients(); return true; },   // v2.6.2: one call before every QC shot
   polish: () => (L.built && L.lvl.polish ? { parts: L.lvl.polish.parts, exposure: L.lvl.polish.exposure, frozen: FX.frozen, labels: L.lvl.polish.labels.map(s => +s.material.opacity.toFixed(2)) } : null),
   get joy() { const j = document.getElementById("w-joy"); return { id: joy.id, x: joy.x, y: joy.y, float: j.classList.contains("float"), held: j.classList.contains("held"), left: j.style.left, top: j.style.top }; },

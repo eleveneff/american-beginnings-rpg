@@ -50,10 +50,12 @@ export default {
     const zone = () => { const c = 0.5, w = zW(); return [c - w / 2, c + w / 2]; };
     const st = () => ctx.status('🧶 ' + done + '/' + N + ' skeins · ❌ ' + miss + '/' + MISS + ' breaks');
     const yarnLine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), kit.mat({ color: '#e8d8b0' })); yarnLine.geometry.translate(0, 0.5, 0); yarnLine.position.set(WX + 0.4, 0.9, WZ); root.add(yarnLine);
+    const cueDraw = kit.label('DRAW · E', { size: 0.46, bg: 'rgba(34,110,56,.9)', color: '#fff' }); cueDraw.position.set(WX + 0.4, 2.2, WZ); cueDraw.visible = false; root.add(cueDraw);
+    const cueWait = kit.label('WATCH WHEEL', { size: 0.38, bg: 'rgba(30,42,60,.82)', color: '#ffe9a8' }); cueWait.position.set(WX + 0.4, 2.2, WZ); cueWait.visible = false; root.add(cueWait);
     const skeins = [];
     const fail = why => {
       if (ctx.grace(why + ' This first break does not count — watch the green and try again.')) { yarn = 0; st(); return; }
-      miss++; yarn = 0; ctx.msg(why, 'bad', 1.1); ctx.flash('bad'); ctx.sfx('miss');
+      miss++; yarn = 0; ctx.msg(why, 'bad', 1.1); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); }
       kit.puff(new THREE.Vector3(WX + 0.5, 1.0, WZ), '#e8d8b0', 8, { spread: 0.4, up: 0.7 }); st();
       if (miss >= MISS && !ended) { ended = true; pend = { t: 0.9, f: () => ctx.lose('The yarn broke too often. The Daughters of Liberty practiced until the thread ran even. Try again!') }; }
     };
@@ -70,7 +72,7 @@ export default {
         if (nd >= z[0] && nd <= z[1]) {
           done++; yarn = 0; wave = 1.0;
           ctx.msg(['Even and strong!', 'A fine skein!', 'That’s homespun!'][done % 3], 'good', 0.8);
-          ctx.flash('good'); ctx.sfx('hit');
+          ctx.flash('good'); ctx.sfx('hit'); if (ctx.feel) { ctx.feel.startHitStop(0.045); ctx.feel.startShake(0.08, 0.05); ctx.feel.markOk(0.2); }
           const sk = kit.mesh([P(CYL(0.12, 0.12, 0.28, 10), '#e8d0a8', 0, 0.14, 0), P(CYL(0.14, 0.14, 0.06, 10), '#d0b888', 0, 0.28, 0)]);
           sk.position.set(-1.6 + (done % 4) * 0.4, 0, 1.1 + Math.floor((done - 1) / 4) * 0.4); root.add(sk); skeins.push(sk);
           kit.puff(new THREE.Vector3(WX + 0.5, 1.0, WZ), '#f0e0b8', 10, { spread: 0.35, up: 0.9 }); st();
@@ -84,11 +86,12 @@ export default {
         yarn = lerp(yarn, nd, dt * 6);
         yarnLine.scale.y = 0.3 + yarn * 0.9;
         pals.forEach(p => { if (p.userData.armR) p.userData.armR.rotation.x = lerp(p.userData.armR.rotation.x, wave > 0 ? -1.8 : -0.35, dt * 8); });
-        if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
-        if (ended) return;
+        if (pend) { cueDraw.visible = cueWait.visible = false; pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
+        if (ended) { cueDraw.visible = cueWait.visible = false; return; }
         const sp = (done === 0 ? 0.5 : done >= 6 ? 0.72 : 0.6) * (easy ? 0.85 : 1);
         nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
-        ctx.meter(nd, { zone: zone(), label: 'too tight ← draw the yarn → too slack' });
+        const z = zone(), inGreen = nd >= z[0] && nd <= z[1]; cueDraw.visible = inGreen; cueWait.visible = !inGreen;
+        ctx.meter(nd, { zone: z, label: 'too tight ← draw the yarn → too slack' });
         camSet(false); st();
       },
     };

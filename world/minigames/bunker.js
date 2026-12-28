@@ -49,6 +49,8 @@ export default {
 
     const flag = kit.mesh([P(CYL(0.06, 0.06, 3.4, 6), '#6b4f36', 0, 1.7, 0), P(BOX(1.4, 0.85, 0.04), '#1f3a7a', 0.75, 3.0, 0)]);
     flag.position.set(6.5, 0, 14); root.add(flag);
+    const cueFire = kit.label('FIRE · E', { size: 0.56, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueFire.position.set(0, 2.55, 0.9); cueFire.visible = false; root.add(cueFire);
+    const cueHold = kit.label('HOLD FIRE', { size: 0.44, bg: 'rgba(130,36,24,.84)', color: '#ffe9a8' }); cueHold.position.set(0, 2.55, 0.9); cueHold.visible = false; root.add(cueHold);
 
     // aim meter: a swinging needle, green band in the middle (wider on wave 1)
     const hud = { wave: 1, need: easy ? 3 : 4, hits: 0, powder: easy ? 10 : 8, wasted: 0, needle: 0, dir: 1, cool: 0, ended: false, graceUsed: false, advancing: true, pending: 0 };
@@ -99,7 +101,7 @@ export default {
         const g = band(hud.wave), inGreen = Math.abs(hud.needle) <= g;
         hud.cool = 0.7;
         if (inGreen) {
-          puffVolley(); hud.hits++; hud.powder--; ctx.flash('good');
+          puffVolley(); hud.hits++; hud.powder--; ctx.flash('good'); if (ctx.feel) { ctx.feel.startHitStop(0.055); ctx.feel.startShake(0.13, 0.085); ctx.feel.markOk(0.2); }
           ctx.msg('Volley! The line staggers.', 'good', 0.8);
           // NPC reaction: the current British line flinches back a little
           const line = lines[hud.wave - 1]; if (line) line.position.z += 1.1;
@@ -108,7 +110,7 @@ export default {
           const early = hud.needle < 0;
           const msg = early ? 'Too soon! The shot is wasted, and powder is scarce.' : 'Too late — they are into the smoke. Wait for green.';
           if (ctx.grace(msg + ' This first miss does not cost a charge.')) { st(); return; }
-          hud.powder--; hud.wasted++; ctx.flash('bad'); ctx.msg(msg, 'bad', 0.9);
+          hud.powder--; hud.wasted++; ctx.flash('bad'); if (ctx.feel) { ctx.feel.startHitStop(0.045); ctx.feel.startShake(0.14, 0.09); } ctx.msg(msg, 'bad', 0.9);
         }
         st();
         if (hud.wave < 3 && hud.powder <= 0) return finishLose('The powder is gone too soon. The first waves reach the redoubt. Wait for the green, and save your charges.');
@@ -118,7 +120,7 @@ export default {
         }
       },
       update(dt, inp) {
-        if (hud.ended) return;
+        if (hud.ended) { cueFire.visible = cueHold.visible = false; return; }
         hud.cool = Math.max(0, hud.cool - dt);
         crew.forEach(m => { if (m.userData.armR && m.userData.armR.rotation.x < 0) m.userData.armR.rotation.x = Math.min(0, m.userData.armR.rotation.x + dt * 2); });
         const spd = speed(hud.wave);
@@ -126,8 +128,9 @@ export default {
         if (hud.needle > 1) { hud.needle = 1; hud.dir = -1; }
         if (hud.needle < -1) { hud.needle = -1; hud.dir = 1; }
         if (hud.pending) { hud.pending -= dt; if (hud.pending <= 0) { hud.pending = 0; if (!hud.ended) nextWave(); } return; }
-        const g = band(hud.wave);
-        ctx.meter((hud.needle + 1) / 2, { zone: zoneOf(hud.wave), label: Math.abs(hud.needle) <= g ? 'NOW — fire!' : 'Wait for the green…' });
+        const g = band(hud.wave), inGreen = Math.abs(hud.needle) <= g;
+        cueFire.visible = inGreen && hud.cool <= 0; cueHold.visible = !cueFire.visible;
+        ctx.meter((hud.needle + 1) / 2, { zone: zoneOf(hud.wave), label: inGreen ? 'NOW — fire!' : 'Wait for the green…' });
         const line = lines[hud.wave - 1];
         if (line && hud.advancing) {
           const closeZ = hud.wave === 3 ? 3.2 : 5.5;

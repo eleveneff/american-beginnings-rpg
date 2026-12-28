@@ -45,6 +45,8 @@ export default {
     camSet(true);
     // leather buckets: black, with a painted name band
     const mkB = () => { const m = kit.mesh([P(CYL(0.17, 0.13, 0.32, 10), '#2a1a12', 0, 0, 0), P(CYL(0.175, 0.175, 0.07, 10), '#c8a040', 0, 0.06, 0), P(BOX(0.36, 0.02, 0.02), '#1a120a', 0, 0.24, 0), P(CYL(0.15, 0.15, 0.01, 10), '#4a7aa8', 0, 0.15, 0)]); kit.ink(m); root.add(m); return m; };
+    const cuePass = kit.label('PASS · E', { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cuePass.position.set(HX, 2.05, LZ); cuePass.visible = false; root.add(cuePass);
+    const cueCatch = kit.label('WAIT', { size: 0.38, bg: 'rgba(30,42,60,.82)', color: '#ffe9a8' }); cueCatch.position.set(HX, 2.05, LZ); cueCatch.visible = false; root.add(cueCatch);
     const bk = []; let done = 0, miss = 0, t = 0, spawnT = 0.6, ended = false, pend = null, cool = 0, str = 1;
     const SPD = () => (easy ? 1.6 : 1.9) + done * (easy ? 0.04 : 0.07);
     const st = () => ctx.status('🪣 ' + done + '/' + N + ' passes · 💧 ' + miss + '/' + MISS + ' spilled');
@@ -55,7 +57,7 @@ export default {
       bot(lose) { if (pend || ended || lose || cool > 0) return {}; return { press: bk.some(b => b.s === 'in' && Math.abs(b.x - HX) < W * 0.7) }; },
       action() { if (ended || pend || cool > 0 || done >= N) return;
         const b = bk.filter(b => b.s === 'in').sort((a, c) => Math.abs(a.x - HX) - Math.abs(c.x - HX))[0];
-        if (b && Math.abs(b.x - HX) <= W) { b.s = 'out'; done++; ctx.msg(Math.abs(b.x - HX) < W * 0.35 ? '✨ Perfect pass!' : ['Passed!', 'Good!', 'Got it!'][done % 3], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); st(); }
+        if (b && Math.abs(b.x - HX) <= W) { const isPerf = Math.abs(b.x - HX) < W * 0.35; b.s = 'out'; done++; ctx.msg(isPerf ? '✨ Perfect pass!' : ['Passed!', 'Good!', 'Got it!'][done % 3], 'good', 0.7); ctx.flash('good'); ctx.sfx('hit'); if (ctx.feel) { ctx.feel.startHitStop(isPerf ? 0.05 : 0.045); ctx.feel.startShake(isPerf ? 0.1 : 0.08, isPerf ? 0.065 : 0.05); ctx.feel.markOk(0.2); } st(); }
         else { cool = 0.45; ctx.msg(b && b.x > HX ? 'Too early! Wait for it.' : 'No bucket here yet', 'info', 0.7); } },
       update(dt, inp) {
         t += dt; cool -= dt;
@@ -69,7 +71,7 @@ export default {
         if (!ended) { spawnT -= dt; const inFlight = bk.filter(b => b.s === 'in').length;
           const outF = bk.filter(b => b.s === 'out').length; if (spawnT <= 0 && inFlight < 2 && done + inFlight < N) { bk.push({ m: mkB(), x: 4.6, s: 'in' }); spawnT = (easy ? 1.6 : 1.25) + ctx.rnd() * 0.9 - Math.min(0.35, done * 0.03); } }
         for (let i = bk.length - 1; i >= 0; i--) { const b = bk[i];
-          if (b.s === 'in') { b.x -= SPD() * dt; if (b.x < HX - W) { b.s = 'spill'; b.vy = 0; kit.puff(new THREE.Vector3(b.x, 0.2, LZ - 0.3), '#8ab8e0', 10, { spread: 0.5, up: 0.8 }); if (ctx.grace('Spilled! Watch the green — this first spill does not count.')) { st(); } else { miss++; ctx.msg('Spilled! 💦', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('splash'); st(); if (miss >= MISS && !ended) end(false); } } }
+          if (b.s === 'in') { b.x -= SPD() * dt; if (b.x < HX - W) { b.s = 'spill'; b.vy = 0; kit.puff(new THREE.Vector3(b.x, 0.2, LZ - 0.3), '#8ab8e0', 10, { spread: 0.5, up: 0.8 }); if (ctx.grace('Spilled! Watch the green — this first spill does not count.')) { st(); } else { miss++; ctx.msg('Spilled! 💦', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('splash'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); } st(); if (miss >= MISS && !ended) end(false); } } }
           else if (b.s === 'out') { b.x -= SPD() * 1.4 * dt; if (b.x < -4.4) { b.s = 'throw'; b.tt = 0; } }
           if (b.s === 'throw') { b.tt += dt; b.x -= dt * 2; b.m.position.set(b.x, 1.3 + b.tt * 1.5, LZ - 0.2 + b.tt); b.m.rotation.z = b.tt * 4;
             if (b.tt > 0.4) { kit.puff(new THREE.Vector3(-5.7, 1.6, LZ + 1.0), '#c8e0f0', 14, { spread: 0.8, up: 1.0 }); root.remove(b.m); bk.splice(i, 1); if (done >= N && !ended && !bk.some(q => q.s !== 'spill')) end(true); } continue; }
@@ -79,6 +81,7 @@ export default {
         // the neighbours swing their arms as a bucket goes by; she reaches out when one is close
         folk.forEach((p, i) => { const near = bk.some(b => b.s !== 'spill' && Math.abs(b.x - LINE[i]) < 0.6); const a = near ? -1.2 : -0.4; p.userData.armL.rotation.x = lerp(p.userData.armL.rotation.x, a, dt * 10); p.userData.armR.rotation.x = lerp(p.userData.armR.rotation.x, a, dt * 10); });
         const inc = bk.filter(b => b.s === 'in').sort((a, c) => a.x - c.x)[0];
+        const ready = !!(inc && !ended && Math.abs(inc.x - HX) <= W); cuePass.visible = ready; cueCatch.visible = !!(inc && !ended && !ready);
         if (inc && !ended) ctx.meter(clamp(0.5 - (inc.x - HX) / 3.2, 0, 1), { zone: [0.5 - W / 3.2, 0.5 + W / 3.2], label: '🪣 Catch it in the green' }); else ctx.meter(null);
       },
     };

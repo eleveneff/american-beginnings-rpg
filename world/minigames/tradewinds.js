@@ -107,6 +107,11 @@ export default {
     };
     const pinta = caravel(false, 1.05); pinta.position.set(-11, 0, 14); root.add(pinta);
     const nina = caravel(true, 0.85); nina.position.set(12, 0, 8); root.add(nina);
+    // diegetic ship/landfall beacon labels via kit.label (lib.js provides kit.label rather than kit.sign)
+    const pintaLab = kit.label('Pinta', { size: 0.85, bg: 'rgba(11,23,43,.8)', color: '#fff4c2', font: 'bold 34px Trebuchet MS, sans-serif' });
+    pintaLab.position.set(0, 6.2, 0.15); pinta.add(pintaLab);
+    const ninaLab = kit.label('Niña', { size: 0.85, bg: 'rgba(11,23,43,.8)', color: '#fff4c2', font: 'bold 34px Trebuchet MS, sans-serif' });
+    ninaLab.position.set(0, 6.2, 0.15); nina.add(ninaLab);
     const smFlag = flag(); smFlag.position.set(0.2, 8.2, 0.3); ship.add(smFlag);
     const gustTex = kit.canvasTex(128, 64, (x, w, h) => { x.strokeStyle = '#fff'; x.lineCap = 'round'; for (const [y, l] of [[16, 90], [32, 110], [48, 80]]) { x.lineWidth = 7; x.beginPath(); x.moveTo(10, y); x.lineTo(10 + l * 0.7, y); x.arc(10 + l * 0.7, y - 8, 8, Math.PI / 2, -Math.PI, true); x.stroke(); } });
     const geoGust = () => { const s = new THREE.Sprite(kit.track(new THREE.SpriteMaterial({ map: gustTex, color: '#bff4ff', transparent: true, depthWrite: false }))); s.scale.set(2.4, 1.2, 1); const g = new THREE.Group(); g.add(s); s.position.y = 2.2; return g; };
@@ -116,6 +121,8 @@ export default {
     const geoBirds = () => { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const b = kit.mesh([P(BOX(0.6, 0.04, 0.12), '#2a2a2a', 0, 0, 0, 0, 0, 0.3), P(BOX(0.6, 0.04, 0.12), '#2a2a2a', -0.5, 0, 0, 0, 0, -0.3)], { cast: false }); b.position.set(i * 0.9 - 2, 7 + (i % 3) * 0.6, i % 2 * 1.2); g.add(b); } return g; };
     const geoBranch = () => kit.mesh([P(CYL(0.04, 0.05, 1.6, 5), '#5a3a1e', 0, 0.1, 0, 0, 0, Math.PI / 2), P(SPH(0.25, 6, 4), '#3e8a34', 0.4, 0.2, 0), P(SPH(0.2, 6, 4), '#4a9a3a', -0.3, 0.2, 0.1), P(SPH(0.06, 5, 4), '#c0242a', 0.5, 0.35, 0.1), P(SPH(0.06, 5, 4), '#c0242a', 0.3, 0.38, -0.1)], { cast: false });
     const land = new THREE.Group(); land.add(kit.mesh([P(SPH(1, 14, 6), '#d8c890', 0, -0.3, 0, 0, 0, 0, 16, 1.4, 5), P(SPH(1, 12, 6), '#3e7a3a', 0, 0.2, 1, 0, 0, 0, 12, 2.6, 3.5), P(CYL(0.12, 0.16, 3.4, 5), '#6a4a2a', -3, 2, 0), P(CONE(1.6, 0.7, 7), '#2e7a32', -3, 3.8, 0), P(CYL(0.12, 0.16, 3.0, 5), '#6a4a2a', 4, 1.8, 0.5), P(CONE(1.5, 0.6, 7), '#2e7a32', 4, 3.4, 0.5)]));
+    const landLab = kit.label('Guanahani · Oct 12, 1492', { size: 1.5, bg: 'rgba(11,35,28,.88)', color: '#ffe9a8', font: 'bold 36px Trebuchet MS, sans-serif' });
+    landLab.position.set(0, 5.4, 0.5); land.add(landLab);
     land.visible = false; root.add(land); kit.ink(land);
     let wind = 1, windShown = 1, rudder = 0, shipYaw = 0, shipRoll = 0, sT = 0.6, ended = false, si = 0;
     const R = makeRunner(ctx, { W: 3.6, speed: easy ? 7.5 : 8.5, lat: 4.3, player: ship, py: () => 0, pr: 1.0, lean: 0.5,

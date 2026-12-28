@@ -56,6 +56,10 @@ export default {
     // a redcoat ahead on the path who turns and waves on a good climb (mascot reaction)
     const scout = person(kit, { coat: '#b8302a', pants: '#e8e2d2', hat: 'tricorn', skin: '#e0c4a0' });
     scout.position.set(5.2, 0.6, COVE + 3.4); scout.rotation.y = Math.PI; scout.visible = false; root.add(scout);
+    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
+    const coveCue = kit.label('Anse au Foulon · Climb →', { size: 0.95, bg: 'rgba(20,32,52,.86)', color: '#ffe5a8' }); coveCue.position.set(3.2, 2.3, COVE + 0.6); root.add(coveCue);
+    const sentryCue = kit.label('Qui vive?', { size: 0.85, bg: 'rgba(130,36,24,.88)', color: '#fff3d6' }); sentryCue.position.set(5.6, 3.6, COVE - 1.5); sentryCue.visible = false; root.add(sentryCue);
 
     let phase = 'row', bx = 0, bz = 0, miss = 0, led = 0, nd = 0, nv = 1, ended = false, pend = null, wave = 0, t = 0, bounce = 0, hitCool = 0, challenged = false, wakeT = 0, strokeT = 0;
     const zW = () => (led === 0 ? (easy ? 0.42 : 0.34) : led >= 4 ? (easy ? 0.3 : master ? 0.19 : 0.22) : (easy ? 0.34 : 0.26));
@@ -66,7 +70,7 @@ export default {
       if (phase === 'row') ctx.cam(port ? 0.4 : 0.2, port ? 6.2 : 3.6, bz - (port ? 10 : 7.2), bx, 0.6, bz + 3, snap);
       else { const ly = 0.6 + led * 1.35, lz = COVE + 1.2 + led * 1.7; ctx.cam(port ? 2.2 : 3.6, ly + (port ? 3.8 : 2.4), lz - (port ? 7 : 4.6), 5.2, ly + 0.8, lz + 1.6, snap); }
     };
-    const fail = (why, tag) => { if (tag) ctx.miss(tag); if (ctx.feel) ctx.feel.startShake(0.09, 0.06);
+    const fail = (why, tag) => { if (tag) ctx.miss(tag); if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06);
       if (ctx.grace(why + ' This first miss does not count — try again.')) { st(); bounce = 0.22; return; }
       miss++; ctx.msg(why, 'bad', 1.1); ctx.flash('bad'); ctx.sfx('miss'); bounce = 0.28; st();
       if (miss >= MISS && !ended) { ended = true; pend = { t: 0.9, f: () => ctx.lose('The path was too steep this time. Wolfe’s men kept climbing in the dark — you can too. Try again!') }; }
@@ -90,6 +94,7 @@ export default {
         const z = zone();
         if (nd >= z[0] && nd <= z[1]) {
           led++; ctx.msg(['Up you go!', 'Good hold!', 'On to the next ledge!'][led % 3], 'good', 0.8);
+          if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.045); if (ctx.feel.startShake) ctx.feel.startShake(0.055, 0.032); }
           ctx.flash('good'); ctx.sfx('jump'); wave = 1.1; bounce = 0.2;
           kit.puff(new THREE.Vector3(5.2, 0.8 + led * 1.35, COVE + led * 1.7), '#d8c8a0', 8, { spread: 0.4, up: 0.8 });
           nd = 0; nv = 1; st();
@@ -109,8 +114,8 @@ export default {
           strokeT -= dt; if (strokeT <= 0) { strokeT = 0.63; ctx.sfx('paddle'); }
           wakeT -= dt; if (wakeT <= 0) { wakeT = 0.22; kit.puff(new THREE.Vector3(bx + (ctx.rnd() - 0.5) * 0.8, 0.2, bz + 1.6), '#cfe8f4', 2, { spread: 0.25, up: 0.5, life: 0.5 }); }
           // the sentry's challenge (history gate) just before the cove; a wrong answer is a miss, never a lock
-          if (!challenged && bz >= COVE - 4.5) { challenged = true; ctx.sfx('warn'); ctx.msg('🏮 From the dark bank: “Qui vive?” (Who goes there?)', 'info', 2.0); lant.scale.setScalar(1.8);
-            ctx.gate({ q: 'A French sentry on the bank calls <b>“Qui vive?”</b> (“Who goes there?”). The French are expecting supply boats tonight. What does the Highland officer in your boat answer?', a: ['In French: “Provision boats! Keep quiet, the English will hear you.”', 'In English: “British soldiers! Surrender!”', 'Nothing. Row faster and hope.'], why: 'The French expected boats carrying food (provisions) that night. An officer who spoke French answered the sentry, and the boats slipped past to the cove.', cost: 'The sentry grows suspicious. That counts as a miss.', done: ok => { lant.scale.setScalar(1.2); if (ok) ctx.msg('🏮 “Passez!” The sentry lets you by.', 'good', 1.4); else fail('The sentry is suspicious!', 'sentry'); } }); }
+          if (!challenged && bz >= COVE - 4.5) { challenged = true; sentryCue.visible = true; ctx.sfx('warn'); ctx.msg('🏮 From the dark bank: “Qui vive?” (Who goes there?)', 'info', 2.0); lant.scale.setScalar(1.8);
+            ctx.gate({ q: 'A French sentry on the bank calls <b>“Qui vive?”</b> (“Who goes there?”). The French are expecting supply boats tonight. What does the Highland officer in your boat answer?', a: ['In French: “Provision boats! Keep quiet, the English will hear you.”', 'In English: “British soldiers! Surrender!”', 'Nothing. Row faster and hope.'], why: 'The French expected boats carrying food (provisions) that night. An officer who spoke French answered the sentry, and the boats slipped past to the cove.', cost: 'The sentry grows suspicious. That counts as a miss.', done: ok => { lant.scale.setScalar(1.2); sentryCue.visible = false; if (ok) ctx.msg('🏮 “Passez!” The sentry lets you by.', 'good', 1.4); else fail('The sentry is suspicious!', 'sentry'); } }); }
           ctx.placeHero(bx, 0.2, bz - 0.3, 0, 0);
           hitCool -= dt;
           if (hitCool <= 0) {
@@ -125,6 +130,8 @@ export default {
             phase = 'climb'; bz = COVE; scout.visible = true; ctx.heroVisible(true);
             ctx.placeHero(5.0, 0.55, COVE + 0.6, 0.2, 0);
             ctx.actLabel('Climb the ledge'); ctx.prompt('Press E to climb the first ledge — when the needle is in the green.', 3.0);
+            if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.07, 0.04);
+            coveCue.visible = false;
             ctx.msg('The boat is in. Now the path!', 'info', 1.4); ctx.sfx('hit'); nd = 0; nv = 1;
           }
         } else {

@@ -55,6 +55,15 @@ export default {
       P(BOX(1.36, 0.14, 0.03), '#3a2a18', -2.2, 1.62, FORT - 0.55),
       P(BOX(1.1, 0.08, 0.03), '#5a3a22', -2.2, 1.42, FORT - 0.55)
     ]); root.add(letters);
+    // diegetic gate/beacon labels via kit.label (lib.js provides kit.label rather than kit.sign)
+    const fortLab = kit.label('Fort Le Boeuf · 1753', { size: 0.72, bg: 'rgba(38,26,16,.88)', color: '#f7efd8', font: 'bold 34px Trebuchet MS, sans-serif' });
+    fortLab.position.set(-2.2, 2.35, FORT - 0.6); root.add(fortLab);
+    CREEKS.forEach((cz, i) => {
+      const cLab = kit.label('Creek ' + (i + 1) + ' · Ford [E]', { size: 0.55, bg: 'rgba(18,52,78,.86)', color: '#e6f7ff', font: 'bold 32px Trebuchet MS, sans-serif' });
+      cLab.position.set(-2.6, 1.75, cz); root.add(cLab);
+    });
+    const slopeLab = kit.label('Toboggan Slope ↓', { size: 0.6, bg: 'rgba(28,46,66,.86)', color: '#fff3cc', font: 'bold 32px Trebuchet MS, sans-serif' });
+    slopeLab.position.set(2.7, 1.85, SL0); root.add(slopeLab);
 
     // v4.0 graphics: snow-grass tufts and rounded drifts/rocks beside the trail (instanced, jittered, parked at y=-100 when unused)
     const offTrail = x => Math.abs(x) > 2.0;

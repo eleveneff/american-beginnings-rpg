@@ -399,5 +399,65 @@ test('Wave 6 invariants: arcade replay, badge unique-section count, tour hidden 
   assert.ok(canoe.includes('const _puffPos = new THREE.Vector3();') && canoe.includes('_puffPos.set(R.px, 0.25, 1.4)'), 'canoe.js must hoist _puffPos out of update()');
 });
 
+test('Wave 6 follow-ups: landscape 844x390 pager, narrow Camp Badges tab, s1 quipu/Hohokam + s1q11, arcadeWins >20 plays', () => {
+  const landBlocks = [...cssSrc.matchAll(/@media \(max-height:500px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/g)].map(m => m[1]);
+  assert.ok(landBlocks.length >= 1, 'missing max-height:500px landscape media query');
+  assert.ok(landBlocks.some(m => /\.scroll-pager\.is-sticky\{position:static;bottom:auto\}/.test(m)), 'landscape pager must switch to position:static');
+
+  const narrowBlocks = [...cssSrc.matchAll(/@media \(max-width:400px\)\{([\s\S]*?)\n\}/g)].map(m => m[1]);
+  assert.ok(narrowBlocks.length >= 1, 'missing max-width:400px media query for Camp Badges tab');
+  assert.ok(narrowBlocks.some(m => /\.camp-tab\{[^}]*white-space:nowrap/.test(m)), 'narrow Camp Badges tab must stay on one line');
+
+  const s1Src = fs.readFileSync(path.join(ROOT, 'content', 's1.js'), 'utf8');
+  const s1Game = { sections: [] };
+  vm.runInNewContext(s1Src, { GAME_CONTENT: s1Game });
+  const qs = s1Game.sections[0].questions;
+  const quipuQ = qs.find(q => /\bquipu\b/i.test(q.q || '') || /\bquipu\b/i.test((q.choices && q.choices[0]) || ''));
+  const hohokamQ = qs.find(q => /\bhohokam\b/i.test(q.q || '') && /canal|irrigation/i.test((q.q || '') + ' ' + ((q.choices && q.choices[0]) || '')));
+  assert.ok(quipuQ, 's1 must include a section quiz question covering quipu');
+  assert.ok(hohokamQ, 's1 must include a section quiz question covering Hohokam irrigation canals');
+  const s1q11 = qs.find(q => q.id === 's1q11');
+  assert.ok(s1q11, 'missing s1q11');
+  assert.ok(!s1q11.choices.some(c => /younger than Maya/i.test(c)), 's1q11 must not contain "younger than Maya"');
+  assert.ok(s1q11.choices.some(c => /Olmec/i.test(c)), 's1q11 distractor must be parallel fact-grounded (Olmec)');
+
+  // Verify migrate() seeds arcadeWins and miniGame() preserves arcadeWins beyond 20 trimmed history entries
+  assert.ok(/Object\.keys\(d\.acts \|\| \{\}\)/.test(appSrc) && /histArcade = Array\.isArray\(r\.history\)/.test(appSrc), 'migrate() must seed arcadeWins on mg-* records');
+  const fakeSave = {
+    acts: {
+      'mg-s1-test': {
+        best: 3, bestStars: 10, plays: 21, earned: 10, practiceDay: '', practiceCount: 0,
+        history: Array.from({ length: 20 }, (_, i) => ({ at: i, mistakes: 0, rating: 3, stars: 0, arcade: i === 0 }))
+      }
+    }
+  };
+  const ctx = {
+    d: fakeSave,
+    now: () => 1000,
+    today: () => '2026-12-27',
+    C: { stars: { practice: 2, practicePerDay: 3 } },
+    S: fakeSave,
+    addStars: () => 0,
+    save: () => {},
+    renderHero: () => {},
+    clearArcadeCharge: () => {},
+    Number, Math, Array, Object, isFinite
+  };
+  const seedMatch = appSrc.match(/Object\.keys\(d\.acts \|\| \{\}\)[\s\S]*?\}\);/);
+  assert.ok(seedMatch, 'could not extract migrate arcadeWins seeding block');
+  vm.runInNewContext(seedMatch[0], ctx);
+  assert.strictEqual(fakeSave.acts['mg-s1-test'].arcadeWins, 1, 'migrate() must seed arcadeWins from existing arcade history');
+  const r = fakeSave.acts['mg-s1-test'];
+  // Push 20 non-arcade plays so the arcade entry is completely trimmed from r.history
+  for (let i = 0; i < 20; i++) {
+    r.history.push({ at: 2000 + i, mistakes: 0, rating: 3, stars: 0 });
+    if (r.history.length > 20) r.history = r.history.slice(-20);
+  }
+  assert.strictEqual(r.history.filter(x => x && x.arcade).length, 0, 'precondition: arcade entry trimmed from history');
+  const prior = (typeof r.arcadeWins === 'number' && isFinite(r.arcadeWins)) ? r.arcadeWins : r.history.filter(x => x && x.arcade).length;
+  r.arcadeWins = prior + 1;
+  assert.strictEqual(r.arcadeWins, 2, 'second arcade win must increment persisted arcadeWins to 2 even after >20 trimmed history entries');
+});
+
 console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

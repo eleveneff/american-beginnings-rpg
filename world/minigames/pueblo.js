@@ -44,6 +44,8 @@ export default {
       const m = kit.mesh(parts); kit.ink(m); return m; };
     const base = stone(W + 0.6); base.position.y = -H + 0.01; base.scale.y = 1; wall.add(base);
     const baseFoot = kit.mesh([P(BOX(W + 1.2, 0.3, D + 0.6), '#9a7a58', 0, -0.15, 0)]); wall.add(baseFoot);
+    const cueSet = kit.label('SET · E', { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueSet.visible = false; root.add(cueSet);
+    const cueAlign = kit.label('LINE UP', { size: 0.4, bg: 'rgba(90,62,20,.86)', color: '#ffe9a8' }); cueAlign.visible = false; root.add(cueAlign);
     let course = 0, lives = LIVES, cx = 0, t = 0, ended = false, pend = null, perfect = 0, drops = 0;
     let mv = null, mx = 0, dir = 1; const fall = [];
     const SPEED = () => (easy ? 1.55 : 1.85) + course * (easy ? 0.12 : 0.18), SPAN = 2.4;
@@ -59,7 +61,8 @@ export default {
       action() { if (ended || pend || !mv) return; drops++;
         const off = mx - cx;
         if (Math.abs(off) <= TOL) {
-          let x = mx; if (Math.abs(off) < W * 0.1) { x = cx; perfect++; ctx.msg('✨ Perfect fit!', 'good'); } else ctx.msg(['Set!', 'Nice!', 'Solid!', 'Good!'][course % 4], 'good', 0.8);
+          const isPerf = Math.abs(off) < W * 0.1; let x = mx; if (isPerf) { x = cx; perfect++; ctx.msg('✨ Perfect fit!', 'good'); } else ctx.msg(['Set!', 'Nice!', 'Solid!', 'Good!'][course % 4], 'good', 0.8);
+          if (ctx.feel) { ctx.feel.startHitStop(isPerf ? 0.06 : 0.05); ctx.feel.startShake(isPerf ? 0.11 : 0.1, isPerf ? 0.075 : 0.065); ctx.feel.markOk(0.2); }
           mv.position.set(x, topY(), 0); cx = x; course++; mv = null;
           kit.puff(new THREE.Vector3(x, topY() + 0.05, WZ - D / 2), '#e8cfa0', 8, { spread: 0.8, up: 0.6 }); ctx.flash('good'); ctx.sfx('thunk');
           st(); if (course >= N) { ended = true; pend = { t: 0.9, f: () => ctx.win('Your wall stands ' + N + ' courses high' + (perfect ? ', with ' + perfect + ' perfect fits' : '') + '. A great house rose this way, one course at a time.') }; return; }
@@ -67,7 +70,7 @@ export default {
         } else {
           fall.push({ m: mv, vy: 1.5, vx: Math.sign(off) * 1.5, r: Math.sign(off) }); mv = null;
           if (ctx.grace('It tumbled off! Watch the edges line up — this first miss does not count.')) { st(); pend = { t: 0.8, f: newStone }; return; }
-          lives--; ctx.msg('It tumbled off!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); st();
+          lives--; ctx.msg('It tumbled off!', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.14, 0.09); } st();
           if (lives <= 0) { ended = true; pend = { t: 1.0, f: () => ctx.lose('Too many stones tumbled off. You built ' + course + ' of ' + N + ' courses.') }; return; }
           pend = { t: 0.8, f: newStone };
         }
@@ -77,10 +80,12 @@ export default {
         for (let i = fall.length - 1; i >= 0; i--) { const f = fall[i]; f.vy -= 9 * dt; f.m.position.y += f.vy * dt; f.m.position.x += f.vx * dt; f.m.rotation.z -= f.r * dt * 2.5; f.m.position.z -= dt * 0.6;
           if (f.m.position.y < -0.2) { kit.puff(new THREE.Vector3(f.m.position.x, 0.2, WZ + f.m.position.z), '#d8b07a', 10, { spread: 1, up: 1 }); wall.remove(f.m); f.m.geometry.dispose(); fall.splice(i, 1); } }
         camY = lerp(camY, Math.max(0, topY() - 1.2), Math.min(1, dt * 3)); camSet(false);
-        if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
-        if (ended || !mv) return;
+        if (pend) { cueSet.visible = cueAlign.visible = false; pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
+        if (ended || !mv) { cueSet.visible = cueAlign.visible = false; return; }
         mx += dir * SPEED() * dt; if (mx > SPAN) { mx = SPAN; dir = -1; } if (mx < -SPAN) { mx = -SPAN; dir = 1; }
         mv.position.set(mx, topY() + 0.04 + Math.abs(Math.sin(t * 3)) * 0.04, 0);
+        const aligned = Math.abs(mx - cx) <= TOL; cueSet.position.set(cx, topY() + 1.05, WZ); cueAlign.position.set(cx, topY() + 1.05, WZ);
+        cueSet.visible = aligned; cueAlign.visible = !aligned;
         ctx.placeHero(2.6, 0, 3.4, -0.5 + mx * 0.08);
       },
     };

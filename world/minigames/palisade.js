@@ -46,6 +46,8 @@ export default {
     // the gap marker and the log she carries
     const glow = kit.mesh([P(CYL(0.26, 0.26, 0.04, 14), '#ffe066', 0, 0.03, 0)]); root.add(glow);
     const arrow = kit.mesh([P(CONE(0.18, 0.35, 8), '#ffd23a', 0, 0, 0, Math.PI)]); root.add(arrow);
+    const cueDrop = kit.label('DROP · E', { size: 0.48, bg: 'rgba(34,110,56,.92)', color: '#fff' }); cueDrop.visible = false; root.add(cueDrop);
+    const cueGap = kit.label('GAP', { size: 0.38, bg: 'rgba(90,62,20,.86)', color: '#ffe9a8' }); cueGap.visible = false; root.add(cueGap);
     const mkLog = () => { const m = kit.mesh([P(CYL(0.16, 0.18, LH, 7), '#9a6e40', 0, LH / 2, 0), P(CONE(0.17, 0.3, 7), '#7a5634', 0, LH + 0.15, 0), P(CYL(0.14, 0.14, 0.02, 7), '#d8b880', 0, 0.005, 0)]); kit.ink(m); const grp = new THREE.Group(); grp.add(m); root.add(grp); return grp; };
     let log = mkLog();
     const order = slots.map((s, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(ctx.rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -58,7 +60,7 @@ export default {
     camSet(true); hero(); holdLog();
     const missed = why => {
       if (ctx.grace(why + ' This first miss does not count — wait for the needle to sit in the green.')) { pend = { t: 0.9, f: () => { log = mkLog(); th = 0; w = 0; holdLog(); } }; return; }
-      miss++; ctx.msg(why, 'bad', 1.2); ctx.flash('bad'); ctx.sfx('miss'); st();
+      miss++; ctx.msg(why, 'bad', 1.2); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.feel) { ctx.feel.startHitStop(0.05); ctx.feel.startShake(0.15, 0.1); } st();
       if (miss >= MISS) { ended = true; pend = { t: 1.1, f: () => ctx.lose('Too many logs toppled. You set ' + done + ' of ' + N + '.') }; return; }
       pend = { t: 0.9, f: () => { log = mkLog(); th = 0; w = 0; holdLog(); } }; };
     return {
@@ -75,11 +77,14 @@ export default {
         for (let i = falls.length - 1; i >= 0; i--) { const f = falls[i]; f.r += f.s * dt * 2.2; f.s *= 1.08; f.m.rotation.x = -Math.abs(f.r) * 0.4; f.m.rotation.z = f.r;
           if (Math.abs(f.r) > 1.45) { kit.puff(new THREE.Vector3(f.m.position.x - Math.sin(f.r) * 1.6, 0.2, f.m.position.z), '#8a6a44', 10, { spread: 0.8, up: 0.8 }); root.remove(f.m); falls.splice(i, 1); } }
         const pulse = 0.5 + 0.5 * Math.sin(t * 6);
-        if (done < N) { glow.position.set(tx(), 0, WZ); glow.scale.setScalar(0.9 + pulse * 0.3); arrow.position.set(tx(), LH + 0.9 + pulse * 0.2, WZ); arrow.visible = glow.visible = true; } else arrow.visible = glow.visible = false;
+        if (done < N) { glow.position.set(tx(), 0, WZ); glow.scale.setScalar(0.9 + pulse * 0.3); arrow.position.set(tx(), LH + 0.9 + pulse * 0.2, WZ); arrow.visible = glow.visible = true;
+          const aligned = !ended && !drop && !pend && log && Math.abs(hx - tx()) <= TOL && Math.abs(th) <= TILT;
+          cueDrop.position.set(tx(), LH + 1.6, WZ); cueGap.position.set(tx(), LH + 1.6, WZ);
+          cueDrop.visible = !!aligned; cueGap.visible = !aligned && !ended; } else arrow.visible = glow.visible = cueDrop.visible = cueGap.visible = false;
         if (drop) { drop.t += dt; const k = Math.min(1, drop.t / 0.3);
           log.position.set(lerp(drop.x, drop.ok ? tx() : drop.x, k), 0.1 - 0.35 * k, lerp(HZ + 0.3, WZ, k)); log.rotation.z = lerp(drop.th, drop.ok ? 0 : drop.th, k);
           if (k >= 1) { const ok = drop.ok, why = drop.why; drop = null;
-            if (ok) { done++; wave = 1.0; kit.puff(new THREE.Vector3(log.position.x, 0.15, WZ), '#7a5a34', 10, { spread: 0.5, up: 0.7 }); log = null; ctx.msg(['Thunk! It\'s in.', 'Solid!', 'Straight and true!', 'Nice!'][done % 4], 'good', 0.9); ctx.flash('good'); ctx.sfx('thunk'); st();
+            if (ok) { done++; wave = 1.0; kit.puff(new THREE.Vector3(log.position.x, 0.15, WZ), '#7a5a34', 10, { spread: 0.5, up: 0.7 }); log = null; ctx.msg(['Thunk! It\'s in.', 'Solid!', 'Straight and true!', 'Nice!'][done % 4], 'good', 0.9); ctx.flash('good'); ctx.sfx('thunk'); if (ctx.feel) { ctx.feel.startHitStop(0.06); ctx.feel.startShake(0.12, 0.08); ctx.feel.markOk(0.25); } st();
               if (done >= N) { ended = true; pend = { t: 1.0, f: () => ctx.win('You set all ' + N + ' logs. The wall is closed, and the fort is safer tonight.') }; }
               else pend = { t: 0.6, f: () => { log = mkLog(); th = (ctx.rnd() - 0.5) * 0.2; w = 0; holdLog(); } }; }
             else { falls.push({ m: log, r: log.rotation.z || 0.05 * (ctx.rnd() < 0.5 ? -1 : 1), s: Math.sign(log.rotation.z || 1) * 0.6 }); log = null; missed(why); } } }

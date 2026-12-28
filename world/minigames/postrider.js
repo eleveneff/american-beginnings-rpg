@@ -1,6 +1,6 @@
 // Mini-game s6 · Post Rider. Gallop the post road, steer to grab letters, dodge ruts and stumps.
 // History: in 1753 Benjamin Franklin and William Hunter became joint deputy postmasters general for the colonies.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
+import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 
@@ -24,16 +24,23 @@ export default {
       P(BOX(0.08, 0.5, 0.24), '#2a1a10', 0, 1.88, 0.66, -0.75), P(CONE(0.07, 0.2, 4), '#5f391f', 0.08, 2.18, 0.96), P(CONE(0.07, 0.2, 4), '#5f391f', -0.08, 2.18, 0.96), P(CYL(0.05, 0.1, 0.7, 5), '#2a1a10', 0, 1.15, -0.95, 0.6),
       P(BOX(0.74, 0.08, 0.56), '#3a2414', 0, 1.6, -0.05), P(BOX(0.22, 0.34, 0.36), '#7a5a2a', 0.42, 1.36, -0.25), P(BOX(0.22, 0.34, 0.36), '#7a5a2a', -0.42, 1.36, -0.25), P(BOX(0.24, 0.06, 0.3), '#b8b0a0', 0.43, 1.52, -0.25)]);
     horse.add(body); const legs = [];
-    for (const [x, z] of [[0.2, 0.55], [-0.2, 0.55], [0.2, -0.55], [-0.2, -0.55]]) { const l = new THREE.Group(); l.position.set(x, 1.0, z); l.add(kit.mesh([P(BOX(0.13, 0.95, 0.15), '#5f391f', 0, -0.48, 0), P(BOX(0.15, 0.1, 0.17), '#2a1a10', 0, -0.95, 0.01)])); horse.add(l); legs.push(l); }
+    const legGeo = M([P(BOX(0.13, 0.95, 0.15), '#5f391f', 0, -0.48, 0), P(BOX(0.15, 0.1, 0.17), '#2a1a10', 0, -0.95, 0.01)]);
+    for (const [x, z] of [[0.2, 0.55], [-0.2, 0.55], [0.2, -0.55], [-0.2, -0.55]]) { const l = new THREE.Group(); l.position.set(x, 1.0, z); l.add(kit.mesh(legGeo)); horse.add(l); legs.push(l); }
     const rider = person(kit, { coat: '#2f4a7a', pants: '#e0d6bd', hat: 'tricorn', skin: '#e2b48c' }); rider.position.set(0, 1.18, -0.05); rider.userData.armL.rotation.x = -0.9; rider.userData.armR.rotation.x = -0.9; horse.add(rider);
     root.add(horse); kit.ink(horse);
     const blob = kit.blob(0.9, 0.35); blob.scale.set(0.8, 1.6, 1); horse.add(blob); blob.position.y = 0.06;
     // things on the road
-    const geoLetter = () => { const g = new THREE.Group(); g.add(kit.mesh([P(BOX(0.6, 0.42, 0.05), '#f2ead6', 0, 0, 0), P(CYL(0.08, 0.08, 0.04, 10), '#b3221a', 0, 0, 0.04, Math.PI / 2)], { cast: false })); g.add(kit.blob(0.35, 0.25)); g.children[1].position.y = -0.95; return g; };
-    const geoStump = () => kit.mesh([P(CYL(0.32, 0.4, 0.5, 9), '#6a4a2a', 0, 0.25, 0), P(CYL(0.3, 0.3, 0.04, 9), '#c8a26c', 0, 0.51, 0), P(BOX(0.14, 0.12, 0.6), '#5a3a1e', 0.3, 0.06, 0.2, 0, 0.6)]);
-    const geoRut = () => { const m = kit.mesh([P(CYL(0.62, 0.62, 0.04, 12), '#4a3420', 0, 0.06, 0, 0, 0, 0, 1, 1, 1.5), P(CYL(0.4, 0.4, 0.05, 10), '#5b5040', 0, 0.07, 0.1, 0, 0, 0, 1, 1, 1.4)], { cast: false }); return m; };
-    const geoTree = (r) => kit.mesh([P(CYL(0.15, 0.2, 1.6, 6), '#5a3a1e', 0, 0.8, 0), P(CONE(1.3 * r, 2.6 * r, 7), '#2f6a32', 0, 2.3, 0), P(CONE(1.0 * r, 2.0 * r, 7), '#3a7a3a', 0, 3.2, 0)]);
-    const geoFence = () => kit.mesh([P(BOX(0.1, 0.9, 0.1), '#7a5a3a', 0, 0.45, -1.6), P(BOX(0.1, 0.9, 0.1), '#7a5a3a', 0, 0.45, 1.6), P(BOX(0.08, 0.08, 3.4), '#8a6a44', 0, 0.75, 0, 0.1), P(BOX(0.08, 0.08, 3.4), '#8a6a44', 0, 0.42, 0, -0.08)]);
+    const letterGeo = M([P(BOX(0.6, 0.42, 0.05), '#f2ead6', 0, 0, 0), P(CYL(0.08, 0.08, 0.04, 10), '#b3221a', 0, 0, 0.04, Math.PI / 2)]);
+    const stumpGeo = M([P(CYL(0.32, 0.4, 0.5, 9), '#6a4a2a', 0, 0.25, 0), P(CYL(0.3, 0.3, 0.04, 9), '#c8a26c', 0, 0.51, 0), P(BOX(0.14, 0.12, 0.6), '#5a3a1e', 0.3, 0.06, 0.2, 0, 0.6)]);
+    const rutGeo = M([P(CYL(0.62, 0.62, 0.04, 12), '#4a3420', 0, 0.06, 0, 0, 0, 0, 1, 1, 1.5), P(CYL(0.4, 0.4, 0.05, 10), '#5b5040', 0, 0.07, 0.1, 0, 0, 0, 1, 1, 1.4)]);
+    const treeParts = (r, ox = 0, oz = 0) => [P(CYL(0.15, 0.2, 1.6, 6), '#5a3a1e', ox, 0.8, oz), P(CONE(1.3 * r, 2.6 * r, 7), '#2f6a32', ox, 2.3, oz), P(CONE(1.0 * r, 2.0 * r, 7), '#3a7a3a', ox, 3.2, oz)];
+    const treeGeo = M(treeParts(1));
+    const fenceGeo = M([P(BOX(0.1, 0.9, 0.1), '#7a5a3a', 0, 0.45, -1.6), P(BOX(0.1, 0.9, 0.1), '#7a5a3a', 0, 0.45, 1.6), P(BOX(0.08, 0.08, 3.4), '#8a6a44', 0, 0.75, 0, 0.1), P(BOX(0.08, 0.08, 3.4), '#8a6a44', 0, 0.42, 0, -0.08)]);
+    const geoLetter = () => { const g = new THREE.Group(); g.add(kit.mesh(letterGeo, { cast: false })); g.add(kit.blob(0.35, 0.25)); g.children[1].position.y = -0.95; return g; };
+    const geoStump = () => kit.mesh(stumpGeo);
+    const geoRut = () => kit.mesh(rutGeo, { cast: false });
+    const geoTree = (r) => { const m = kit.mesh(treeGeo); m.scale.setScalar(r); return m; };
+    const geoFence = () => kit.mesh(fenceGeo);
     const town = new THREE.Group(); root.add(town); town.visible = false;
     town.add(kit.mesh([P(BOX(4, 3, 3), '#9a4a32', -4.5, 1.5, 0), P(CONE(3.0, 1.6, 4), '#4a3a32', -4.5, 3.8, 0, 0, Math.PI / 4), P(BOX(3.6, 2.6, 3), '#d8cbb0', 4.5, 1.3, 0), P(CONE(2.7, 1.4, 4), '#5a4a3a', 4.5, 3.3, 0, 0, Math.PI / 4), P(BOX(0.1, 3.2, 0.1), '#5a3a1e', -2.2, 1.6, -1.6), P(BOX(1.4, 0.7, 0.06), '#e8d9a8', -2.2, 2.8, -1.6)]));
     kit.ink(town);
@@ -53,7 +60,9 @@ export default {
       onBad(it) { kit.puff(new THREE.Vector3(it.x, 0.3, 0.4), it.what === 'rut' ? '#5a4028' : '#9a7a4a', 10, { spread: 0.8, up: 1.2 }); if (ctx.grace((it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.') + ' Steer around it or press E to jump — this first bump does not count.')) return; bumps++; ctx.msg(it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('miss'); },
     });
     // fill the roadside at the start so it is not empty
-    for (let z = -6; z < 34; z += 2.2) { const side = (z * 7 | 0) % 2 ? 1 : -1, x = side * (5.2 + ((z * 13) % 3 + 3) % 3); R.add(geoTree(0.9), { x, z, y: 0, kind: 'deco' }); }
+    const initTreeParts = [];
+    for (let z = -6; z < 34; z += 2.2) { const side = (z * 7 | 0) % 2 ? 1 : -1, x = side * (5.2 + ((z * 13) % 3 + 3) % 3); initTreeParts.push(...treeParts(0.9, x, z)); }
+    const initTrees = kit.mesh(initTreeParts); root.add(initTrees);
     const mile = kit.mesh([P(BOX(0.18, 1.6, 0.12), '#8a6a44', 0, 0.8, 0), P(BOX(0.85, 0.45, 0.08), '#d8c9a0', 0, 1.45, 0.04)]);
     const mileLab = kit.label('Phila. →', { size: 1.2, bg: 'rgba(40,30,15,.8)', color: '#f2ead6', font: 'bold 36px Trebuchet MS, sans-serif' }); mile.add(mileLab); mileLab.position.set(0, 2.15, 0);
     R.add(mile, { x: 4.2, z: 22, y: 0, kind: 'deco' });
@@ -65,7 +74,7 @@ export default {
       bot: lose => R.bot(lose),
       action() { if (!ended && R.jump()) { kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
       update(dt, inp) {
-        if (ended) return; R.update(dt, inp); road.tick(R.dist); st();
+        if (ended) return; R.update(dt, inp); road.tick(R.dist); if (initTrees.visible) { initTrees.position.z = -R.dist; if (R.dist > 44) initTrees.visible = false; } st();
         const top = easy ? 9 : 10.5;
         // v4.1 (kit v1.1): the camera leans into the steer (turnRoll on the eased lateral speed) with a light gallop bob
         chaseCam(ctx, { x: R.px, y: Math.abs(Math.sin(gal)) * 0.05, speed: R.speed, top, behind: 6.8, height: 3.5, look: 10, lookY: 1.25, fov0: 58, fovKick: 12, roll: turnRoll(clamp(-R.vx / 6.2, -1, 1), R.speed / top) });

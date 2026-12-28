@@ -502,6 +502,10 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   .scroll-pager-btns{flex-wrap:nowrap;gap:.4rem;margin-top:.35rem}
   .scroll-pager-btns .btn{flex:1 1 0;min-width:0;min-height:44px;padding:.4rem .45rem;font-size:.88rem;white-space:nowrap}
 }
+@media (max-height:500px) and (orientation:landscape){
+  .panel.scroll-paged{padding-bottom:1rem}
+  .scroll-pager.is-sticky{position:static;bottom:auto}
+}
 /* ---------- Camp Badges separate tab (JOH-59) ---------- */
 .camp-tabs{display:flex;gap:.45rem;margin:0 0 .85rem;border-bottom:2px solid rgba(122,84,40,.28);padding-bottom:.45rem;flex-wrap:wrap}
 .camp-tab{min-height:44px;padding:.45rem .9rem;border-radius:10px;border:2px solid #7a5428;background:#f5ebd0;color:#4a3214;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
@@ -522,8 +526,12 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
   .cb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
   .camp-tab{flex:1 1 0;text-align:center;padding:.4rem .5rem;font-size:.88rem}
 }
+@media (max-width:400px){
+  .camp-tabs{gap:.3rem}
+  .camp-tab{flex:1 1 auto;padding:.35rem .45rem;font-size:.78rem;white-space:nowrap}
+}
 @media (max-width:360px){
-  .camp-tab{white-space:normal;line-height:1.2;padding:.35rem .4rem;font-size:.82rem}
+  .camp-tab{padding:.32rem .38rem;font-size:.74rem;line-height:1.2;white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){
   .scroll-more-hint .smh-chev{animation:none}

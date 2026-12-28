@@ -3,7 +3,7 @@
 // followed herds of caribou, bison and mammoths; they moved quietly, stayed downwind and worked as a team.
 // v3.13: the wind matters. An orange scent zone lies upwind of the herd (the wind carries her smell to them from there);
 // W/Z creep in and out, A/S circle around the herd to stay downwind. Master: the wind swings once mid-stalk.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
 
 function caribou(kit, big) {
   const g = new THREE.Group(), c = '#8a6a48', d = '#5a4430', w = '#e8e0cc';
@@ -45,6 +45,7 @@ export default {
     // v4.0 graphics (kit v1.1): instanced tufts / rounded rocks round the play area (own RNG stream, +-6% jitter, spare slots at y=-100)
     { const okc = (x, z) => true; kit.clutter(root, { geo: tuftGeo('#8a9a5a', '#bcc880', 0.5), n: 70, box: [-16, 16, -6, 42], ok: okc, y: (x, z) => ctx.gy(x, z), scale: [0.8, 1.6], rnd: rng(93) });
       kit.clutter(root, { geo: rockGeo(0.5, '#8a867c', 6), n: 10, box: [-16, 16, -6, 42], ok: okc, y: (x, z) => ctx.gy(x, z), scale: [0.6, 1.6], cast: true, rnd: rng(94) }); }
+    const rm = reducedMotion;
     const FOV0 = ctx.L && ctx.L.cam ? ctx.L.cam.fov : null; let stepT = 0;   // v3.14 polish: focus zoom in range, soft steps
     let hx = 0, hz = 0, herdZ = 23, strikes = 0, t = 0, state = 'graze', sT = 3, ended = false, moving = false, spook = 0, sniff = 0;
     // wind: ax = direction (from the herd) of the upwind side, where her scent would blow onto them. Never straight down her start line.
@@ -86,7 +87,7 @@ export default {
       else { ctx.msg(strikes >= STR ? 'They ran!' : '😮 ' + why, 'bad', 1.8); ctx.flash('bad'); ctx.sfx('miss'); } };
     ctx.placeHero(0, ctx.gy(0, 0), 0, 0);
     return {
-      start() { st(); ctx.actLabel('Creep closer', 'W'); ctx.prompt('Dust blows toward the herd. Circle around the orange scent zone (A/S or the stick), then creep in.', 4); ctx.msg('Stay downwind!', 'info', 1.5); },
+      start() { st(); ctx.actLabel('Creep closer', isTouch(ctx) ? '▲' : 'W'); ctx.prompt(isTouch(ctx) ? 'Dust blows toward the herd. Circle around the orange scent zone with the stick, then creep in.' : 'Dust blows toward the herd. Circle around the orange scent zone (A/S or the stick), then creep in.', 4); ctx.msg('Stay downwind!', 'info', 1.5); },
       bot(lose) {
         if (lose) return { y: 1 }; if (dist() <= RANGE) return { press: true };
         if (!(state === 'graze' && sT > 0.25) || spook > 0) return {};
@@ -94,13 +95,13 @@ export default {
         const tgt = clamp(goal + s * (HALF + 16 * D), -1.25, 1.25), dp = tgt - p, safe = !(dist() < LEN + 1.5 && Math.abs(p - goal) < HALF + 10 * D);
         return { x: dp < -0.05 ? 1 : dp > 0.05 ? -1 : 0, y: safe || dist() > LEN + 1.5 ? 1 : 0 };
       },
-      action() { if (ended) return; if (dist() <= RANGE) { ended = true; ctx.msg('🎯 In range!', 'good'); ctx.flash('good'); ctx.sfx('hit'); return ctx.win('You crept within ' + Math.round(dist()) + ' m of the herd, downwind and unseen. Now the hunters can throw their darts!'); } if (ctx.feel && ctx.feel.pressedWithin(0.15)) return; ctx.miss('early'); ctx.msg('Too far! Get inside the green circle first.', 'bad', 1.2); },
+      action() { if (ended) return; if (dist() <= RANGE) { ended = true; warn.visible = false; ring.visible = false; ctx.meter(null); ctx.msg('🎯 In range!', 'good'); ctx.flash('good'); ctx.sfx('hit'); return ctx.win('You crept within ' + Math.round(dist()) + ' m of the herd, downwind and unseen. Now the hunters can throw their darts!'); } if (ctx.feel && ctx.feel.pressedWithin(0.15)) return; ctx.miss('early'); ctx.msg('Too far! Get inside the green circle first.', 'bad', 1.2); },
       update(dt, inp) {
         if (ended) return; t += dt; sT -= dt;
         if (state === 'graze' && sT <= 0) { state = 'warn'; sT = WARN; }
         else if (state === 'warn' && sT <= 0) { state = 'look'; sT = 1.3 + ctx.rnd() * 1.2; if (ctx.feel) ctx.feel.markOk(0.16); }
         else if (state === 'look' && sT <= 0) { state = 'graze'; sT = 1.8 + ctx.rnd() * 2.2; }
-        warn.visible = state !== 'graze'; warn.material.opacity = state === 'warn' ? 0.6 + 0.4 * Math.sin(t * 30) : 1;
+        warn.visible = state !== 'graze'; warn.material.opacity = state === 'warn' && !rm() ? 0.6 + 0.4 * Math.sin(t * 30) : 1;
         setHeads(state === 'look' ? -0.35 : state === 'warn' ? 0.35 : 0.95);
         lead.userData.head.rotation.z = state === 'warn' ? Math.sin(t * 25) * 0.08 : 0;
         // move: W/Z toward / away from the herd, A/S circle around it (camera-relative, so the stick feels the same)
@@ -121,22 +122,22 @@ export default {
         if (inZone() && spook <= 0) { sniff += dt / SNIFF; if (sniff >= 1) strike(shiftT >= 0 || (shifted && t - shifted < 4) ? 'shift' : 'scent', 'They caught your scent! Stay out of the orange zone.'); else if (sniff > 0.15) kit.puff(new THREE.Vector3(hx, ctx.gy(hx, hz) + 1, hz), '#ffcf8a', 1, { spread: 0.2, up: 0.3, life: 0.6, size: 0.25, grav: 0 }); }
         else sniff = sniff < 0 ? Math.min(0, sniff + dt) : Math.max(0, sniff - dt * 0.8);
         if (sniff > 0.02) ctx.meter(sniff, { fill: true, label: '👃 The herd smells you: get out of the orange zone!' }); else ctx.meter(null);
-        zone.material.opacity = inZone() ? 0.42 + 0.12 * Math.sin(t * 10) : 0.28;
+        zone.material.opacity = inZone() ? (rm() ? 0.45 : 0.42 + 0.12 * Math.sin(t * 10)) : 0.28;
         // dust drifts with the wind toward the herd
         const wx = -Math.sin(ax) * 3.2 * dt, wz = Math.cos(ax) * 3.2 * dt;
         for (let i = 0; i < ND; i++) { let x = dpos[i * 3] + wx, z = dpos[i * 3 + 2] + wz; if (z > 32) z -= 38; if (z < -6) z += 38; if (x > 15) x -= 30; if (x < -15) x += 30; dpos[i * 3] = x; dpos[i * 3 + 2] = z; dpos[i * 3 + 1] = ctx.gy(x, z) + 0.3 + (i % 7) * 0.18 + Math.sin(t * 2 + i) * 0.08; }
         dust.geometry.attributes.position.needsUpdate = true;
-        for (const c of deer) c.position.y = spook > 0 ? Math.abs(Math.sin(t * 14 + c.position.x)) * 0.25 : 0;
+        for (const c of deer) c.position.y = spook > 0 && !rm() ? Math.abs(Math.sin(t * 14 + c.position.x)) * 0.25 : 0;
         const fx = -hx, fz = herdZ - hz, fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl, gy = ctx.gy(hx, hz);
         ctx.placeHero(hx, gy, hz, Math.atan2(ux, uz), moving ? 0.9 : 0);
         ctx.cam(hx - ux * 4.6 - uz * 1.2, gy + 2.8, hz - uz * 4.6 + ux * 1.2, hx + ux * 9, gy + 1.0, hz + uz * 9);
-        ring.material.opacity = dist() <= RANGE ? 0.75 + 0.2 * Math.sin(t * 8) : 0.4;
+        ring.material.opacity = dist() <= RANGE ? (rm() ? 0.9 : 0.75 + 0.2 * Math.sin(t * 8)) : 0.4;
         if (FOV0) ctx.setFov(dist() <= RANGE ? FOV0 - 7 : FOV0);
         if (moving) { stepT += dt; if (stepT > 0.55) { stepT = 0; ctx.sfx('grass'); } } else stepT = 0.4;
-        st(); ctx.actLabel(dist() <= RANGE ? 'Throw — in range' : (state === 'look' || state === 'warn' ? 'Hold still' : 'Creep closer'), dist() <= RANGE ? undefined : 'W');
-        if (dist() <= RANGE && !ended) { ctx.prompt('Press E to throw — you are in range of the herd.', 2.2); if (ctx.feel && ctx.feel.consume(0.15)) this.action(); }
-        if (strikes >= STR) { ended = true; return ctx.lose('The herd got nervous and ran off. Move only while the lead caribou eats, and keep out of the scent zone.'); }
-        if (t >= TIME) { ended = true; ctx.miss('slow'); return ctx.lose('The herd wandered away before you got close enough.'); }
+        st(); ctx.actLabel(dist() <= RANGE ? 'Throw — in range' : (state === 'look' || state === 'warn' ? 'Hold still' : 'Creep closer'), dist() <= RANGE ? (isTouch(ctx) ? undefined : 'E') : (isTouch(ctx) ? '▲' : 'W'));
+        if (dist() <= RANGE && !ended) { ctx.prompt(isTouch(ctx) ? 'Tap to throw — you are in range of the herd.' : 'Press E to throw — you are in range of the herd.', 2.2); if (ctx.feel && ctx.feel.consume(0.15)) this.action(); }
+        if (strikes >= STR) { ended = true; warn.visible = false; ring.visible = false; ctx.meter(null); return ctx.lose('The herd got nervous and ran off. Move only while the lead caribou eats, and keep out of the scent zone.'); }
+        if (t >= TIME) { ended = true; warn.visible = false; ring.visible = false; ctx.meter(null); ctx.miss('slow'); return ctx.lose('The herd wandered away before you got close enough.'); }
       },
     };
   }

@@ -24,7 +24,7 @@ test('makeGuardedFeel() suppresses startShake and startHitStop under reduced mot
   const feelSrc = read('shared/game-kit/feel.js');
   assert.ok(idxSrc.includes('function makeGuardedFeel()'), 'missing makeGuardedFeel()');
   assert.ok(idxSrc.includes('feel: makeGuardedFeel()'), 'S.feel must use makeGuardedFeel()');
-  assert.ok(idxSrc.includes("import { reducedMotion } from './lib.js';"), 'index.js must reuse shared reducedMotion()');
+  assert.ok(idxSrc.includes("import { makeKit, rng, reducedMotion } from './lib.js';"), 'index.js must reuse shared reducedMotion()');
   assert.ok(idxSrc.includes('rm: reducedMotion'), 'ctx must expose rm: reducedMotion');
 
   const feelCode = feelSrc.replace(/export /g, '');
@@ -141,8 +141,65 @@ test('canoe.js adds rapid red-ring material (0 extra draws) and V-boost gold che
 test('style.css adds reduced-motion-safe Camp Badges earn-stamp', () => {
   const cssSrc = read('style.css');
   assert.ok(cssSrc.includes('@keyframes cbStamp'), 'missing cbStamp keyframes');
-  assert.ok(cssSrc.includes('.cb-card.earned{animation:cbStamp'), 'missing .cb-card.earned stamp animation');
-  assert.ok(cssSrc.includes('@media (prefers-reduced-motion:reduce){.cb-card.earned{animation:none}}'), 'cbStamp must disable under prefers-reduced-motion');
+  assert.ok(cssSrc.includes('.cb-card.earned.is-new{animation:cbStamp'), 'missing .cb-card.earned.is-new stamp animation');
+  assert.ok(cssSrc.includes('@media (prefers-reduced-motion:reduce){.cb-card.earned,.cb-card.earned.is-new{animation:none}}'), 'cbStamp must disable under prefers-reduced-motion');
+});
+
+// 5b. AB-W8.1 Grok JOH-99 review follow-ups
+test('#b-read-rate mid-read toggle resumes at current sentence index with transient hint', () => {
+  const appSrc = read('app.js');
+  const cssSrc = read('style.css');
+  assert.ok(appSrc.includes('function startReadAloud(startIdx)'), 'startReadAloud must accept startIdx');
+  assert.ok(appSrc.includes('_ttsState.idx = i;'), 'speakAt must track current sentence index in _ttsState.idx');
+  assert.ok(appSrc.includes('startReadAloud(curIdx >= 0 ? curIdx : 0)'), '#b-read-rate must resume at current sentence index');
+  assert.ok(appSrc.includes('id="b-read-rate-hint"') && appSrc.includes('aria-live="polite"'), 'missing transient aria-live speed hint');
+  assert.ok(cssSrc.includes('.scroll-read-rate-hint.is-on'), 'missing .scroll-read-rate-hint CSS');
+});
+
+test('mg.css disables #mg-flash animations under prefers-reduced-motion: reduce', () => {
+  const mgCss = read('world/minigames/mg.css');
+  const rmBlock = mgCss.match(/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\n\}/);
+  assert.ok(rmBlock, 'missing prefers-reduced-motion block in mg.css');
+  assert.ok(rmBlock[0].includes('#mg-flash,#mg-flash.good,#mg-flash.bad{animation:none!important;background:transparent!important}'), 'mg.css must suppress mgflashg/mgflashb under reduced motion');
+});
+
+test('start prompt() strings omit Press E / Tap E on touch across all 6 files', () => {
+  const files = ['adobe.js', 'bucket.js', 'bunker.js', 'palisade.js', 'pueblo.js', 'letter.js'];
+  for (const f of files) {
+    const src = read('world/minigames/' + f);
+    const lines = src.split('\n').filter(l => l.includes('ctx.prompt(') && /press e|tap e/i.test(l));
+    assert.ok(lines.length > 0, f + ' must have desktop E prompt branches');
+    for (const l of lines) {
+      assert.ok(l.includes('isTouch(ctx)'), f + ' prompt line must gate Press E/Tap E behind isTouch(ctx): ' + l.trim());
+    }
+  }
+});
+
+test('Camp Badges _isNewBadge stamps only newly earned badges without mutating save state', () => {
+  const appSrc = read('app.js');
+  const m = appSrc.match(/var _seenBadges = \{\};\n  function _isNewBadge[\s\S]*?\}/);
+  assert.ok(m, 'missing _seenBadges / _isNewBadge helper');
+  const ctx = {};
+  vm.runInNewContext(m[0] + '\nglobalThis._nb = _isNewBadge;', ctx);
+  assert.strictEqual(ctx._nb('sec:s1', false), false, 'locked badge must not stamp');
+  assert.strictEqual(ctx._nb('sec:s1', true), true, 'first view of earned badge must stamp');
+  assert.strictEqual(ctx._nb('sec:s1', true), false, 're-render of seen earned badge must not re-stamp');
+  assert.strictEqual(ctx._nb('sec:s2', true), true, 'newly earned badge on later view must stamp');
+});
+
+test('world/minigames/index.js has a single merged import from ./lib.js', () => {
+  const idxSrc = read('world/minigames/index.js');
+  const libImports = idxSrc.match(/^import .* from '\.\/lib\.js';$/gm) || [];
+  assert.strictEqual(libImports.length, 1, 'expected exactly 1 import from ./lib.js, got ' + libImports.length);
+  assert.ok(libImports[0].includes('makeKit') && libImports[0].includes('rng') && libImports[0].includes('reducedMotion'), 'merged import must include makeKit, rng, reducedMotion');
+});
+
+test('adobe.js hides MIX/PACK/LIFT cues synchronously on timeout before place()', () => {
+  const src = read('world/minigames/adobe.js');
+  const timeoutIdx = src.indexOf('if (t >= TIME) { ended = true; hideCues();');
+  const placeCallIdx = src.indexOf('place(); hero();');
+  assert.ok(timeoutIdx > 0 && placeCallIdx > 0 && timeoutIdx < placeCallIdx, 'adobe.js must check timeout and call hideCues() before place()');
+  assert.ok(src.includes('if (ended || pend) { hideCues(); return; }'), 'place() must short-circuit with hideCues() when ended or pend');
 });
 
 // 6. Locked file integrity: content/s9.js SHA-256 unchanged

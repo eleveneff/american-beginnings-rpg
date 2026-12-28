@@ -5,10 +5,9 @@
 // While a game runs: L.pos stays on the ring (so the save / pagehide spot is always walkable), the hero model is moved
 // into the arena and put back on exit, and the camera is driven here and snapped back with placeCamera on exit.
 import * as THREE from 'three';
-import { makeKit, rng } from './lib.js';
+import { makeKit, rng, reducedMotion } from './lib.js';
 import { makeSfx } from './sfx.js';
 import { makeFeel, BUFFER_S } from './feel.js';
-import { reducedMotion } from './lib.js';
 import { waveHeight } from '../terrain.js';
 
 // ---- registry: where each game's ring and arena are. arena = [x, z, yaw]: local +z (yaw 0 = world +z) points into the

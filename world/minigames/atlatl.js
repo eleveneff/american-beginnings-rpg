@@ -1,7 +1,7 @@
 // Mini-game s1 · Atlatl Dart Throw. Two taps per dart: stop the swinging aim line on the target, then stop the power
 // needle in the green. Three practice targets (8, 11, 14 m). History: Ice Age hunters in the Americas threw darts with an
 // atlatl (spear-thrower); the bow and arrow came into common use in most of North America thousands of years later.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
 
 const MIN_BEVEL = 0.025; // JOH-66: chamfered low-poly floor for spears, atlatl, and target frames
 
@@ -217,7 +217,10 @@ export default {
     ]), { mat: woodMat });
     const held = dartGeo(); held.position.set(0, 0.06, 0.55); arm.add(held);
     let phase = 'aim', t = 0, ang = 0, pwr = 0, darts = DARTS, cur = 0, fly = null; const flown = []; let pend = null, pendingThrow = false;
-    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    const rm = reducedMotion;
+    const hitRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 24), kit.basic({ color: '#ffe680', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); hitRing.rotation.x = -Math.PI / 2; hitRing.visible = false; root.add(hitRing);
+    let ringT = 0;
+    const hideCues = () => { arcPts.visible = false; hitRing.visible = false; ringT = 0; };
     const tg = () => tgts[cur];
     const zoneFor = T => { const lo = (T.d - TOL - 5) / 13, hi = (T.d + TOL - 5) / 13; return [clamp(lo, 0, 1), clamp(hi, 0, 1)]; };
     const st = () => ctx.status('🎯 Target ' + Math.min(3, cur + 1) + '/3 · 🪶 Darts ' + darts);
@@ -251,7 +254,7 @@ export default {
       fly = { m, from, end, dur: 0.45 + from.distanceTo(end) * 0.028, k: 0, hit, T, arc: 1.2 + from.distanceTo(end) * 0.1 }; flown.push(m);
     }
     return {
-      start() { st(); ctx.actLabel('Stop the aim'); ctx.prompt('Press E to stop the aim line on the glowing target.', 3.0); ctx.msg('Aim at target 1', 'info', 1.4); },
+      start() { st(); ctx.actLabel('Stop the aim'); ctx.prompt(isTouch(ctx) ? 'Tap to stop the aim line on the glowing target.' : 'Press E to stop the aim line on the glowing target.', 3.0); ctx.msg('Aim at target 1', 'info', 1.4); },
       bot(lose) {   // test autoplayer: when would a careful kid press? (lose: throws way off target)
         if (pend || fly) return {};
         const T = tg(); if (!T) return {};
@@ -262,7 +265,7 @@ export default {
       },
       idle(dt) { t += dt; aimG.rotation.y = Math.sin(t * 1.3) * 0.3; arcPts.visible = false; },
       action() {
-        if (phase === 'aim') { phase = 'power'; t = 0; pendingThrow = false; ctx.actLabel('Throw the dart'); ctx.prompt('Press E to throw when the needle is in the green.', 3.0); return; }
+        if (phase === 'aim') { phase = 'power'; t = 0; pendingThrow = false; ctx.actLabel('Throw the dart'); ctx.prompt(isTouch(ctx) ? 'Tap to throw when the needle is in the green.' : 'Press E to throw when the needle is in the green.', 3.0); return; }
         if (phase === 'power') {
           const z = zoneFor(tg());
           if (!(pwr >= z[0] && pwr <= z[1]) && ctx.feel && ctx.feel.pressedWithin(0.15)) { pendingThrow = true; return; }
@@ -272,7 +275,7 @@ export default {
       update(dt) {
         t += dt;
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } }
-        if (phase === 'aim') { const sw = SWEEP + (cur === 0 ? 0.6 : 0); ang = Math.sin(t * Math.PI * 2 / sw) * 0.42; aimG.rotation.y = ang; const len = clamp(tg().d, 6, 15); aim.scale.y = len; tip.position.set(0, 0, len); updateArc(len, ang, '#ffe680'); }
+        if (phase === 'aim') { const sw = SWEEP + (cur === 0 ? 0.6 : 0); ang = Math.sin(t * Math.PI * 2 / sw) * 0.42; aimG.rotation.y = ang; const T = tg(), len = clamp(T.d, 6, 15), aligned = Math.abs(ang - Math.atan2(T.x - HX, T.z - HZ)) < 0.08; aim.scale.y = len; tip.position.set(0, 0, len); T.glow.material.color.set(aligned ? '#ffe680' : '#3ee0b0'); aimMat.color.set(aligned ? '#3ee0b0' : '#ffe680'); updateArc(len, ang, aligned ? '#3ee0b0' : '#ffe680'); }
         if (phase === 'power') { const pw = PWR + (cur === 0 ? 0.4 : 0); pwr = 0.5 - 0.5 * Math.cos(t * Math.PI * 2 / pw); const z = zoneFor(tg()), inZ = pwr >= z[0] && pwr <= z[1]; ctx.meter(pwr, { zone: z, label: 'Power' }); arm.rotation.x = -0.4 * pwr; updateArc(5 + pwr * 13, ang, inZ ? '#3ee0b0' : '#ffad55'); if (pendingThrow) { if (inZ) doThrow(); else if (!(ctx.feel && ctx.feel.pressedWithin(0.15))) doThrow(); } }
         if (phase === 'throw' && fly) {
           fly.k = Math.min(1, fly.k + dt / fly.dur); const k = fly.k;
@@ -282,16 +285,17 @@ export default {
           arm.rotation.x = lerp(arm.rotation.x, 0.9, Math.min(1, dt * 14));
           if (k >= 1) {
             const f = fly; fly = null;
-            if (f.hit) { f.T.hit = true; if (!rm() && ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.055); if (ctx.feel.startShake) ctx.feel.startShake(0.07, 0.045); } kit.puff(f.end, '#e8d9a8', 10, { spread: 0.7, up: 1.2 }); ctx.msg(['Hit!', 'Great shot!', 'True!'][cur], 'good'); ctx.flash('good'); ctx.sfx('hit'); f.T.glow.visible = false; if (f.T.cue) f.T.cue.visible = false; cur++; }
+            if (f.hit) { f.T.hit = true; if (!rm()) { ringT = 0.45; hitRing.position.set(f.T.x, f.T.g.position.y + 0.09, f.T.z); hitRing.visible = true; hitRing.scale.setScalar(0.9); if (ctx.feel) { if (ctx.feel.startHitStop) ctx.feel.startHitStop(0.055); if (ctx.feel.startShake) ctx.feel.startShake(0.07, 0.045); } } kit.puff(f.end, '#e8d9a8', 10, { spread: 0.7, up: 1.2 }); ctx.msg(['Hit!', 'Great shot!', 'True!'][cur], 'good'); ctx.flash('good'); ctx.sfx('hit'); f.T.glow.visible = false; if (f.T.cue) f.T.cue.visible = false; cur++; }
             else { if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06); kit.puff(f.end, '#b7a07a', 6, { spread: 0.4, up: 0.9 }); ctx.msg(Math.abs(5 + pwr * 13 - f.T.d) > TOL ? (5 + pwr * 13 < f.T.d ? 'Too short!' : 'Too far!') : 'Missed: aim closer!', 'bad'); ctx.flash('bad'); ctx.sfx('miss'); if (ctx.grace('The dart missed. Watch the glowing target — this first miss does not count.')) darts++; }
             pend = { t: 0.75, f: () => {
-              if (cur >= 3) return ctx.win('You hit all 3 targets with ' + (DARTS - darts) + ' darts.');
-              if (darts <= 0) return ctx.lose('Out of darts! You hit ' + cur + ' of 3 targets.');
-              tgts.forEach((T, i) => { T.glow.visible = i === cur; if (T.cue) T.cue.visible = i === cur; }); held.visible = true; arm.rotation.x = 0; phase = 'aim'; t = 0; st(); ctx.actLabel('Stop the aim'); ctx.prompt('Press E to stop the aim line on the glowing target.', 2.6);
+              if (cur >= 3) { hideCues(); return ctx.win('You hit all 3 targets with ' + (DARTS - darts) + ' darts.'); }
+              if (darts <= 0) { hideCues(); return ctx.lose('Out of darts! You hit ' + cur + ' of 3 targets.'); }
+              tgts.forEach((T, i) => { T.glow.visible = i === cur; if (T.cue) T.cue.visible = i === cur; }); held.visible = true; arm.rotation.x = 0; phase = 'aim'; t = 0; st(); ctx.actLabel('Stop the aim'); ctx.prompt(isTouch(ctx) ? 'Tap to stop the aim line on the glowing target.' : 'Press E to stop the aim line on the glowing target.', 2.6);
             } };
           }
         }
-        for (const T of tgts) if (T.glow.visible) T.glow.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 180);
+        if (ringT > 0) { ringT = Math.max(0, ringT - dt); const k = 1 - ringT / 0.45; hitRing.scale.setScalar(0.9 + k * 2.1); hitRing.material.opacity = (1 - k) * 0.9; if (ringT <= 0) hitRing.visible = false; }
+        for (const T of tgts) if (T.glow.visible) T.glow.material.opacity = rm() ? 0.8 : 0.55 + 0.3 * Math.sin(performance.now() / 180);
       },
     };
   }

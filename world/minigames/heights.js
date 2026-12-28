@@ -5,7 +5,7 @@
 // Britain's war debt and colonial officers like Washington were steps on the road to independence.
 // v3.14: near the cove a French sentry on the dark bank (a lantern; voice only, no new people) calls "Qui vive?". The
 // history gate: a Highland officer answers in French that they are provision boats (the attested ruse). Wrong = a miss.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
 
 export default {
   title: 'Scale the Heights of Abraham', icon: '⛰️', era: 'Quebec · 12–13 September 1759', act: 'Steer to the cove',
@@ -56,7 +56,8 @@ export default {
     // a redcoat ahead on the path who turns and waves on a good climb (mascot reaction)
     const scout = person(kit, { coat: '#b8302a', pants: '#e8e2d2', hat: 'tricorn', skin: '#e0c4a0' });
     scout.position.set(5.2, 0.6, COVE + 3.4); scout.rotation.y = Math.PI; scout.visible = false; root.add(scout);
-    const rm = () => { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    const rm = reducedMotion;
+    const ledgeRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.72, 20), kit.basic({ color: '#ffc466', transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide })); ledgeRing.rotation.x = -Math.PI / 2; ledgeRing.visible = false; root.add(ledgeRing);
     // AB-W7b diegetic station cues (auto-disposed via kit.dispose())
     const coveCue = kit.label('Anse au Foulon · Climb →', { size: 0.95, bg: 'rgba(20,32,52,.86)', color: '#ffe5a8' }); coveCue.position.set(3.2, 2.3, COVE + 0.6); root.add(coveCue);
     const sentryCue = kit.label('Qui vive?', { size: 0.85, bg: 'rgba(130,36,24,.88)', color: '#fff3d6' }); sentryCue.position.set(5.6, 3.6, COVE - 1.5); sentryCue.visible = false; root.add(sentryCue);
@@ -73,12 +74,12 @@ export default {
     const fail = (why, tag) => { if (tag) ctx.miss(tag); if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.09, 0.06);
       if (ctx.grace(why + ' This first miss does not count — try again.')) { st(); bounce = 0.22; return; }
       miss++; ctx.msg(why, 'bad', 1.1); ctx.flash('bad'); ctx.sfx('miss'); bounce = 0.28; st();
-      if (miss >= MISS && !ended) { ended = true; pend = { t: 0.9, f: () => ctx.lose('The path was too steep this time. Wolfe’s men kept climbing in the dark — you can too. Try again!') }; }
+      if (miss >= MISS && !ended) { ended = true; ledgeRing.visible = false; pend = { t: 0.9, f: () => ctx.lose('The path was too steep this time. Wolfe’s men kept climbing in the dark — you can too. Try again!') }; }
     };
     const placeBoat = () => { boat.position.set(bx, 0.12 + Math.sin(t * 3) * 0.03, bz); oar.position.set(bx, 0.4, bz); oar.rotation.z = Math.sin(t * 5) * 0.4; };
     camSet(true); ctx.placeHero(bx, 0.15, bz - 0.4, 0, 0); ctx.heroVisible(false);
     return {
-      start() { st(); ctx.msg('Steer for the dark cove under the cliff!', 'info', 1.6); ctx.actLabel('Steer to the cove', 'A/S'); },
+      start() { st(); ctx.msg('Steer for the dark cove under the cliff!', 'info', 1.6); ctx.actLabel('Steer to the cove', isTouch(ctx) ? '◀ ▶' : 'A/S'); },
       bot(lose) {
         if (pend || ended) return {};
         if (phase === 'climb') { const z = zone(), c = (z[0] + z[1]) / 2; return { press: lose ? (nd < z[0] - 0.04 || nd > z[1] + 0.04) && nd > 0.08 && nd < 0.92 : Math.abs(nd - c) < zW() * 0.25 }; }
@@ -98,13 +99,13 @@ export default {
           ctx.flash('good'); ctx.sfx('jump'); wave = 1.1; bounce = 0.2;
           kit.puff(new THREE.Vector3(5.2, 0.8 + led * 1.35, COVE + led * 1.7), '#d8c8a0', 8, { spread: 0.4, up: 0.8 });
           nd = 0; nv = 1; st();
-          if (led >= LEDGES) { ended = true; pend = { t: 1.15, f: () => ctx.win('You reach the top as dawn breaks. Below is the St. Lawrence; ahead, the <b>Plains of Abraham</b>, where the battle that decided New France will be fought at sunrise.') }; }
-          else ctx.prompt('Press E to climb the next ledge — when the needle is in the green.', 2.4);
+          if (led >= LEDGES) { ended = true; ledgeRing.visible = false; pend = { t: 1.15, f: () => ctx.win('You reach the top as dawn breaks. Below is the St. Lawrence; ahead, the <b>Plains of Abraham</b>, where the battle that decided New France will be fought at sunrise.') }; }
+          else ctx.prompt(isTouch(ctx) ? 'Tap to climb the next ledge — when the needle is in the green.' : 'Press E to climb the next ledge — when the needle is in the green.', 2.4);
         } else { fail(nd < z[0] ? 'Too soon — the foothold is still out of reach.' : 'Too late — the dirt crumbled under your boot!', nd < z[0] ? 'soon' : 'late'); kit.puff(new THREE.Vector3(5.0, 0.6 + led * 1.35, COVE + 0.8 + led * 1.7), '#8a7a60', 6, { spread: 0.3, up: -0.4 }); }
       },
       update(dt, inp) {
         t += dt; wave = Math.max(0, wave - dt); bounce = Math.max(0, bounce - dt);
-        stars.material.opacity = 0.75 + Math.sin(t * 2.3) * 0.2 - led * 0.08; lant.material.opacity = 0.8 + Math.sin(t * 9) * 0.15; dawn.material.opacity = lerp(dawn.material.opacity, led / LEDGES * 0.7, dt * 2);
+        stars.material.opacity = rm() ? Math.max(0.2, 0.8 - led * 0.08) : 0.75 + Math.sin(t * 2.3) * 0.2 - led * 0.08; lant.material.opacity = rm() ? 0.85 : 0.8 + Math.sin(t * 9) * 0.15; dawn.material.opacity = lerp(dawn.material.opacity, led / LEDGES * 0.7, dt * 2);
         if (scout.userData.armR) scout.userData.armR.rotation.x = lerp(scout.userData.armR.rotation.x, wave > 0 ? -2.1 : -0.3, dt * 8);
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } return; }
         if (ended) return;
@@ -129,7 +130,7 @@ export default {
           if (bz >= COVE - 0.4) {
             phase = 'climb'; bz = COVE; scout.visible = true; ctx.heroVisible(true);
             ctx.placeHero(5.0, 0.55, COVE + 0.6, 0.2, 0);
-            ctx.actLabel('Climb the ledge'); ctx.prompt('Press E to climb the first ledge — when the needle is in the green.', 3.0);
+            ctx.actLabel('Climb the ledge'); ctx.prompt(isTouch(ctx) ? 'Tap to climb the first ledge — when the needle is in the green.' : 'Press E to climb the first ledge — when the needle is in the green.', 3.0);
             if (!rm() && ctx.feel && ctx.feel.startShake) ctx.feel.startShake(0.07, 0.04);
             coveCue.visible = false;
             ctx.msg('The boat is in. Now the path!', 'info', 1.4); ctx.sfx('hit'); nd = 0; nv = 1;
@@ -137,7 +138,9 @@ export default {
         } else {
           const sp = (led === 0 ? 0.48 : led >= 4 ? 0.7 : 0.58) * (easy ? 0.85 : 1) * (master && led >= 3 ? 1.15 : 1);
           nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
-          ctx.meter(nd, { zone: zone(), label: 'too soon ← climb the ledge → too late' });
+          const cz = zone(), inZ = nd >= cz[0] && nd <= cz[1];
+          ledgeRing.visible = true; ledgeRing.position.set(5.2, 0.66 + (led + 1) * 1.35, COVE + 1.2 + (led + 1) * 1.7); ledgeRing.material.color.set(inZ ? '#3ee0b0' : '#ffc466'); ledgeRing.material.opacity = rm() ? (inZ ? 0.9 : 0.5) : (inZ ? 0.8 + 0.2 * Math.sin(t * 14) : 0.48);
+          ctx.meter(nd, { zone: cz, label: 'too soon ← climb the ledge → too late' });
           const ly = 0.55 + led * 1.35 + (bounce > 0 ? Math.sin(bounce * 28) * 0.08 : 0);
           ctx.placeHero(5.0, ly, COVE + 0.8 + led * 1.7, 0.15, 0);
           scout.position.set(5.3, 0.6 + Math.min(led + 1, LEDGES) * 1.35, COVE + 2.0 + Math.min(led + 1, LEDGES) * 1.7);

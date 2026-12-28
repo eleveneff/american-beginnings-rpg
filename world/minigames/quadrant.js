@@ -4,7 +4,7 @@
 // on a rolling deck were hard; he mostly navigated by dead reckoning (compass heading, speed and time).
 // v3.14: drifting night clouds pause a reading (never undo it); the history gate (pointer stars) comes when she first
 // sights Polaris; after two readings the quadrant shows a labeled latitude reading she reports. Master: 80 s, smaller ring, bigger roll, longer cloud cover.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, isTouch, cueText, reducedMotion } from './lib.js';
 import { makeSpring } from './ride.js';
 
 const D2R = Math.PI / 180;
@@ -100,6 +100,7 @@ export default {
     const bob = kit.mesh([P(CYL(0.01, 0.01, 0.55, 5), '#c8b060', 0, -0.28, 0), P(SPH(0.05, 6, 4), '#c8b060', 0, -0.58, 0)]); quad.add(bob);
     quad.position.set(1.05, 1.55, 0.15); quad.scale.setScalar(0.85); ship.add(quad); kit.ink(quad);
     const plumb = makeSpring(26, 5);
+    const rm = reducedMotion;
     let saz = -6, sel = 12, phase = 'find', t = 0, wrong = 0, hold = 0, readings = 0, need = 2, ended = false, pend = null, hinted = false, drifted = false;
     const polW = new THREE.Vector3(), tmp = new THREE.Vector3(), q = new THREE.Quaternion();
     const polAzEl = () => { tmp.copy(dir(POL[0], POL[1])).applyQuaternion(skyG.quaternion); return [Math.atan2(tmp.x, tmp.z) / D2R, Math.asin(tmp.y / tmp.length()) / D2R]; };
@@ -112,7 +113,7 @@ export default {
     let rollT = 0; const roll = (dt) => { rollT += dt; const amp = phase === 'hold' ? ROLL : 0.25; skyG.rotation.set(Math.sin(rollT * 0.9) * 1.6 * amp * D2R, 0, Math.sin(rollT * 0.62 + 1) * 3.2 * amp * D2R); ship.rotation.set(0, 0, 0); };
     placeSight();
     return {
-      start() { st(); ctx.actLabel('Sight Polaris'); ctx.prompt('Follow the Big Dipper\'s two pointer stars up to Polaris, then press E to sight it.', 3.4); ctx.msg('Find Polaris, the North Star', 'info', 1.8); },
+      start() { st(); ctx.actLabel('Sight Polaris', isTouch(ctx) ? undefined : 'E'); ctx.prompt(isTouch(ctx) ? 'Follow the Big Dipper\'s two pointer stars up to Polaris, then tap to sight it.' : 'Follow the Big Dipper\'s two pointer stars up to Polaris, then press E to sight it.', 3.4); ctx.msg('Find Polaris, the North Star', 'info', 1.8); },
       bot(lose) { if (pend || ended) return {}; if (lose) { const [da, de] = starAzEl(...NAMED.Dubhe); const x = Math.abs(da - saz) < 0.5 ? 0 : (da > saz ? -1 : 1), y = Math.abs(de - sel) < 0.5 ? 0 : (de > sel ? 1 : -1); return { x, y, press: phase === 'find' && !x && !y && ctx.rnd() < 0.015 }; }   // careless: keeps sighting Dubhe, the wrong star
         const [pa, pe] = polAzEl(); const dA = pa - saz, dE = pe - sel; const x = Math.abs(dA) < 0.35 ? 0 : (dA > 0 ? -1 : 1), y = Math.abs(dE) < 0.35 ? 0 : (dE > 0 ? 1 : -1);
         return { x, y, press: phase === 'find' && off() < FINDR * 0.5 }; },
@@ -129,8 +130,8 @@ export default {
         // clouds drift right-to-left across the sky; in the hold phase one is sent across Polaris every CLOUD_GAP s
         cloudT0 -= dt; if (cloudT0 <= 0) { cloudT0 = CLOUD_GAP + ctx.rnd() * 2; sendCloud(phase === 'hold'); }
         covered = false; for (const c of clouds) { if (!c.on) continue; c.az -= CLOUD_SPD * dt; c.s.position.copy(dir(c.az, c.el, R - 3)); if (c.az < -50) { c.on = false; c.s.visible = false; } else if (Math.hypot(c.az - POL[0], c.el - POL[1]) < CLOUD_R) covered = true; }
-        brightP.material.size = 5.5 + Math.sin(t * 3.1) * 0.5;   // a slow twinkle
-        lglow.scale.setScalar(1.3 + Math.sin(t * 13) * 0.06 + Math.sin(t * 7.3) * 0.05); lamp.intensity = 1.1 + Math.sin(t * 11) * 0.12;   // lantern flicker
+        brightP.material.size = rm() ? 5.5 : 5.5 + Math.sin(t * 3.1) * 0.5;   // a slow twinkle
+        lglow.scale.setScalar(rm() ? 1.3 : 1.3 + Math.sin(t * 13) * 0.06 + Math.sin(t * 7.3) * 0.05); lamp.intensity = rm() ? 1.1 : 1.1 + Math.sin(t * 11) * 0.12;   // lantern flicker
         // v4.1 (kit v1.1 makeSpring): the plumb still settles true, but swings a little behind the roll like a real weight on a string
         if (bob) bob.rotation.z = plumb.step(dt, -skyG.rotation.z);
         if (phase === 'find' && !easy && t > 14 && guideK < 0.75) guideK = Math.max(guideK, Math.min(0.75, (t - 14) / 18));
@@ -145,16 +146,16 @@ export default {
           if (covered) { sight.material.color.set('#b8c4e8'); ctx.meter(hold / NEED, { fill: true, label: '☁️ Cloud! Keep the ring there and wait…' }); }
           else { hold = inside ? hold + dt : Math.max(0, hold - dt * 0.6);
             if (!inside && hold > 0.3 && !drifted) { drifted = true; ctx.miss('drift'); } if (inside) drifted = false;
-            sight.material.color.set(inside ? '#ffffff' : '#ff9a8a'); sight.scale.multiplyScalar(inside ? 1 + 0.04 * Math.sin(t * 10) * (hold / NEED) : 1);
+            sight.material.color.set(inside ? '#ffffff' : '#ff9a8a'); sight.scale.multiplyScalar(inside && !rm() ? 1 + 0.04 * Math.sin(t * 10) * (hold / NEED) : 1);
             ctx.meter(hold / NEED, { fill: true, label: inside ? '📐 Hold steady…' : '⚠️ Polaris left the ring!' }); }
           if (hold >= NEED) { readings++; hold = 0; ctx.meter(null); ctx.sfx('star'); ctx.flash('good'); kit.puff(dir(...POL, 40).add(CAM), '#fff3b0', 8, { spread: 0.6, up: 0.3, grav: 0 });
             const r = (POL[1] + (ctx.rnd() - 0.5) * 1.2).toFixed(0);
-            if (readings >= need) { ended = true; ctx.msg('📐 Reading: ' + r + '° → about ' + POL[1] + '° N', 'good', 1.8); latLab.visible = true; ctx.sfx('ring');
+            if (readings >= need) { ended = true; sight.visible = false; ctx.msg('📐 Reading: ' + r + '° → about ' + POL[1] + '° N', 'good', 1.8); latLab.visible = true; ctx.sfx('ring');
               pend = { t: 1.4, f: () => ctx.win('📐 Your report: Polaris stood about ' + POL[1] + '° above the horizon, so the ship was roughly <b>' + POL[1] + '° north</b> of the equator, near the latitude of the Canary Islands where Columbus started across.') }; return; }
             ctx.msg('📐 Reading ' + readings + ': ' + r + '°. One more!', 'good', 1.4); }
-        } else ctx.meter(null);
+        } else { ctx.meter(null); sight.material.color.set(off() <= FINDR ? '#ffe680' : '#3ee0b0'); }
         st(); ctx.actLabel(phase === 'find' ? 'Sight Polaris' : 'Hold the reading');
-        if (t >= TIME) { ended = true; ctx.miss('slow'); return ctx.lose(phase === 'find' ? 'The clouds rolled in before you found Polaris. Look for the Big Dipper\'s pointer stars.' : 'Clouds covered Polaris before you got 2 steady readings. Move gently against the roll.'); }
+        if (t >= TIME) { ended = true; sight.visible = false; ctx.meter(null); ctx.miss('slow'); return ctx.lose(phase === 'find' ? 'The clouds rolled in before you found Polaris. Look for the Big Dipper\'s pointer stars.' : 'Clouds covered Polaris before you got 2 steady readings. Move gently against the roll.'); }
       },
       dispose() { sc.fog = oldFog; for (const [o, i] of lights) o.intensity = i; },
     };

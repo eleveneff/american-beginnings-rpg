@@ -1,6 +1,6 @@
 // Mini-game s6 · Post Rider. Gallop the post road, steer to grab letters, dodge ruts and stumps.
 // History: in 1753 Benjamin Franklin and William Hunter became joint deputy postmasters general for the colonies.
-import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person } from './lib.js';
+import { THREE, P, M, BOX, CYL, SPH, CONE, clamp, person, isTouch, cueText, reducedMotion } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 
@@ -29,6 +29,10 @@ export default {
     const rider = person(kit, { coat: '#2f4a7a', pants: '#e0d6bd', hat: 'tricorn', skin: '#e2b48c' }); rider.position.set(0, 1.18, -0.05); rider.userData.armL.rotation.x = -0.9; rider.userData.armR.rotation.x = -0.9; horse.add(rider);
     root.add(horse); kit.ink(horse);
     const blob = kit.blob(0.9, 0.35); blob.scale.set(0.8, 1.6, 1); horse.add(blob); blob.position.y = 0.06;
+    const rm = reducedMotion;
+    const fbRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.82, 20), kit.basic({ color: '#ffe680', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); fbRing.rotation.x = -Math.PI / 2; fbRing.visible = false; root.add(fbRing);
+    let fbT = 0;
+    const popRing = (x, color) => { if (rm()) return; fbT = 0.32; fbRing.position.set(x, 0.08, 0.2); fbRing.material.color.set(color); fbRing.material.opacity = 0.85; fbRing.scale.setScalar(0.8); fbRing.visible = true; };
     // things on the road
     const letterGeo = M([P(BOX(0.6, 0.42, 0.05), '#f2ead6', 0, 0, 0), P(CYL(0.08, 0.08, 0.04, 10), '#b3221a', 0, 0, 0.04, Math.PI / 2)]);
     const stumpGeo = M([P(CYL(0.32, 0.4, 0.5, 9), '#6a4a2a', 0, 0.25, 0), P(CYL(0.3, 0.3, 0.04, 9), '#c8a26c', 0, 0.51, 0), P(BOX(0.14, 0.12, 0.6), '#5a3a1e', 0.3, 0.06, 0.2, 0, 0.6)]);
@@ -56,8 +60,8 @@ export default {
         if (decoT <= 0) { decoT = 0.7 + ctx.rnd() * 0.8; const side = ctx.rnd() < 0.5 ? 1 : -1, x = side * (5.2 + ctx.rnd() * 3);
           R.add(ctx.rnd() < 0.3 ? geoFence() : geoTree(0.8 + ctx.rnd() * 0.5), { x, z: 34, y: 0, kind: 'deco' }); }
       },
-      onGood(it) { got++; kit.puff(new THREE.Vector3(it.x, it.obj.position.y, 0.3), '#fff6d8', 8, { up: 1.4 }); ctx.msg('✉️ ' + got + '/' + NEED, 'good', 0.7); ctx.sfx('hit'); },
-      onBad(it) { kit.puff(new THREE.Vector3(it.x, 0.3, 0.4), it.what === 'rut' ? '#5a4028' : '#9a7a4a', 10, { spread: 0.8, up: 1.2 }); if (ctx.grace((it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.') + ' Steer around it or press E to jump — this first bump does not count.')) return; bumps++; ctx.msg(it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('miss'); },
+      onGood(it) { got++; popRing(it.x, '#ffe680'); kit.puff(new THREE.Vector3(it.x, it.obj.position.y, 0.3), '#fff6d8', 8, { up: 1.4 }); ctx.msg('✉️ ' + got + '/' + NEED, 'good', 0.7); ctx.sfx('hit'); },
+      onBad(it) { kit.puff(new THREE.Vector3(it.x, 0.3, 0.4), it.what === 'rut' ? '#5a4028' : '#9a7a4a', 10, { spread: 0.8, up: 1.2 }); if (ctx.grace((it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.') + ' Steer around it or ' + (isTouch(ctx) ? 'tap' : 'press E') + ' to jump — this first bump does not count.')) return; bumps++; ctx.msg(it.what === 'rut' ? 'Splash! A muddy rut.' : 'Bump! A stump.', 'bad', 0.9); ctx.flash('bad'); ctx.sfx('miss'); },
     });
     // fill the roadside at the start so it is not empty
     const initTreeParts = [];
@@ -70,9 +74,9 @@ export default {
     ctx.cam(0, 3.6, -6.6, 0, 1.2, 9, true);
     let gal = 0, hoofed = false;
     return {
-      start() { st(); ctx.actLabel('Jump the stump'); ctx.prompt('Steer with A/S toward the letters. Press E to jump a stump or rut.', 3.0); ctx.msg('Ride for Philadelphia!', 'info', 1.4); },
+      start() { st(); ctx.actLabel('Jump the stump', isTouch(ctx) ? undefined : 'E'); ctx.prompt(isTouch(ctx) ? 'Steer with ◀/▶ toward the letters. Tap to jump a stump or rut.' : 'Steer with A/S toward the letters. Press E to jump a stump or rut.', 3.0); ctx.msg('Ride for Philadelphia!', 'info', 1.4); },
       bot: lose => R.bot(lose),
-      action() { if (!ended && R.jump()) { kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
+      action() { if (!ended && R.jump()) { popRing(R.px, '#ffffff'); kit.puff(new THREE.Vector3(R.px, 0.1, -0.6), '#b89a70', 6, { up: 0.8 }); ctx.sfx('jump'); } },
       update(dt, inp) {
         if (ended) return; R.update(dt, inp); road.tick(R.dist); if (initTrees.visible) { initTrees.position.z = -R.dist; if (R.dist > 44) initTrees.visible = false; } st();
         const top = easy ? 9 : 10.5;
@@ -81,8 +85,9 @@ export default {
         if (R.speed / top > 0.7 && ctx.rnd() < dt * 6) kit.puff(new THREE.Vector3(R.px, 0.08, -0.8), '#c8b080', 2, { spread: 0.35, up: 0.4, life: 0.4, size: 0.25 });
         gal += dt * 11; legs.forEach((l, i) => l.rotation.x = Math.sin(gal + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.6) * 0.6); body.rotation.x = Math.sin(gal * 2) * 0.03;
         { const hit = Math.sin(gal) > 0.92; if (hit && !hoofed) ctx.sfx('hoof'); hoofed = hit; }
-        if (bumps >= LIVES + 0) { ended = true; return ctx.lose('Too many bumps! The mail bags need a gentler ride. You had ' + got + ' letters.'); }
-        if (R.t >= LEN) { ended = true; return got >= NEED ? ctx.win('You delivered ' + got + ' letters to town!') : ctx.lose('You reached town with ' + got + ' letters. You need ' + NEED + '.'); }
+        if (fbT > 0) { fbT = Math.max(0, fbT - dt); const k = 1 - fbT / 0.32; fbRing.scale.setScalar(0.8 + k * 1.4); fbRing.material.opacity = (1 - k) * 0.85; if (fbT <= 0) fbRing.visible = false; }
+        if (bumps >= LIVES + 0) { ended = true; fbRing.visible = false; return ctx.lose('Too many bumps! The mail bags need a gentler ride. You had ' + got + ' letters.'); }
+        if (R.t >= LEN) { ended = true; fbRing.visible = false; return got >= NEED ? ctx.win('You delivered ' + got + ' letters to town!') : ctx.lose('You reached town with ' + got + ' letters. You need ' + NEED + '.'); }
       },
     };
   }

@@ -7,7 +7,7 @@
 // steer out of the ring or press E to duck behind the packs. Hits only cost fur packs, bark or time. No one is hurt; no gore.
 // History: birchbark canoes (Wendat, Algonquin, Innu); the Ottawa River fur route; portages; the Beaver Wars, when
 // Haudenosaunee war parties ambushed fur convoys (worst in the 1640s). The game squeezes the raids into one trip (fact text says so).
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, isTouch, cueText, reducedMotion } from './lib.js';
 import { makeRunner } from './runner.js';
 import { chaseCam, turnRoll } from './feel.js';
 import { makeSpring, makeSpray, makeSpeedLines, makeRipples, swellRoll } from './ride.js';
@@ -242,7 +242,7 @@ export default {
     const geoLog = () => ownObj(kit.mesh([P(CYL(0.22, 0.22, 2.4, 8), '#5a3e24', 0, 0.06, 0, 0, 0, Math.PI / 2), P(CYL(0.2, 0.2, 0.02, 8), '#b08a5a', 1.21, 0.06, 0, 0, 0, Math.PI / 2), P(BOX(0.08, 0.08, 0.6), '#4a3220', 0.4, 0.2, 0.2, 0, 0.8)]));
     const geoSpruce = s => ownObj(kit.mesh([P(CYL(0.12, 0.16, 1.2, 5), '#4a3220', 0, 0.6, 0), P(CONE(1.0 * s, 2.4 * s, 7), '#1f4a2e', 0, 1.9 * s, 0), P(CONE(0.75 * s, 1.8 * s, 7), '#2a5a36', 0, 2.8 * s, 0), P(CONE(0.45 * s, 1.2 * s, 7), '#2f6a3a', 0, 3.5 * s, 0)]));
     const geoBank = () => ownObj(kit.mesh([P(new THREE.DodecahedronGeometry(1.6, 1), '#55663a', 0, -0.55, 0, 0, 0.4, 0, 1.3, 0.45, 1.1), P(new THREE.DodecahedronGeometry(0.5, 0), '#7a776f', (Math.random() - 0.5) * 2, 0.05, 0.6, 0.3, 1, 0, 1, 0.7, 1)], { cast: false }));
-    const geoSign = () => { const g = ownObj(kit.mesh([P(BOX(0.12, 2.4, 0.12), '#5a3a1e', 0, 1.2, 0), P(BOX(1.3, 1.3, 0.08), '#e8c040', 0, 2.2, 0, 0, 0, Math.PI / 4), P(BOX(0.16, 0.6, 0.1), '#2a1a0a', 0, 2.3, -0.02), P(BOX(0.16, 0.16, 0.1), '#2a1a0a', 0, 1.82, -0.02)])); const l = kit.label('Lachine Rapids · portage', { size: 1.5, bg: 'rgba(60,40,10,.85)', color: '#ffe9a8' }); l.position.set(0, 3.3, 0); if (l.material && l.material.map) ownTex(l.material.map); ownObj(l); g.add(l); return g; };
+    const geoSign = () => { const g = ownObj(kit.mesh([P(BOX(0.12, 2.4, 0.12), '#5a3a1e', 0, 1.2, 0), P(BOX(1.3, 1.3, 0.08), '#e8c040', 0, 2.2, 0, 0, 0, Math.PI / 4), P(BOX(0.16, 0.6, 0.1), '#2a1a0a', 0, 2.3, -0.02), P(BOX(0.16, 0.16, 0.1), '#2a1a0a', 0, 1.82, -0.02)])); const l = kit.label(cueText('Lachine Rapids · portage', ctx), { size: 1.5, bg: 'rgba(60,40,10,.85)', color: '#ffe9a8' }); l.position.set(0, 3.3, 0); if (l.material && l.material.map) ownTex(l.material.map); ownObj(l); g.add(l); return g; };
     const wave = ownMat(kit.basic({ color: '#ffffff', transparent: true, opacity: 0.85 })), vMat = ownMat(kit.basic({ color: '#0b2536', transparent: true, opacity: 0.82, depthWrite: false }));
     const geoWaves = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(ownGeo(new THREE.ConeGeometry(0.3 + Math.random() * 0.3, 0.45, 5)), wave); m.position.set((Math.random() - 0.5) * 1.6, 0.14, (Math.random() - 0.5) * 1.2); g.add(m); } return g; };
     const vGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.9, 1.6); s.lineTo(0, -1.2); s.lineTo(0.9, 1.6); s.lineTo(0.45, 1.6); s.lineTo(0, 0.2); s.lineTo(-0.45, 1.6); return ownGeo(new THREE.ShapeGeometry(s)); })();
@@ -279,6 +279,43 @@ export default {
     const dotGeo = ownGeo(new THREE.SphereGeometry(0.12, 6, 4)), dotMat = ownMat(kit.basic({ color: '#ff7a3a', transparent: true, opacity: 0.9 })), dots = [];
     for (let i = 0; i < 20; i++) { const d = new THREE.Mesh(dotGeo, dotMat); d.visible = false; root.add(d); dots.push(d); }
     const flyers = []; for (let i = 0; i < 6; i++) { const m = arrowGeo(); m.visible = false; root.add(m); flyers.push(m); }
+    // AB-MG9 (JOH-99): pooled InstancedMesh water-spray burst for clean V-boost hits (+1 DC total, reducedMotion-safe, disposed on exit).
+    const VS_N = 12, vsGeo = ownGeo(new THREE.OctahedronGeometry(0.14, 0)), vsMat = ownMat(kit.basic({ color: '#e6f9ff', transparent: true, opacity: 0.9, depthWrite: false }));
+    const vsMesh = new THREE.InstancedMesh(vsGeo, vsMat, VS_N);
+    vsMesh.visible = false; vsMesh.frustumCulled = false; root.add(vsMesh);
+    const vsData = Array.from({ length: VS_N }, () => ({ x: 0, y: -40, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 0.55 }));
+    const _vsM4 = new THREE.Matrix4(), _vsPos = new THREE.Vector3(), _vsQuat = new THREE.Quaternion(), _vsScale = new THREE.Vector3();
+    let vsActive = false;
+    const hideVSpray = () => { vsActive = false; vsMesh.visible = false; for (let i = 0; i < VS_N; i++) vsData[i].life = 0; };
+    const spawnVSpray = (x, y, z) => {
+      if (reducedMotion()) return;
+      vsActive = true; vsMesh.visible = true;
+      for (let i = 0; i < VS_N; i++) {
+        const a = (i / VS_N) * Math.PI * 2 + (ctx.rnd() - 0.5) * 0.35;
+        const sp = 1.6 + ctx.rnd() * 1.4;
+        const p = vsData[i];
+        p.x = x; p.y = y; p.z = z;
+        p.vx = Math.cos(a) * sp; p.vy = 2.4 + ctx.rnd() * 1.9; p.vz = Math.sin(a) * sp * 0.5 - 0.8;
+        p.max = 0.42 + ctx.rnd() * 0.22; p.life = p.max;
+      }
+    };
+    const stepVSpray = (dt) => {
+      if (!vsActive) return;
+      if (reducedMotion()) { hideVSpray(); return; }
+      let alive = 0;
+      for (let i = 0; i < VS_N; i++) {
+        const p = vsData[i];
+        if (p.life <= 0) { _vsPos.set(0, -40, 0); _vsScale.setScalar(0.001); _vsM4.compose(_vsPos, _vsQuat, _vsScale); vsMesh.setMatrixAt(i, _vsM4); continue; }
+        p.life -= dt; p.vy -= 7.2 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        const k = clamp(p.life / p.max, 0, 1);
+        if (p.life > 0) alive++;
+        _vsPos.set(p.x, p.y, p.z); _vsScale.setScalar(Math.max(0.001, 0.55 + (1 - k) * 0.85) * k);
+        _vsM4.compose(_vsPos, _vsQuat, _vsScale); vsMesh.setMatrixAt(i, _vsM4);
+      }
+      vsMesh.instanceMatrix.needsUpdate = true;
+      if (alive === 0) hideVSpray();
+    };
 
     let packsLeft = PACKS, hull0 = HULL, hullN = HULL, ended = false, sT = 1.2, dT = 0, eT = 4, rowT = 0, pt = 0, paddled = false;
     const _puffPos = new THREE.Vector3();
@@ -307,7 +344,7 @@ export default {
       onGood(it) { if (it.what === 'eddy') { const was = hullN; hullN = Math.min(hull0, hullN + 1); boostT = 1.5; eddyCombo = (R.dist - lastEddyDist < 95) ? eddyCombo + 1 : 1; lastEddyDist = R.dist; ctx.msg(was < hullN ? ('🌀 Eddy x' + eddyCombo + '! Patched bark (+1 🛶) & boost!') : ('🌀 Eddy x' + eddyCombo + '! Speed boost!'), 'good', 1.6); ctx.sfx('ok'); kit.puff(new THREE.Vector3(R.px, 0.3, 0.4), '#bff4ff', 12, { spread: 0.9, up: 1.2 }); if (ctx.feel) ctx.feel.markOk(0.25); } },
     });
     const st = () => ctx.status('🎒 ' + Math.max(0, packsLeft) + ' · 🛶 ' + '❤️'.repeat(Math.max(0, hullN)) + ' · ' + Math.min(100, Math.round(R.dist / (DIST + gateCost * SPEED) * 100)) + '%' + (eddyCombo > 1 ? ' · 🌀×' + eddyCombo : '') + (boostT > 0 || vBoostT > 0 ? '⚡' : '') + (portW ? ' · ⚠️ Lachine!' : rapK > 0.5 ? ' · 🌊' : ''));
-    const cue = () => { ctx.actLabel('Portage the canoe'); ctx.prompt('Press E to portage: carry the canoe around the Lachine Rapids.', 3.2); ctx.msg('⚠️ The Lachine Rapids! Press E to portage.', 'info', 2.4); };
+    const cue = () => { ctx.actLabel('Portage the canoe', isTouch(ctx) ? undefined : 'E'); ctx.prompt(isTouch(ctx) ? 'Tap to portage: carry the canoe around the Lachine Rapids.' : 'Press E to portage: carry the canoe around the Lachine Rapids.', 3.2); ctx.msg(isTouch(ctx) ? '⚠️ The Lachine Rapids! Tap to portage.' : '⚠️ The Lachine Rapids! Press E to portage.', 'info', 2.4); };
     for (let z = -8; z < 34; z += 1.4) { const side = (Math.round(z / 1.4) % 2) ? 1 : -1; const b = R.add(geoBank(), { x: side * 6.8, z, y: 0.2, kind: 'deco' }); b.obj.position.x = b.x + riverFrame(b.z).x; const t = R.add(geoSpruce(1), { x: side * 7.4, z: z + 0.5, y: 0.3, kind: 'deco' }); t.obj.position.x = t.x + riverFrame(t.z).x; }
     ctx.cam(0, 3.8, -7.2, 0, 0.8, 9, true);
 
@@ -336,7 +373,7 @@ export default {
       if (!inRing) { kit.puff(new THREE.Vector3(x, 0.2, 0.4), '#ffffff', 10, { spread: 0.7, up: 1.3 }); ripples.spawn(x, 0.14, 0.4, 1.85); ctx.sfx('splash'); if (i === vol.n - 1 && !vol.hit) { dodges++; ctx.msg(['Dodged!', 'Out of the ring!', 'Missed us!'][dodges % 3], 'good', 0.9); if (ctx.feel) ctx.feel.markOk(0.2); } return; }
       if (duckT > 0) { pin(false); ctx.sfx('thunk'); ctx.msg('Thunk! The arrows hit the bark. Everyone ducked in time.', 'good', 1.2); if (ctx.feel) ctx.feel.startShake(0.08, 0.04); return; }
       vol.hit = true; pin(true); ctx.sfx('thunk'); kit.puff(new THREE.Vector3(R.px, 0.9, 0.5), '#6a4428', 10, { spread: 0.5, up: 1 }); if (ctx.feel) { ctx.feel.startHitStop(0.06); ctx.feel.startShake(0.14, 0.09); }
-      if (ctx.grace('Thunk! Arrows hit a pack. When the red ring locks, steer out or press E to duck. This one does not count.')) return;
+      if (ctx.grace('Thunk! Arrows hit a pack. When the red ring locks, steer out or ' + (isTouch(ctx) ? 'tap to duck' : 'press E to duck') + '. This one does not count.')) return;
       hits++; packsLeft--; ctx.miss('arrow'); const pk = packs[packsLeft]; if (pk) { pk.visible = false; kit.puff(pk.getWorldPosition(new THREE.Vector3()), '#5a3a22', 8, { spread: 0.4, up: 0.6 }); } ctx.msg('Thunk! A fur pack is pinned and lost overboard.', 'bad', 1.4); ctx.flash('bad'); };
     const stepVolley = (dt, sp) => {
       if (!vol) { if (!quietNow() && (rapK < 0.3 || master) && R.dist > 35) { vT -= dt; if (vT <= 0) startVolley(); } return; }
@@ -365,14 +402,15 @@ export default {
 
     return {
       dispose() {
+        hideVSpray(); if (vsMesh && vsMesh.dispose) vsMesh.dispose();
         if (moundMesh && moundMesh.dispose) moundMesh.dispose();
         for (const t of ownedTex) if (t && t.dispose) t.dispose();
         for (const g of ownedGeo) if (g && g.dispose) g.dispose();
         for (const m of ownedMat) if (m && m.dispose) m.dispose();
         ownedTex.clear(); ownedGeo.clear(); ownedMat.clear();
       },
-      peek() { return { vol: vol ? vol.ph : '', vt: vol ? vol.t : 0, rap: rapK, port: portT > 0, portW, dist: R.dist, eddyCombo, boostT, uRiverScroll: uRiverScroll.value }; },   // test hook for shots & ripple-sync check
-      start() { st(); ctx.actLabel('Duck', 'E'); ctx.prompt('Steer with <kbd>A</kbd>/<kbd>S</kbd>. Watch the banks for ❗: steer out of the red ring, or press <kbd>E</kbd> to duck.', 3.4); ctx.msg('Down the Ottawa River!', 'info', 1.4); },
+      peek() { return { vol: vol ? vol.ph : '', vt: vol ? vol.t : 0, rap: rapK, port: portT > 0, portW, dist: R.dist, eddyCombo, boostT, vBoostT, vsActive, uRiverScroll: uRiverScroll.value }; },   // test hook for shots & ripple-sync check
+      start() { st(); ctx.actLabel('Duck', isTouch(ctx) ? undefined : 'E'); if (!isTouch(ctx)) ctx.prompt('Steer with <kbd>A</kbd>/<kbd>S</kbd>. Watch the banks for ❗: steer out of the red ring, or press <kbd>E</kbd> to duck.', 3.4); else ctx.prompt('Steer with ◀/▶. Watch the banks for ❗: steer out of the red ring, or tap to duck.', 3.4); ctx.msg('Down the Ottawa River!', 'info', 1.4); },
       bot(lose) {
         if (!lose && portW && fallsIt && !fallsIt.dead && fallsIt.z < 24) return { press: true };
         if (vol && portT <= 0) { const i = vol.ring.findIndex(x => Math.abs(x - R.px) < RR + 0.7);
@@ -383,14 +421,14 @@ export default {
         return R.bot(false);
       },
       action() { if (ended) return;
-        if (portW && portT <= 0) { portW = false; portT = PORT; carryX = R.px >= 0 ? 1 : -1; ctx.msg('🎒 Portage! Carry the canoe and packs along the trail.', 'good', 2); ctx.sfx('wood'); ctx.actLabel('Duck', 'E'); st(); return; }
+        if (portW && portT <= 0) { portW = false; portT = PORT; carryX = R.px >= 0 ? 1 : -1; ctx.msg('🎒 Portage! Carry the canoe and packs along the trail.', 'good', 2); ctx.sfx('wood'); ctx.actLabel('Duck', isTouch(ctx) ? undefined : 'E'); st(); return; }
         if (portT > 0 || duckCD > 0) return; duckT = 0.9; duckCD = 1.15; ctx.sfx('click'); },
       update(dt, inp) {
         // Intentional external capture/test pause hook (freezes river, foam, objects, eddies & archers cleanly)
         if (ended || (typeof window !== 'undefined' && window.__videoPause)) return;
         pt += dt; if (duckT > 0) duckT -= dt; if (duckCD > 0) duckCD -= dt; if (boostT > 0) boostT = Math.max(0, boostT - dt); if (vBoostT > 0) vBoostT = Math.max(0, vBoostT - dt);
         const inRap = RAPS.some(([a, b]) => R.dist > a * DIST - 2 && R.dist < b * DIST + 4); rapK = lerp(rapK, inRap ? 1 : 0, Math.min(1, dt * 2.8));
-        if (inRap && portT <= 0) { for (const it of R.objs) if (!it.dead && it.vee && !it.vScored && Math.abs(it.z) < 1.2 && Math.abs(it.x - R.px) < 1.1) { it.vScored = true; vBoostT = 0.65; _puffPos.set(R.px, 0.25, 1.4); kit.puff(_puffPos, '#dff8ff', 8, { spread: 0.7, up: 0.9 }); ctx.sfx('ok'); } }
+        if (inRap && portT <= 0) { for (const it of R.objs) if (!it.dead && it.vee && !it.vScored && Math.abs(it.z) < 1.2 && Math.abs(it.x - R.px) < 1.1) { it.vScored = true; vBoostT = 0.65; _puffPos.set(R.px, 0.25, 1.4); if (!reducedMotion()) kit.puff(_puffPos, '#dff8ff', 8, { spread: 0.7, up: 0.9 }); spawnVSpray(R.px, 0.35, 1.4); ctx.sfx('star'); ctx.msg('⚡ Clean V boost!', 'good', 0.9); } }
         R.speed = SPEED * (1 + 0.42 * rapK) * (boostT > 0 ? 1.35 : 1) * (vBoostT > 0 ? 1.22 : 1) * (duckT > 0 ? 0.7 : 1) * (portT > 0 ? 0.55 : 1) * (portT > 0 || duckT > 0 ? 1 : 1 + 0.05 * Math.sin(pt * (5 + 3 * rapK) - 0.6));   // v4.1 + unified boost surge
         const d0 = R.dist; R.update(dt, portT > 0 || duckT > 0 ? { x: 0, y: 0 } : inp); const sp = (R.dist - d0) / Math.max(dt, 1e-4);
         // Align visual X of scrolling objects onto the curved riverFrame(u) centerline while keeping logical it.x intact.
@@ -419,15 +457,16 @@ export default {
           roll: k > 0 ? 0 : turnRoll(clamp(-R.vx / 5.5, -1, 1), R.speed / SPEED, 0.06) + swellRoll(pt, 0.02 + 0.014 * rapK, 1.1) + rapK * 0.012 * Math.sin(pt * 6.5) }); }
         { const hit = k <= 0 && duckT <= 0 && Math.sin(pt * (5 + 3 * rapK)) > 0.92; if (hit && !paddled) { ctx.sfx('paddle'); const sd = (Math.floor(pt * (5 + 3 * rapK) / Math.PI / 2) % 2) ? 1 : -1; for (const z of [1.75, -1.75]) ripples.spawn(R.px + sd * 0.75, 0.12, z + 0.2, 0.9 + 0.4 * rapK); } paddled = hit; }
         ripples.step(dt, -sp * dt);   // rings drift back with the river
+        stepVSpray(dt);
         if (k <= 0 && rapK > 0.4) spray.step(dt, R.px, 0.35, 2.4, sp);
         streaks.update(R.px, 0.1, 0, rapK > 0.3 && k <= 0 ? 0.6 + 0.4 * rapK : 0, pt);
         if (fallsIt && !fallsIt.dead && !fallsIt.passed && fallsIt.z < 1.2) { fallsIt.passed = true;
-          if (portW) { portW = false; ctx.actLabel('Duck', 'E'); kit.puff(new THREE.Vector3(R.px, 0.3, 0.6), '#fff', 16, { spread: 1.2, up: 2.2 }); ctx.sfx('splash'); if (ctx.feel) ctx.feel.startShake(0.2, 0.12);
-            if (ctx.grace('Whoa! The Lachine Rapids nearly swamp the canoe. Next time press E at the yellow sign. This one does not count.')) st();
+          if (portW) { portW = false; ctx.actLabel('Duck', isTouch(ctx) ? undefined : 'E'); kit.puff(new THREE.Vector3(R.px, 0.3, 0.6), '#fff', 16, { spread: 1.2, up: 2.2 }); ctx.sfx('splash'); if (ctx.feel) ctx.feel.startShake(0.2, 0.12);
+            if (ctx.grace('Whoa! The Lachine Rapids nearly swamp the canoe. Next time ' + (isTouch(ctx) ? 'tap' : 'press E') + ' at the yellow sign. This one does not count.')) st();
             else { hullN--; packsLeft--; const pk = packs[packsLeft]; if (pk) pk.visible = false; ctx.miss('falls'); ctx.msg('Swamped! A pack washed away and the bark tore. Portage next time!', 'bad', 2); ctx.flash('bad'); } } }
-        if (packsLeft <= 0) { ended = true; endVolley(); return ctx.lose('Every fur pack was lost to the arrows. Watch the bank for ❗, then steer out of the red ring or press E to duck.'); }
-        if (hullN <= 0) { ended = true; endVolley(); return ctx.lose('The rocks tore the birchbark. In white water, aim for the dark V between the rocks.'); }
-        if (R.dist >= DIST + gateCost * SPEED) { ended = true; endVolley(); return ctx.win('You brought ' + packsLeft + ' pack' + (packsLeft === 1 ? '' : 's') + ' of beaver pelts to the French trading place below the Lachine Rapids! They will trade for iron kettles, axes and cloth.'); }
+        if (packsLeft <= 0) { ended = true; endVolley(); hideVSpray(); return ctx.lose('Every fur pack was lost to the arrows. Watch the bank for ❗, then steer out of the red ring or ' + (isTouch(ctx) ? 'tap' : 'press E') + ' to duck.'); }
+        if (hullN <= 0) { ended = true; endVolley(); hideVSpray(); return ctx.lose('The rocks tore the birchbark. In white water, aim for the dark V between the rocks.'); }
+        if (R.dist >= DIST + gateCost * SPEED) { ended = true; endVolley(); hideVSpray(); return ctx.win('You brought ' + packsLeft + ' pack' + (packsLeft === 1 ? '' : 's') + ' of beaver pelts to the French trading place below the Lachine Rapids! They will trade for iron kettles, axes and cloth.'); }
       },
     };
   }

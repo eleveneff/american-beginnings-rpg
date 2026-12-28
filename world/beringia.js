@@ -462,7 +462,10 @@ export function buildBeringia({ mergeAO, rings: ringDefs }) {
     for (const r of rings) { r.beam.material.opacity = (r.state === 'locked' ? 0.22 : r.state === 'new' ? 0.5 : 0.35) + 0.12 * Math.sin(t * 2.4 + r.def.x); r.icon.position.y = 2.9 + 0.12 * Math.sin(t * 1.8 + r.def.z); }
     water.position.y = WATER_Y + Math.sin(t * 1.3) * 0.015;
     if (melt) melt.material.map.offset.y = (melt.material.map.offset.y + dt * 0.35) % 1;
-    if (flagMesh && hero && Math.abs(hero.z - 126) < 45) clothStep(t);
+    if (flagMesh && hero && Math.abs(hero.z - 126) < 45 && !reduceMotion()) clothStep(t);
+  }
+  function reduceMotion() {
+    try { return typeof window !== 'undefined' && !!(window.__videoPause || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)); } catch (e) { return false; }
   }
   let clothN = 0;
   function clothStep(t) {      // tied at both top corners: the top edge sags, the free bottom billows south with the wind off the ice

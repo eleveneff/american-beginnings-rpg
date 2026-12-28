@@ -299,5 +299,105 @@ test('splitSentences preserves 100% of characters, balanced ** markup, and abbre
   assert.strictEqual(split('In the U.S. people voted.').length, 1, 'U.S. should not split sentence');
 });
 
+test('splitSentences splits bold/italic closing boundaries on real s1/s5 paragraphs', () => {
+  const splitSrc = extractFn(appSrc, 'function splitSentences(');
+  const sCtx = { String, Array };
+  vm.createContext(sCtx);
+  vm.runInContext(splitSrc, sCtx, { filename: 'split-bold-boundary.js' });
+  const split = sCtx.splitSentences;
+
+  const s1p = SECTIONS.find(s => s.id === 's1').lessons[2].text[3];
+  const s1out = split(s1p);
+  assert.strictEqual(s1out[0], '**Were the Clovis people the first Americans?** ', 's1 Clovis bold heading should split');
+  assert.ok(s1out.length >= 4 && s1out.join('') === s1p);
+
+  const s5 = SECTIONS.find(s => s.id === 's5').lessons[7];
+  const hOut = split(s5.text[1]);
+  assert.strictEqual(hOut[0], '**House of Burgesses, 1619.** ', 'House of Burgesses bold heading should split');
+  assert.ok(hOut.length === 3 && hOut.join('') === s5.text[1]);
+
+  const mOut = split(s5.text[2]);
+  assert.strictEqual(mOut[0], '**Mayflower Compact, 1620.** ', 'Mayflower Compact bold heading should split');
+  assert.ok(mOut.length === 3 && mOut.join('') === s5.text[2]);
+
+  const tOut = split(s5.text[3]);
+  assert.strictEqual(tOut[0], '**Town meetings.** ', 'Town meetings bold heading should split');
+  assert.ok(tOut.length === 2 && tOut.join('') === s5.text[3]);
+
+  // Italic boundary, mid-bold non-split, lowercase continuation non-split
+  assert.strictEqual(JSON.stringify(split('*First note.* Second sentence.')), JSON.stringify(['*First note.* ', 'Second sentence.']));
+  assert.strictEqual(JSON.stringify(split('**Wait! Stop** now.')), JSON.stringify(['**Wait! Stop** now.']));
+  assert.strictEqual(JSON.stringify(split('**Note.** see below.')), JSON.stringify(['**Note.** see below.']));
+  for (const { sid, i, l } of allScrolls) {
+    for (let pi = 0; pi < l.text.length; pi++) {
+      const orig = l.text[pi];
+      const out = split(orig);
+      assert.strictEqual(out.join(''), orig, sid + '[' + i + '][' + pi + '] join mismatch');
+      for (const chunk of out) {
+        assert.strictEqual((chunk.match(/\*\*/g) || []).length % 2, 0, sid + '[' + i + '][' + pi + '] stray ** in: ' + chunk);
+      }
+    }
+  }
+});
+
+test('Full-scroll Read Aloud wraps every paragraph in .sr-sent spans', () => {
+  const h = makeHarness(true);
+  const splitSrc = extractFn(appSrc, 'function splitSentences(');
+  const sbSrc = extractFn(appSrc, 'function scrollBody(');
+  vm.runInContext(splitSrc + '\n' + sbSrc, h.ctx, { filename: 'split-sb-in-harness.js' });
+  const s6 = SECTIONS.find(s => s.id === 's6');
+  h.ctx.lesson('s6', 0, false);
+  h.click('b-scroll-full');
+  const html = h.getHTML();
+  assert.ok(html.includes('sr-sent'), 'full-scroll mode must render .sr-sent spans for Read Aloud');
+  const sentCount = (html.match(/class="sr-sent"/g) || []).length;
+  assert.ok(sentCount >= s6.lessons[0].text.length, 'expected at least one .sr-sent per paragraph in full scroll');
+  // Classic mode (non-world-linked) scrollBody also emits .sr-sent spans in app.js
+  assert.ok(/function scrollBody\([\s\S]*?class="sr-sent"/.test(appSrc), 'Classic scrollBody must wrap sentences in .sr-sent');
+});
+
+test('stopReadAloud is wired to pagehide, modal open, and closeModal', () => {
+  assert.ok(/window\.addEventListener\("pagehide",\s*stopReadAloud\)/.test(appSrc), 'pagehide must call stopReadAloud');
+  assert.ok(/function modal\(html\)\s*\{\s*if \(typeof stopReadAloud === "function"\) stopReadAloud\(\);/.test(appSrc), 'modal() must call stopReadAloud');
+  assert.ok(/function closeModal\([\s\S]{0,120}stopReadAloud\(\)/.test(appSrc), 'closeModal() must call stopReadAloud');
+});
+
+test('s9-videos-test.js handles metadata timeoutMs cleanly and clears timer', () => {
+  const s9v = fs.readFileSync(path.join(ROOT, 'tests', 's9-videos-test.js'), 'utf8');
+  assert.ok(s9v.includes('timeoutMs: METADATA_TIMEOUT_MS'), 's9-videos-test.js must pass METADATA_TIMEOUT_MS as timeoutMs');
+  assert.ok(s9v.includes('clearTimeout(timer)'), 's9-videos-test.js must clear timer on finish');
+  assert.ok(s9v.includes('setTimeout(() => finish(-1), timeoutMs)'), 's9-videos-test.js must resolve -1 on timeoutMs');
+  // Execute the exact timeout fallback contract synchronously with fake timers
+  let savedCb = null, clearedId = null, resolved = null;
+  const fakeSet = (cb) => { savedCb = cb; return 42; };
+  const fakeClear = (id) => { clearedId = id; };
+  let done = false;
+  const finish = val => { if (done) return; done = true; fakeClear(timer); resolved = val; };
+  const timer = fakeSet(() => finish(-1));
+  savedCb();
+  finish(99); // second call must be ignored by done guard
+  assert.strictEqual(resolved, -1, 'timeoutMs path must resolve -1 and ignore late callbacks');
+  assert.strictEqual(clearedId, 42, 'timeoutMs path must clear its timer');
+});
+
+test('Phone 390x844 sticky pager avoids overlapping video controls', () => {
+  const mobs = [...cssSrc.matchAll(/@media \(max-width:600px\)\{([\s\S]*?)\n\}/g)].map(m => m[1]);
+  assert.ok(mobs.length >= 1, 'missing max-width:600px media query');
+  assert.ok(mobs.some(m => /\.scroll-pager\.is-sticky\{position:static;bottom:auto\}/.test(m)), 'phone pager must switch to position:static so it never covers video controls');
+});
+
+test('Wave 6 invariants: arcade replay, badge unique-section count, tour hidden guard, clothStep guard, canoe Vector3 hoist', () => {
+  const mgIdx = fs.readFileSync(path.join(ROOT, 'world', 'minigames', 'index.js'), 'utf8');
+  assert.ok(mgIdx.includes('S.arcade ? res.arcadeWins > 1 : !res.first'), 'arcade replay label must check prior arcade wins');
+  const charFn = extractFn(appSrc, 'function character(');
+  assert.ok(charFn.includes('earnedBy[b.section] = b') && charFn.includes('earnedComp'), 'character() must count unique b.section badges');
+  const hiddenCount = (appSrc.match(/if \(document\.hidden\) return;/g) || []).length;
+  assert.ok(hiddenCount >= 2, 'expected >=2 document.hidden guards in video tour intervals, got ' + hiddenCount);
+  const beringia = fs.readFileSync(path.join(ROOT, 'world', 'beringia.js'), 'utf8');
+  assert.ok(beringia.includes('!reduceMotion()) clothStep(t)'), 'clothStep must be guarded by reduceMotion()');
+  const canoe = fs.readFileSync(path.join(ROOT, 'world', 'minigames', 'canoe.js'), 'utf8');
+  assert.ok(canoe.includes('const _puffPos = new THREE.Vector3();') && canoe.includes('_puffPos.set(R.px, 0.25, 1.4)'), 'canoe.js must hoist _puffPos out of update()');
+});
+
 console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

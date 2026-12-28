@@ -98,10 +98,12 @@ export default {
         t += dt; packT += dt;
         tamp.position.y = lerp(tamp.position.y, 0.6, Math.min(1, dt * 10));
         if (pend) { pend.t -= dt; if (pend.t <= 0) { const f = pend.f; pend = null; f(); } place(); tamp.position.y = 0.6; return; }
+        if (ended && ctx.sfxEdge) ctx.sfxEdge('adobe-zone', false, 'card');
         if (ended) { hideCues(); return; }
         if (step === 'mix' || step === 'lift') { const sp = step === 'mix' ? ((easy ? 0.5 : 0.62) * (brick === 0 ? 0.85 : 1)) : (easy ? 0.45 : 0.58); nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
+          if (ctx.sfxEdge) ctx.sfxEdge('adobe-zone', nd >= zone[0] && nd <= zone[1], 'card');
           ctx.meter(nd, { zone, label: step === 'mix' ? 'too dry ← mix → too wet' : 'too soon ← lift → too late' }); }
-        else ctx.meter(packs / PACK, { fill: true, label: 'Tap to pack! ' + packs + '/' + PACK });
+        else { if (ctx.sfxEdge) ctx.sfxEdge('adobe-zone', false, 'card'); ctx.meter(packs / PACK, { fill: true, label: 'Tap to pack! ' + packs + '/' + PACK }); }
         if (t >= TIME) { ended = true; hideCues(); st(); return ctx.lose('The sun went down before the bricks were done. You made ' + brick + ' of ' + N + '.'); }
         if (step === 'lift') mold.position.y = 0;
         place(); hero();

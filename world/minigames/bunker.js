@@ -81,7 +81,7 @@ export default {
       st();
     }
     function finishWin() {
-      hud.ended = true; cueFire.visible = cueHold.visible = false;
+      hud.ended = true; cueFire.visible = cueHold.visible = false; if (ctx.sfxEdge) ctx.sfxEdge('bunker-fire-ready', false, 'card');
       ctx.win('You held through two assaults. On the third, the powder ran out and the British took the hill — at a terrible cost. That is what happened on Breed\'s Hill.');
     }
     function finishLose(why) { hud.ended = true; cueFire.visible = cueHold.visible = false; ctx.lose(why); }
@@ -127,9 +127,10 @@ export default {
         hud.needle += hud.dir * spd * dt * 1.15;
         if (hud.needle > 1) { hud.needle = 1; hud.dir = -1; }
         if (hud.needle < -1) { hud.needle = -1; hud.dir = 1; }
-        if (hud.pending) { cueFire.visible = cueHold.visible = false; hud.pending -= dt; if (hud.pending <= 0) { hud.pending = 0; if (!hud.ended) nextWave(); } return; }
+        if (hud.pending) { cueFire.visible = cueHold.visible = false; if (ctx.sfxEdge) ctx.sfxEdge('bunker-fire-ready', false, 'card'); hud.pending -= dt; if (hud.pending <= 0) { hud.pending = 0; if (!hud.ended) nextWave(); } return; }
         const g = band(hud.wave), inGreen = Math.abs(hud.needle) <= g;
         cueFire.visible = inGreen && hud.cool <= 0; cueHold.visible = !cueFire.visible;
+        if (ctx.sfxEdge) ctx.sfxEdge('bunker-fire-ready', cueFire.visible, 'card');
         ctx.meter((hud.needle + 1) / 2, { zone: zoneOf(hud.wave), label: inGreen ? 'NOW — fire!' : 'Wait for the green…' });
         const line = lines[hud.wave - 1];
         if (line && hud.advancing) {

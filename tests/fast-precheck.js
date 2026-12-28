@@ -120,12 +120,18 @@ async function main() {
     console.warn('SKIP  mesh-winding & ring-overlap (require Node >=20 ESM auto-detection; running v' + process.versions.node + ', CI uses Node 22)');
   }
   runNode([path.join('tests', 'joh-105-107-test.js')], 'joh-105-107');
+  runNode([path.join('tests', 'joh-108-test.js')], 'joh-108');
   runNode([path.join('tests', 'canoe-followups-test.js')], 'canoe-followups');
   runNode([path.join('tests', 'w2-5-best-time-master-test.js')], 'w2-5-best-time-master');
   runNode([path.join('tests', 'save-fixtures-test.js')], 'save-fixtures');
   runNode([path.join('tests', 'funnel-smoke-test.js')], 'funnel-smoke');
   runNode([path.join('tests', 'arcade-test.js')], 'arcade');
   runNode([path.join('tests', 'video-check-pool-test.js')], 'video-check-pool');
+  runNode([path.join('tests', 'ab-pr4-test.js')], 'ab-pr4');
+  runNode([path.join('tests', 'ab-mg10-test.js')], 'ab-mg10');
+  runNode([path.join('tests', 'ab-mg9-test.js')], 'ab-mg9');
+  runNode([path.join('tests', 'ab-w8-test.js')], 'ab-w8');
+  runNode([path.join('tests', 'paged-scrolls-test.js')], 'paged-scrolls');
   if (NODE_MAJOR >= 20) {
     runNode(['--import', './tests/three-hook.mjs', path.join('tests', 'game-kit-test.mjs')], 'game-kit HASHES');
   } else {

@@ -3,7 +3,7 @@
 // followed herds of caribou, bison and mammoths; they moved quietly, stayed downwind and worked as a team.
 // v3.13: the wind matters. An orange scent zone lies upwind of the herd (the wind carries her smell to them from there);
 // W/Z creep in and out, A/S circle around the herd to stay downwind. Master: the wind swings once mid-stalk.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, reducedMotion } from './lib.js';
 
 function caribou(kit, big) {
   const g = new THREE.Group(), c = '#8a6a48', d = '#5a4430', w = '#e8e0cc';

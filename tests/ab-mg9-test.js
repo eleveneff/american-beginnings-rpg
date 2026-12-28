@@ -39,10 +39,11 @@ console.log('AB-MG9 verification suite');
 for (const rel of TARGETS) {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-  check(`${rel}: imports isTouch, cueText, reducedMotion from ./lib.js`, () => {
+  const reqSyms = rel.endsWith('/canoe.js') ? ['isTouch', 'cueText', 'reducedMotion'] : ['isTouch', 'reducedMotion'];
+  check(`${rel}: imports ${reqSyms.join(', ')} from ./lib.js`, () => {
     const m = src.match(/import\s*\{([^}]+)\}\s*from\s*'\.\/lib\.js'/);
     assert(m, `${rel} missing import from ./lib.js`);
-    for (const sym of ['isTouch', 'cueText', 'reducedMotion']) {
+    for (const sym of reqSyms) {
       assert(new RegExp(`\\b${sym}\\b`).test(m[1]), `${rel} does not import ${sym}`);
     }
   });

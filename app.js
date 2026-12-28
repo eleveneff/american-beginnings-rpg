@@ -110,6 +110,7 @@
   function load() {
     try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { S = null; }
     S = migrate(S);
+    _seedSeenBadges();
   }
   /* Save migration: older saves are upgraded in place so progress is never lost.
      v1 -> v2: gear names become item keys (and are worn), stars are granted
@@ -2035,13 +2036,35 @@
   }
   var _seenBadges = {};
   function _isNewBadge(key, earned) { if (!earned || _seenBadges[key]) return false; _seenBadges[key] = true; return true; }
+  function _badgeMilestones() {
+    var mgKeys = Object.keys((S && S.acts) || {}).filter(function (k) { return k.indexOf("mg-") === 0; });
+    var mgWon = mgKeys.filter(function (k) { return S.acts[k] && S.acts[k].bestStars > 0; }).length;
+    var mgMaster = mgKeys.filter(function (k) { return S.acts[k] && S.acts[k].masterWon; }).length;
+    var tc = (S && S.totalCorrect) || 0;
+    return {
+      mgWon: mgWon,
+      list: [
+        { ic: "🔥", name: "Quick Spark", desc: "5 correct answers", done: tc >= 5 },
+        { ic: "📘", name: "Rising Scholar", desc: "25 correct answers", done: tc >= 25 },
+        { ic: "🏆", name: "History Champion", desc: "100 correct answers", done: tc >= 100 },
+        { ic: "🎮", name: "Trailblazer", desc: "Win 1 mini-game", done: mgWon >= 1 },
+        { ic: "🕹️", name: "Arcade Regular", desc: "Win 3 mini-games", done: mgWon >= 3 },
+        { ic: "🏅", name: "Master Medalist", desc: "Clear 1 Master mini-game", done: mgMaster >= 1 }
+      ]
+    };
+  }
+  function _seedSeenBadges() {
+    _seenBadges = {};
+    if (!S) return;
+    (S.badges || []).forEach(function (b) { if (b && b.section) _seenBadges["sec:" + b.section] = true; });
+    _badgeMilestones().list.forEach(function (m) { if (m.done) _seenBadges["ms:" + m.name] = true; });
+  }
   function campBadges() {
     closeModal(); setWorld(null);
     var earnedBy = {};
     S.badges.forEach(function (b) { earnedBy[b.section] = b; });
-    var mgKeys = Object.keys(S.acts || {}).filter(function (k) { return k.indexOf("mg-") === 0; });
-    var mgWon = mgKeys.filter(function (k) { return S.acts[k] && S.acts[k].bestStars > 0; }).length;
-    var mgMaster = mgKeys.filter(function (k) { return S.acts[k] && S.acts[k].masterWon; }).length;
+    var msInfo = _badgeMilestones();
+    var mgWon = msInfo.mgWon;
     var totalComp = C.sections.length + 1;
     var earnedComp = Object.keys(earnedBy).length;
     var compCards = C.sections.map(function (s) {
@@ -2050,14 +2073,7 @@
     }).join("");
     var finB = earnedBy["final"], finNew = _isNewBadge("sec:final", !!finB);
     compCards += '<div class="cb-card' + (finB ? " earned" + (finNew ? " is-new" : "") : " locked") + '"><div class="cb-ic">' + (finB ? finB.icon : "🔒") + '</div><div class="cb-name">' + esc(C.final.badge ? C.final.badge.name : C.final.title) + '</div><div class="cb-sub">' + (finB ? "Earned " + fmtDate(finB.at) : "Pass the Grand Trial") + "</div></div>";
-    var milestones = [
-      { ic: "🔥", name: "Quick Spark", desc: "5 correct answers", done: S.totalCorrect >= 5 },
-      { ic: "📘", name: "Rising Scholar", desc: "25 correct answers", done: S.totalCorrect >= 25 },
-      { ic: "🏆", name: "History Champion", desc: "100 correct answers", done: S.totalCorrect >= 100 },
-      { ic: "🎮", name: "Trailblazer", desc: "Win 1 mini-game", done: mgWon >= 1 },
-      { ic: "🕹️", name: "Arcade Regular", desc: "Win 3 mini-games", done: mgWon >= 3 },
-      { ic: "🏅", name: "Master Medalist", desc: "Clear 1 Master mini-game", done: mgMaster >= 1 }
-    ];
+    var milestones = msInfo.list;
     var streakCards = milestones.map(function (m) {
       var mNew = _isNewBadge("ms:" + m.name, !!m.done);
       return '<div class="cb-card' + (m.done ? " earned" + (mNew ? " is-new" : "") : " locked") + '"><div class="cb-ic">' + (m.done ? m.ic : "🔒") + '</div><div class="cb-name">' + esc(m.name) + '</div><div class="cb-sub">' + esc(m.desc) + (m.done ? " · ✓" : "") + "</div></div>";

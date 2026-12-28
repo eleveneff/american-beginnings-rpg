@@ -1,6 +1,6 @@
 // Mini-game s3 · Sail the Trade Winds (1492). Steer the Santa María into gusts of wind to keep the sails full; slide around
 // calm patches. A date counter runs from 9 Sept (land lost from sight) to 2 a.m. 12 Oct (land sighted from the Pinta).
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, rng } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, rng, isTouch } from './lib.js';
 import { makeRunner, scrollStrip } from './runner.js';
 import { chaseCam, rubber, turnRoll } from './feel.js';
 import { swellRoll } from './ride.js';
@@ -153,12 +153,12 @@ export default {
       if (!ended) ctx.meter(wind, { fill: true, zone: [0, 0.2], label: '💨 Wind in the sails' });
     };
     ctx.placeHero(0, 1.3, -1.2, 0); ctx.cam(0, 6.5, -12.5, 0, 2.6, 10, true);
-    ctx.actLabel('Steer with A / S', 'A/S');
+    ctx.actLabel(isTouch(ctx) ? 'Steer with ◀ ▶' : 'Steer with A / S', isTouch(ctx) ? '◀ ▶' : 'A/S');
     let pt = 0, grumbled = false;
     return {
-      start() { st(); ctx.actLabel('Steer into the gusts', 'A/S'); ctx.prompt('Steer with A/S into the pale wind gusts. Go around the dark calm patches to reach Guanahani.', 3.4); ctx.msg('Land drops out of sight. Sail west with the trade winds!', 'info', 2.4); },
+      start() { st(); ctx.actLabel('Steer into the gusts', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.prompt(isTouch(ctx) ? 'Steer with ◀/▶ into the pale wind gusts. Go around the dark calm patches to reach Guanahani.' : 'Steer with A/S into the pale wind gusts. Go around the dark calm patches to reach Guanahani.', 3.4); ctx.msg('Land drops out of sight. Sail west with the trade winds!', 'info', 2.4); },
       bot: lose => R.bot(lose),
-      action() { ctx.msg('Use A / S (or ◀ ▶) to steer into the gusts. You do not need E on this crossing.', 'info', 1.6); },
+      action() { ctx.msg(isTouch(ctx) ? 'Use ◀ ▶ to steer into the gusts.' : 'Use A / S (or ◀ ▶) to steer into the gusts. You do not need E on this crossing.', 'info', 1.6); },
       idle(dt) { pt += dt; ship.position.y = Math.sin(pt * 1.4) * 0.08; wakeU.time.value = pt; wakeU.speed.value = 0.35; },
       update(dt, inp) {
         if (ended) return; pt += dt;

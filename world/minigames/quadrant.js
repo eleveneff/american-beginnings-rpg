@@ -4,7 +4,7 @@
 // on a rolling deck were hard; he mostly navigated by dead reckoning (compass heading, speed and time).
 // v3.14: drifting night clouds pause a reading (never undo it); the history gate (pointer stars) comes when she first
 // sights Polaris; after two readings the quadrant shows a labeled latitude reading she reports. Master: 80 s, smaller ring, bigger roll, longer cloud cover.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, isTouch, reducedMotion } from './lib.js';
 import { makeSpring } from './ride.js';
 
 const D2R = Math.PI / 180;

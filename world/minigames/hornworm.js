@@ -3,7 +3,7 @@
 // Virginia's cash crop, and the hard hand labour behind it: indentured servants and, from 1619, enslaved Africans.
 // v3.13: spread. A worm left until it chews a leaf does not vanish: it crawls to the next plant and keeps eating, so one
 // ignored worm can ruin a row. Triage the hungriest worm. Master: 3 leaves, 4 s worms, faster crawl-on, up to 3 at once.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch, reducedMotion } from './lib.js';
 
 export default {
   title: 'Hornworm Patrol', icon: '🐛', era: 'Virginia tobacco fields · about 1620', act: 'Pick the hornworm',

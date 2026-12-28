@@ -1,7 +1,7 @@
 // Mini-game s1 · Atlatl Dart Throw. Two taps per dart: stop the swinging aim line on the target, then stop the power
 // needle in the green. Three practice targets (8, 11, 14 m). History: Ice Age hunters in the Americas threw darts with an
 // atlatl (spear-thrower); the bow and arrow came into common use in most of North America thousands of years later.
-import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, cueText, reducedMotion } from './lib.js';
+import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, tuftGeo, rockGeo, rng, isTouch, reducedMotion } from './lib.js';
 
 const MIN_BEVEL = 0.025; // JOH-66: chamfered low-poly floor for spears, atlatl, and target frames
 

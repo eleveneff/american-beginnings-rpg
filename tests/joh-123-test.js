@@ -5,9 +5,11 @@
  *   1. New test files use mode 100644 (non-executable)
  *   2. Real browser level-switch test exists at tests/joh-123-level-switch-test.js
  *   3. restoreHostWorld() guards shadowMap.enabled / autoUpdate writes (snap.shadow & S._sh) on level mismatch
- *   4. world/audio.js syncs localStorage.ab_mg_mute immediately on external ABAudio toggles
- *   5. world/minigames/bunker.js finishLose() resets bunker-fire-ready edge symmetrically with finishWin()
- *   6. Best-time scoring documents simulation-time (S.t / FIXED_DT / MAX_DT) vs wall-time choice
+ *   4. ringDefs(sid) calls abort() so cross-level build clears returnClassic/returnArcade before exit(true)
+ *   5. exit() gates both returnArcade and returnClassic on sameLvl (S.lvl === L.lvl)
+ *   6. world/audio.js syncs localStorage.ab_mg_mute immediately on external ABAudio toggles
+ *   7. world/minigames/bunker.js finishLose() resets bunker-fire-ready edge symmetrically with finishWin()
+ *   8. Best-time scoring documents simulation-time (S.t / FIXED_DT / MAX_DT) vs wall-time choice
  *   Guardrails: zero WebGPU APIs, zero empty catches in touched files, content/s9.js SHA-256 unchanged
  */
 'use strict';
@@ -52,6 +54,9 @@ check('tests/joh-123-level-switch-test.js exists and uses harness-lib', () => {
   assert(/restoreHostWorld/.test(bSrc), 'must exercise restoreHostWorld');
   assert(/shadowMap/.test(bSrc), 'must check shadowMap');
   assert(/ab_mg_mute/.test(bSrc), 'must check ab_mg_mute sync');
+  assert(/fromClassic/.test(bSrc), 'must test fromClassic cross-level switch');
+  assert(/returnArcade/.test(bSrc), 'must test Arcade cross-level switch');
+  assert(/ipad1194/.test(bSrc) && /desk1440/.test(bSrc), 'must run across ipad1194 and desk1440');
 });
 
 // 3. restoreHostWorld() shadowMap guard (both snap.shadow and S._sh)
@@ -118,7 +123,95 @@ check('restoreHostWorld(): guards snap.shadow and S._sh shadowMap writes on leve
   assert.strictEqual(s2.rend.shadowMap.autoUpdate, true, 'same-level+_sh restores shadowMap.autoUpdate');
 });
 
-// 4. world/audio.js immediately syncs ab_mg_mute on external master mute toggles
+// 4. JOH-131 R2: ringDefs(sid) calls abort() and exit() gates both returnArcade and returnClassic on sameLvl
+check('ringDefs(sid) calls abort() and exit() gates returnClassic/returnArcade on sameLvl', () => {
+  const rdStart = indexSrc.indexOf('export function ringDefs(sid)');
+  const rdEnd = indexSrc.indexOf('function won(', rdStart);
+  assert(rdStart >= 0 && rdEnd > rdStart, 'ringDefs() not found');
+  const rdSrc = indexSrc.slice(rdStart, rdEnd);
+  assert(/if\s*\(S\)\s*abort\(\);/.test(rdSrc), 'ringDefs(sid) must call abort() when S is active');
+  assert(!/if\s*\(S\)\s*exit\(true\);/.test(rdSrc), 'ringDefs(sid) must not call exit(true) directly');
+
+  const abStart = indexSrc.indexOf('export function abort()');
+  const exEnd = indexSrc.indexOf('// ---- test hook', abStart);
+  assert(abStart >= 0 && exEnd > abStart, 'abort()/exit() slice not found');
+  const abExSrc = indexSrc.slice(abStart, exEnd).replace(/^export\s+/gm, '');
+
+  function runExitRig({ sameLvl, fromClassic, fromArcade, viaAbort, viaRingDefs }) {
+    const oldLvl = { tag: 's1' };
+    const newLvl = { tag: 's2' };
+    const calls = { classic: [], arcade: 0, snap: 0, abort: 0 };
+    const els = {};
+    const mkEl = (id) => els[id] || (els[id] = { hidden: false, className: '', innerHTML: '' });
+    const ctx = {
+      A: {
+        L: { lvl: sameLvl ? oldLvl : newLvl, cam: null, hero: null, pos: null, yaw: 0 },
+        clearHeld() {},
+        snapCam() { calls.snap++; },
+        returnClassic(sid) { calls.classic.push(sid); },
+        returnArcade() { calls.arcade++; },
+      },
+      S: { lvl: oldLvl, fov0: null },
+      returnClassic: fromClassic ? 's1' : null,
+      returnArcade: !!fromArcade,
+      mgStreak: 0,
+      lastMgKey: 's1:atlatl',
+      irisT: null,
+      burstT: null,
+      clearTimeout() {},
+      teardown() {},
+      hideCard() {},
+      meter() {},
+      prompt() {},
+      $: mkEl,
+      document: { body: { classList: { remove() {} } } },
+      console,
+      LIVE: [],
+      REG: {},
+      won: () => false,
+      openEntry() {},
+      window: {},
+    };
+    vm.createContext(ctx);
+    vm.runInContext(abExSrc, ctx);
+    if (viaRingDefs) {
+      const rdExec = rdSrc.replace(/^export\s+/gm, '');
+      vm.runInContext(rdExec, ctx);
+      ctx.ringDefs('s2');
+    } else if (viaAbort) {
+      ctx.abort();
+    } else {
+      ctx.exit(true);
+    }
+    return { calls, ctx };
+  }
+
+  // Case A: ringDefs('s2') while { fromClassic: true } session on s1 is STILL on L.lvl === s1 (LV_KEEP=1 order!)
+  const rClassic = runExitRig({ sameLvl: true, fromClassic: true, fromArcade: false, viaRingDefs: true });
+  assert.deepStrictEqual(rClassic.calls.classic, [], 'ringDefs(s2) must NOT trigger returnClassic even when L.lvl is still s1');
+  assert.strictEqual(rClassic.calls.arcade, 0, 'ringDefs(s2) must NOT trigger returnArcade');
+  assert.strictEqual(rClassic.ctx.S, null, 'ringDefs(s2) clears active session');
+
+  // Case B: ringDefs('s2') while Arcade session on s1 is STILL on L.lvl === s1
+  const rArcade = runExitRig({ sameLvl: true, fromClassic: false, fromArcade: true, viaRingDefs: true });
+  assert.strictEqual(rArcade.calls.arcade, 0, 'ringDefs(s2) must NOT trigger returnArcade even when L.lvl is still s1');
+  assert.deepStrictEqual(rArcade.calls.classic, [], 'ringDefs(s2) must NOT trigger returnClassic');
+  assert.strictEqual(rArcade.ctx.S, null, 'ringDefs(s2) clears active session');
+
+  // Case C: direct exit(true) on cross-level mismatch must NOT trigger returnClassic or returnArcade
+  const mClassic = runExitRig({ sameLvl: false, fromClassic: true, fromArcade: false });
+  assert.deepStrictEqual(mClassic.calls.classic, [], 'cross-level exit() must NOT trigger returnClassic');
+  const mArcade = runExitRig({ sameLvl: false, fromClassic: false, fromArcade: true });
+  assert.strictEqual(mArcade.calls.arcade, 0, 'cross-level exit() must NOT trigger returnArcade');
+
+  // Case D: same-level exit(true) preserves normal returnClassic / returnArcade behavior
+  const sClassic = runExitRig({ sameLvl: true, fromClassic: true, fromArcade: false });
+  assert.deepStrictEqual(sClassic.calls.classic, ['s1'], 'same-level exit() still triggers returnClassic');
+  const sArcade = runExitRig({ sameLvl: true, fromClassic: false, fromArcade: true });
+  assert.strictEqual(sArcade.calls.arcade, 1, 'same-level exit() still triggers returnArcade');
+});
+
+// 5. world/audio.js immediately syncs ab_mg_mute on external master mute toggles
 check('world/audio.js: setOn/setMuted/toggle immediately sync localStorage.ab_mg_mute', () => {
   assert(/const MG_MUTE_KEY = 'ab_mg_mute';/.test(audioSrc), 'MG_MUTE_KEY missing in world/audio.js');
   const start = audioSrc.indexOf('function syncMgMute()');
@@ -154,7 +247,7 @@ check('world/audio.js: setOn/setMuted/toggle immediately sync localStorage.ab_mg
   assert.strictEqual(store.ab_mg_mute, '0', 'setOn(true) writes ab_mg_mute=0');
 });
 
-// 5. Bunker Hill finishLose() resets bunker-fire-ready symmetrically with finishWin()
+// 6. Bunker Hill finishLose() resets bunker-fire-ready symmetrically with finishWin()
 check('bunker.js: finishLose() resets bunker-fire-ready edge symmetrically with finishWin()', () => {
   const flStart = bunkerSrc.indexOf('function finishLose(');
   const flEnd = bunkerSrc.indexOf('return {', flStart);
@@ -163,7 +256,7 @@ check('bunker.js: finishLose() resets bunker-fire-ready edge symmetrically with 
   assert(/ctx\.sfxEdge\('bunker-fire-ready',\s*false,\s*'card'\)/.test(flSrc), 'finishLose() must reset bunker-fire-ready edge');
 });
 
-// 6. Best-time simulation-time vs wall-time documentation
+// 7. Best-time simulation-time vs wall-time documentation
 check('best-time scoring documents simulation-time (S.t / FIXED_DT / MAX_DT) decision', () => {
   assert(/simulation time[\s\S]{0,120}FIXED_DT[\s\S]{0,120}MAX_DT/.test(indexSrc), 'index.js winTime comment missing');
   assert(/simulation time/i.test(changelogSrc) && /FIXED_DT/.test(changelogSrc) && /MAX_DT/.test(changelogSrc), 'CHANGELOG.md decision note missing');

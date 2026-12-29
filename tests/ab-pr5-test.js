@@ -126,7 +126,7 @@ check('restoreHostWorld(): restores fog/bg/clearColor/exposure/camera when S.lvl
 });
 
 check('exit(): guards fov0 restore with S.lvl === L.lvl', () => {
-  assert(/if \(L\.cam && S\.fov0 != null && S\.lvl === L\.lvl\)/.test(indexSrc), 'exit() must guard fov0 restore on same level');
+  assert(/if \(L\.cam && S\.fov0 != null && (?:S\.lvl === L\.lvl|sameLvl)\)/.test(indexSrc), 'exit() must guard fov0 restore on same level');
 });
 
 // 2. Fixed-step accumulator wired to S.fixedAcc

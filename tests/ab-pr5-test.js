@@ -101,8 +101,9 @@ check('restoreHostWorld(): skips fog/bg/clearColor/exposure/camera when S.lvl !=
   assert.strictEqual(rig.cam.quaternion.val, 'new-quat', 'must not overwrite cam quaternion on level mismatch');
   assert.strictEqual(rig.cam.fov, 55, 'must not overwrite cam fov on level mismatch');
   assert.strictEqual(rig.getProjUpdated(), 0, 'must not call updateProjectionMatrix on level mismatch');
-  // Renderer-global shadowMap and hidden-object restore still run safely
-  assert.strictEqual(rig.rend.shadowMap.enabled, true, 'shadowMap should still restore');
+  // shadowMap is guarded on same-level match (JOH-123); hidden-object restore still runs safely
+  assert.strictEqual(rig.rend.shadowMap.enabled, false, 'shadowMap.enabled must not overwrite on level mismatch');
+  assert.strictEqual(rig.rend.shadowMap.autoUpdate, false, 'shadowMap.autoUpdate must not overwrite on level mismatch');
   assert.strictEqual(rig.hiddenObj.visible, true, 'hidden child visibility should still restore');
   assert.strictEqual(rig.hiddenObj.layers.mask, 7, 'hidden child layer mask should still restore');
   assert.strictEqual(rig.ctx.S._hostSnap, null, '_hostSnap must be cleared');

@@ -5,6 +5,7 @@
 // asks Sound on or off. Quiet test mode (__world.quiet) stays silent and never shows the prompt.
 const KEY = 'americanBeginningsRPG_sound';
 const MG_KEY = 'abrpg-mg-mute'; // pre-v3.6 mini-game mute; migrated once
+const MG_MUTE_KEY = 'ab_mg_mute'; // kept in sync with world/minigames/sfx.js
 
 let ac = null, master = null, sfxG = null, ambG = null, duckG = null;
 let unlocked = false, asked = false, on = true, vol = 0.8, held = false;
@@ -242,7 +243,11 @@ export function tickDuck() {
   if (playing !== ducking) setDuck(playing);
 }
 
-export function setOn(v) { on = !!v; asked = true; save(); applyMute(); if (on) { unlock(); if (ambSid) startAmbience(ambSid); } else stopAmbience(false); syncButtons(); }
+function syncMgMute() {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(MG_MUTE_KEY, on ? '0' : '1'); }
+  catch (e) { console.warn('[audio] syncMgMute', e); }
+}
+export function setOn(v) { on = !!v; asked = true; save(); syncMgMute(); applyMute(); if (on) { unlock(); if (ambSid) startAmbience(ambSid); } else stopAmbience(false); syncButtons(); }
 export function setMuted(m) { setOn(!m); }
 export function setVol(v) { vol = Math.max(0, Math.min(1, +v || 0)); save(); applyVol(); }
 

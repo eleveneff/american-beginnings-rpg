@@ -2,6 +2,12 @@
 
 The shared mini-game kit is `lib.js`, `feel.js`, `sfx.js`, `runner.js`, the session rails in `index.js`, and `mg.css`. `KIT_VERSION` is exported from `lib.js`.
 
+## JOH-123 — PR #94 follow-ups (2026-12-28)
+- `restoreHostWorld()` now guards `shadowMap.enabled` and `shadowMap.autoUpdate` restores (both `snap.shadow` and `S._sh`) on `S.lvl === L.lvl`, matching fog/background/camera/exposure so a level switch never clobbers the destination level's shadow settings.
+- `world/audio.js` `setOn()` now writes `localStorage.ab_mg_mute` immediately (`'0'` unmuted / `'1'` muted) so external `ABAudio` toggles stay synced even outside an active mini-game.
+- `world/minigames/bunker.js` `finishLose()` now resets `ctx.sfxEdge('bunker-fire-ready', false, 'card')` symmetrically with `finishWin()`.
+- **Best-time scoring clock (decision):** `bestTime` uses **simulation time** (`S.t`, advanced strictly by `FIXED_DT = 1/60s` substeps with `MAX_DT = 0.05s` clamping) rather than wall-clock time. Heavy frame clamping, hitstop, and tab pauses never penalize a player's personal best, and timing remains comparable across 30/60/120 Hz devices. Coin/star payouts are unchanged.
+
 ## Kit v1.2 — ABRPG v4.1.0 (2026-12-14)
 - lib.js vc, P, M, kit.clutter (now a wrapper over game-kit scatter), tuftGeo and rockGeo moved to eleveneff/game-kit minigame/clutter.js 0.3.0; world/inst-jitter.js moved to game-kit scene/inst-jitter.js. Same behaviour; lib.js re-exports, so games import as before.
 

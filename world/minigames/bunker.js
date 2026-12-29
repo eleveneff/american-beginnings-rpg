@@ -84,7 +84,10 @@ export default {
       hud.ended = true; cueFire.visible = cueHold.visible = false; if (ctx.sfxEdge) ctx.sfxEdge('bunker-fire-ready', false, 'card');
       ctx.win('You held through two assaults. On the third, the powder ran out and the British took the hill — at a terrible cost. That is what happened on Breed\'s Hill.');
     }
-    function finishLose(why) { hud.ended = true; cueFire.visible = cueHold.visible = false; ctx.lose(why); }
+    function finishLose(why) {
+      hud.ended = true; cueFire.visible = cueHold.visible = false; if (ctx.sfxEdge) ctx.sfxEdge('bunker-fire-ready', false, 'card');
+      ctx.lose(why);
+    }
 
     return {
       start() {

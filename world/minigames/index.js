@@ -493,13 +493,13 @@ function suspendHostWorld(keep = [], drop = []) {
 function restoreHostWorld() {
   if (!S || !A || !A.L || !A.L.lvl) return false;
   const L = A.L, scene = L.lvl.scene, rend = A.renderer, cam = L.cam, snap = S._hostSnap;
+  const sameLvl = S.lvl === L.lvl;
   if (S.hidden) {
     for (const o of S.hidden) { o.visible = o._mgIso; if (o.layers) o.layers.mask = o._mgLay; }
     S.hidden = null;
   }
   if (snap) {
-    // Only restore level-owned environment and camera state if we are still on the same level.
-    const sameLvl = S.lvl === L.lvl;
+    // Only restore level-owned environment, renderer shadowMap, and camera state if we are still on the same level.
     if (sameLvl) {
       if (scene && snap.fog !== undefined) scene.fog = snap.fog;
       if (scene && snap.bg !== undefined) scene.background = snap.bg;
@@ -508,12 +508,12 @@ function restoreHostWorld() {
       if (cam && snap.camPos) cam.position.copy(snap.camPos);
       if (cam && snap.camQuat) cam.quaternion.copy(snap.camQuat);
       if (cam && snap.camFov != null) { cam.fov = snap.camFov; if (cam.updateProjectionMatrix) cam.updateProjectionMatrix(); }
+      if (rend && rend.shadowMap && snap.shadow) { rend.shadowMap.enabled = snap.shadow.enabled; rend.shadowMap.autoUpdate = snap.shadow.auto; }
     }
-    if (rend && rend.shadowMap && snap.shadow) { rend.shadowMap.enabled = snap.shadow.enabled; rend.shadowMap.autoUpdate = snap.shadow.auto; }
     if (snap.focus && snap.focus.isConnected && typeof snap.focus.focus === 'function') { try { snap.focus.focus(); } catch (e) { /* focus unavailable */ } }
     S._hostSnap = null;
   }
-  if (S._sh && rend && rend.shadowMap) { rend.shadowMap.enabled = S._sh.enabled; rend.shadowMap.autoUpdate = S._sh.auto; }
+  if (sameLvl && S._sh && rend && rend.shadowMap) { rend.shadowMap.enabled = S._sh.enabled; rend.shadowMap.autoUpdate = S._sh.auto; }
   S._sh = null;
   return true;
 }
@@ -627,6 +627,8 @@ function win(summary) {
   if (!S || (S.phase !== 'play' && S.phase !== 'attract')) return;
   if (S.attract) { loopAttract(); return; } S.phase = 'won'; meter(null); $('mg-act').hidden = true;
   try { S.game && S.game.onEnd && S.game.onEnd(); } catch (e) { console.warn('[mg] onEnd', e); }
+  // Best-time scoring uses simulation time (S.t in FIXED_DT = 1/60s steps, clamped at MAX_DT = 0.05s)
+  // rather than wall-clock time so slow frames, hitstop, or tab pauses never skew personal bests.
   const winTime = S.t > 0 ? Math.round(S.t * 10) / 10 : 0;
   const winOpts = { arcade: !!S.arcade, timeSec: winTime, master: S.tier === 'master' };
   let res = null;

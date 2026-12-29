@@ -121,6 +121,7 @@ async function main() {
   }
   runNode([path.join('tests', 'joh-105-107-test.js')], 'joh-105-107');
   runNode([path.join('tests', 'joh-108-test.js')], 'joh-108');
+  runNode([path.join('tests', 'joh-123-test.js')], 'joh-123');
   runNode([path.join('tests', 'canoe-followups-test.js')], 'canoe-followups');
   runNode([path.join('tests', 'w2-5-best-time-master-test.js')], 'w2-5-best-time-master');
   runNode([path.join('tests', 'save-fixtures-test.js')], 'save-fixtures');

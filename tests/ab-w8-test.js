@@ -64,7 +64,7 @@ test('adobe.js hides all cue signs on win, bad>=BAD, timeout, and ended update',
 test('bunker.js hides cueFire and cueHold on finishWin, finishLose, and wave pending', () => {
   const src = read('world/minigames/bunker.js');
   assert.ok(/function finishWin\(\) \{\s*hud\.ended = true; cueFire\.visible = cueHold\.visible = false;/.test(src), 'finishWin must hide cues immediately');
-  assert.ok(src.includes('function finishLose(why) { hud.ended = true; cueFire.visible = cueHold.visible = false; ctx.lose(why); }'), 'finishLose must hide cues immediately');
+  assert.ok(/function finishLose\(why\) \{\s*hud\.ended = true; cueFire\.visible = cueHold\.visible = false;/.test(src), 'finishLose must hide cues immediately');
   assert.ok(src.includes('if (hud.pending) { cueFire.visible = cueHold.visible = false;'), 'wave pending transition must hide cues');
 });
 

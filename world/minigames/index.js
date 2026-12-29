@@ -104,7 +104,7 @@ export const allGames = () => LIVE.flatMap(sid => (REG[sid] || []).map(g => ({ s
 
 // ring defs for one level (called while the level is being built)
 export function ringDefs(sid) {
-  if (S) exit(true);
+  if (S) abort();
   return (LIVE.includes(sid) && REG[sid] || []).map(g => ({
     id: 'mg-' + sid + '-' + g.id, mg: true, x: g.ring[0], z: g.ring[1], station: g.station, icon: g.icon, scored: false,
     text: null, label: () => { const rec = window.ABRPG && window.ABRPG.miniGameRec ? window.ABRPG.miniGameRec(sid, g.id) : null; const bt = rec && rec.bestTime > 0 ? ' · ⏱ ' + rec.bestTime.toFixed(1) + 's' : ''; const mm = rec && rec.masterWon ? ' 🏅' : ''; return 'Mini-game: ' + g.title + (won(sid, g.id) ? ' ✅' : '') + mm + bt; },
@@ -685,16 +685,16 @@ export function abort() {   // JOH-106: host fail / exitLevel / palette — tear
   exit(true);
 }
 export function exit(silent) {
-  if (!S) return; const L = A.L; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false; mgStreak = 0; lastMgKey = null;
+  if (!S) return; const L = A.L; const sameLvl = S.lvl === L.lvl; const back = returnClassic; returnClassic = null; const backArc = returnArcade; returnArcade = false; mgStreak = 0; lastMgKey = null;
   clearTimeout(irisT); irisT = null; clearTimeout(burstT); burstT = null;
   teardown(); hideCard(); meter(null); prompt(null); $('mg-msg').hidden = true; $('mg-flash').hidden = true; if ($('mg-iris')) { $('mg-iris').hidden = true; $('mg-iris').className = ''; } if ($('mg-burst')) { $('mg-burst').hidden = true; $('mg-burst').innerHTML = ''; } $('mg-ui').hidden = true; $('mg-top').hidden = true; $('mg-act').hidden = true; if ($('mg-attract')) $('mg-attract').hidden = true;
-  if (L.cam && S.fov0 != null && S.lvl === L.lvl) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }
+  if (L.cam && S.fov0 != null && sameLvl) { L.cam.fov = S.fov0; L.cam.updateProjectionMatrix(); }
   document.body.classList.remove('mg-on');
   if (L.hero) { L.hero.root.visible = true; L.hero.root.position.copy(L.pos); L.hero.root.rotation.y = L.yaw; }
   S = null; A.clearHeld();
   if (!silent) try { A.snapCam(); } catch (e) { console.warn('minigame:snapCam', e); }
-  if (backArc && A.returnArcade) { try { A.returnArcade(); } catch (e) { console.warn(e); } }
-  else if (back && A.returnClassic) { try { A.returnClassic(back); } catch (e) { console.warn(e); } }
+  if (backArc && sameLvl && A.returnArcade) { try { A.returnArcade(); } catch (e) { console.warn(e); } }
+  else if (back && sameLvl && A.returnClassic) { try { A.returnClassic(back); } catch (e) { console.warn(e); } }
 }
 
 // ---- test hook (tests/minigames-test.js) ----

@@ -8,6 +8,7 @@
 import { THREE, P, BOX, CYL, SPH, CONE, clamp, lerp, person, tuftGeo, rockGeo, rng, isTouch } from './lib.js';
 import { chasePose, turnRoll } from './feel.js';
 import { makeToboggan, makeSpeedLines, makeSpray, makeSpring } from './ride.js';
+import { neonNightOn, startLetterNeon } from './letter-neon.js';
 
 export default {
   title: "Washington's Winter Mission", icon: '✉️', era: 'Ohio Country · winter 1753', act: 'Steer toward the fort',
@@ -15,6 +16,7 @@ export default {
   how: 'Steer with <kbd>A</kbd> / <kbd>S</kbd> to stay on the packed-snow path (and to steer the toboggan round stumps on the last slope). At each creek, press <kbd>E</kbd> in the <b>green</b> to ford. At the fort, press <kbd>E</kbd> to deliver the letter. Ford <b>3 creeks</b> and deliver it.',
   tryit: 'Steer with <kbd>A</kbd> / <kbd>S</kbd> to stay on the path. At the first creek, press <kbd>E</kbd> when the needle is in the green — to ford the water.',
   hint: 'Keep to the packed snow (the lighter strip): steer against the gusts, because deep snow is slow and drains your warmth 🔥. At a creek, wait for the needle to enter the green, then press E — not before. The first creek is slower on purpose.',
+  neonNight: true,   // optional night-ride skin; historical look stays the default
   master: true,   // v3.14
   masterNote: 'a faster walk, stronger gusts, tighter later fords and faster cold',
   recap: { stump: 'Hit a stump on the toboggan run. Steer round the dark stumps, not over them.', cold: 'Got too cold in the deep snow. Steer back against the gusts.', soon: 'Forded too soon. Wait for the needle to reach the green.', late: 'Forded too late. Press as the needle enters the green.', rude: 'A rude message helps no one. Washington delivered it firmly and courteously.' },
@@ -74,7 +76,7 @@ export default {
     const sled = makeToboggan(kit); sled.visible = false; root.add(sled); const rollSp = makeSpring(), pitchSp = makeSpring(), lines = makeSpeedLines(kit, root, { n: 32 }), spray = makeSpray(kit, { color: '#ffffff' });
     const STUMPS = (master ? [[-1.2, 37], [1.3, 40.5], [0, 44], [-1.5, 47.5], [1.1, 51], [-0.3, 54.5]] : [[-1.3, 38], [1.2, 43], [-0.2, 48], [1.1, 53]]).map(([x, z]) => ({ x, z, hit: false }));
     const stumpMeshes = []; for (const s of STUMPS) { const st = kit.mesh([P(CYL(0.34, 0.42, 0.55, 8), '#5a3e24', 0, 0.27, 0), P(CYL(0.3, 0.3, 0.04, 8), '#b08a5a', 0, 0.56, 0), P(SPH(0.3, 7, 4), '#f4f8fb', 0, 0.58, 0, 0, 0, 0, 1, 0.3, 1)]); st.position.set(s.x, 0, s.z); root.add(st); stumpMeshes.push(st); }
-    root.add(kit.mesh([P(BOX(5.2, 0.03, SL1 - SL0), '#e6eef6', 0, 0.045, (SL0 + SL1) / 2, 0, 0, 0, 1, 1, 1, 0.02)], { cast: false, recv: true }));   // the packed run
+    const packedRun = kit.mesh([P(BOX(5.2, 0.03, SL1 - SL0), '#e6eef6', 0, 0.045, (SL0 + SL1) / 2, 0, 0, 0, 1, 1, 1, 0.02)], { cast: false, recv: true }); packedRun.name = 'letter-packed-run'; root.add(packedRun);   // the packed run
     const gist = person(kit, { coat: '#4a3a2a', pants: '#3a3028', hat: 'brim', skin: '#c4a07a' });
     gist.position.set(0.9, 0, CREEKS[0] + 1.6); gist.rotation.y = Math.PI; root.add(gist);
     const cmdr = person(kit, { coat: '#e2ded2', pants: '#b8302a', hat: 'tricorn', skin: '#e0c4a0' });
@@ -82,6 +84,8 @@ export default {
 
     let px = 0, pz = 0, miss = 0, ci = 0, phase = 'walk', nd = 0, nv = 1, ended = false, pend = null, slipT = 0, gistWave = 0, t = 0, bounce = 0;
     let slid = false, sv = 0, sx = 0, sprayX = 0, warm = 1, gustT = 2.5, gustDir = 0, gustLeft = 0, stepT = 0, breathT = 0, talk = 0;
+    let neon = null;
+    const stopNeon = () => { if (neon) { neon.stop(); neon = null; } };
     const zW = () => (ci === 0 ? (easy ? 0.42 : 0.34) : ci >= 2 ? (easy ? 0.3 : master ? 0.18 : 0.22) : (easy ? 0.34 : master ? 0.22 : 0.26));
     const zone = () => { const c = 0.5, w = zW(); return [c - w / 2, c + w / 2]; };
     const st = () => ctx.status('✉️ ' + Math.min(ci, 3) + '/3 · 🔥 ' + Math.round(warm * 100) + '% · ❄ ' + miss + '/' + MISS);
@@ -100,7 +104,7 @@ export default {
     const SN = 160, snPos = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { snPos[i * 3] = (ctx.rnd() - 0.5) * 16; snPos[i * 3 + 1] = ctx.rnd() * 7; snPos[i * 3 + 2] = (ctx.rnd() - 0.3) * 18; }
     const snGeo = new THREE.BufferGeometry(); snGeo.setAttribute('position', new THREE.BufferAttribute(snPos, 3));
     const snT = kit.canvasTex(16, 16, x => { const g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); });
-    const snow = new THREE.Points(snGeo, kit.track(new THREE.PointsMaterial({ size: 0.26, map: snT, transparent: true, depthWrite: false, color: '#ffffff' }))); root.add(snow);
+    const snow = new THREE.Points(snGeo, kit.track(new THREE.PointsMaterial({ size: 0.26, map: snT, transparent: true, depthWrite: false, color: '#ffffff' }))); snow.name = 'letter-snow'; root.add(snow);
     const fail = (why, tag) => { if (tag) ctx.miss(tag);
       if (ctx.grace(why + ' This first slip does not count — try again.')) { st(); bounce = 0.25; return; }
       miss++; ctx.msg(why, 'bad', 1.1); ctx.flash('bad'); ctx.sfx('miss'); puffAt('#c8e0f0', 10); bounce = 0.28; st();
@@ -161,14 +165,15 @@ export default {
           stepT += dt; if (stepT > 0.42) { stepT = 0; ctx.sfx('snow'); }
           if (ci < 3 && pz >= CREEKS[ci] - 0.35) { phase = 'ford'; nd = 0; nv = 1; pz = CREEKS[ci] - 0.2; ctx.actLabel('Ford the creek'); ctx.prompt(isTouch(ctx) ? 'Tap Ford the creek — when the needle is in the green.' : 'Press E to ford the creek — when the needle is in the green.', 2.8); ctx.sfx('wind'); }
           if (ci >= 3 && !slid && pz >= SL0) { phase = 'slide'; slid = true; sv = 5; sx = 0; sled.visible = true; ctx.actLabel('Steer the toboggan', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.sfx('wind');
-            ctx.msg('🛷 A snow-country toboggan hauls the packs down the slope. Steer round the stumps!', 'info', 2.6); ctx.prompt('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.', 3.4); }
+            ctx.msg('🛷 A snow-country toboggan hauls the packs down the slope. Steer round the stumps!', 'info', 2.6); ctx.prompt('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.', 3.4);
+            if (neonNightOn()) { neon = startLetterNeon(ctx, { SL0, SL1, STUMPS, packedRun, stumpMeshes, snow, slopeLab }); neon.burst(px, 0.4, pz, 'boost'); } }
           if (ci >= 3 && pz >= FORT - 0.4) { phase = 'fort'; pz = FORT - 0.2; ctx.actLabel('Deliver the letter'); ctx.prompt(isTouch(ctx) ? 'Tap Deliver the letter to the commandant.' : 'Press E to deliver the letter to the commandant.', 3.2); }
         } else if (phase === 'slide') {
           sx = clamp(sx + ((-(inp.x || 0)) - sx) * Math.min(1, dt * 7.5), -1, 1);
           sv = Math.min(master ? 11.5 : easy ? 8.5 : 10, sv + (easy ? 2.4 : 3.2) * dt);   // a push downhill: speed builds up
           px = clamp(px + sx * 5.2 * dt * (0.6 + sv / 20), -2.3, 2.3); pz += sv * dt;
-          for (const s of STUMPS) if (!s.hit && Math.abs(s.z - pz) < 0.7 && Math.abs(s.x - px) < 0.85) { s.hit = true; sv = Math.max(3.2, sv * 0.45); warm = Math.max(0.2, warm - (easy ? 0.12 : 0.25)); ctx.miss('stump'); ctx.msg('Bump! A stump cost you speed and warmth.', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); ctx.feel.startShake(0.12, 0.09); ctx.feel.startHitStop(); puffAt('#ffffff', 10); bounce = 0.25; }
-          if (pz >= SL1) { phase = 'walk'; sled.visible = false; for (const m of stumpMeshes) m.visible = false; sv = 0; sx = 0; ctx.actLabel('Steer toward the fort', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.msg('Off the toboggan: on foot to the fort!', 'good', 1.2); ctx.sfx('hit'); }
+          for (const s of STUMPS) if (!s.hit && Math.abs(s.z - pz) < 0.7 && Math.abs(s.x - px) < 0.85) { s.hit = true; sv = Math.max(3.2, sv * 0.45); warm = Math.max(0.2, warm - (easy ? 0.12 : 0.25)); ctx.miss('stump'); ctx.msg('Bump! A stump cost you speed and warmth.', 'bad', 1.0); ctx.flash('bad'); ctx.sfx('miss'); ctx.feel.startShake(0.12, 0.09); ctx.feel.startHitStop(); puffAt('#ffffff', 10); bounce = 0.25; if (neon) neon.burst(s.x, 0.5, s.z, 'near'); }
+          if (pz >= SL1) { phase = 'walk'; sled.visible = false; for (const m of stumpMeshes) m.visible = false; sv = 0; sx = 0; stopNeon(); ctx.actLabel('Steer toward the fort', isTouch(ctx) ? '◀ ▶' : 'A/S'); ctx.msg('Off the toboggan: on foot to the fort!', 'good', 1.2); ctx.sfx('hit'); }
         } else if (phase === 'ford') {
           const sp = (ci === 0 ? 0.48 : ci >= 2 ? 0.7 : 0.58) * (easy ? 0.85 : 1);
           nd += nv * sp * dt; if (nd > 1) { nd = 1; nv = -1; } if (nd < 0) { nd = 0; nv = 1; }
@@ -179,11 +184,12 @@ export default {
         if (phase === 'slide') { const roll = rollSp.step(dt, -sx * 0.22), pitch = pitchSp.step(dt, bounce > 0 ? -0.12 : 0.05);
           sled.position.set(px, 0.04 + yOff, pz); sled.rotation.set(pitch, 0, roll); ctx.placeHero(px, 0.16 + yOff, pz - 0.6, 0, 0); spray.step(dt, px, 0.15, pz - 1.0, sv); }
         lines.update(px, 0, pz, phase === 'slide' ? clamp(sv / 11, 0, 1) : 0, t);
+        if (neon) neon.update(dt, { x: px, y: 0.12, z: pz - 1.05, yaw: 0, speed: sv, speed01: clamp(sv / 11, 0, 1), time: t, quiet: !!(ctx.rm && ctx.rm()) });
         if (phase !== 'slide') ctx.placeHero(px, yOff, pz, 0, phase === 'walk' ? 2.2 : 0);
         camSet(false); st();
         if (ctx.rnd() < dt * 0.15) ctx.sfx('wind');
       },
-      dispose() { if (sc) sc.background = oldBg; },
+      dispose() { stopNeon(); if (sc) sc.background = oldBg; },
     };
   }
 };

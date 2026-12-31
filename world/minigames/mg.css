@@ -79,6 +79,13 @@ body.touch #mg-card kbd,body.touch #mg-prompt kbd{opacity:.9;font-size:.75rem;pa
 #mg-card .recap{font-size:.84rem;background:rgba(255,214,90,.22);border:2px solid #b8902a;border-radius:10px;padding:.25rem .55rem;margin:.3rem 0;line-height:1.35}
 #mg-card .recap span{color:#8a2a1a;font-weight:bold}
 #mg-card .btn.gate{display:block;width:100%;text-align:left;margin:.3rem 0;min-height:48px}
+#mg-card.letter-intro .in{padding:.4rem .85rem 0}
+#mg-card.letter-intro h3{margin:0 0 .15rem;font-size:1.1rem}
+#mg-card.letter-intro p{margin:.12rem 0;line-height:1.28;font-size:.9rem}
+#mg-card.letter-intro .how{padding:.16rem .4rem}
+#mg-card.letter-intro .btns{margin-top:.25rem;padding:.25rem 0 .45rem}
+#mg-card .mg-neon{display:block;width:100%;min-width:48px;min-height:48px;margin:.28rem 0 .05rem;border:2px solid #000;border-radius:12px;background:linear-gradient(#e8f7ff,#c9e8ff);font:inherit;font-weight:bold;font-size:.95rem;color:#12304a;cursor:pointer;box-shadow:0 2px 0 #000;touch-action:manipulation}
+#mg-card .mg-neon[aria-pressed="true"]{background:linear-gradient(#3cf6ff,#ff3dce);color:#12082a}
 
 /* Player-feel polish (Reduce-Motion safe): arena iris fade, replay streak banner, DOM star-burst */
 #mg-iris{position:fixed;inset:0;z-index:12;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(20,30,50,0) 0%,rgba(16,24,42,.52) 100%);opacity:0}

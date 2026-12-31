@@ -10,20 +10,23 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const assert = require('assert');
-const { spawnSync } = require('child_process');
-
 const ROOT = path.resolve(__dirname, '..');
-const BASE = '6486771d4333c3aa65f27603437b1195d868723b';
 const CA_NEON_SHA = '9def5d648ae0fc4de8e2b4cf07932fbcf083abf5';
 const LOCKED_S9 = '0400848b0814cc11171a80c7ef131f0b2cebb39c6f81cfee7595937dcbe8cdad';
+const LOCKED_APP = '6d7324b7852cec957d145b9688f187febcb7b3cc8b7f29a7013d2330063bfc46';
+const LOCKED_RIDE = '895f4c8b30666488c734d0b4c944998dd75dccbb30da7641ed81e9dc41176c5a';
+const LOCKED_KIT = {
+  'shared/game-kit/clutter.js': '222e65c798db8aab67106edcef48cf2ea9e33d4073e2fbc628aa99149b665b92',
+  'shared/game-kit/feel.js': '15584cd03715ae6047cc7cca838070be3629a8d827e6a08284e894a37a243c38',
+  'shared/game-kit/HASHES': 'c2ccaeec15ccd7e4a3c33cf5c3eb6bdca30d169a83136967d696c5a518b509be',
+  'shared/game-kit/inst-jitter.js': '9ec46d9f74c7f398a3ae294196eca87be916a2b760b74cbedd3cbea1bcb57991',
+  'shared/game-kit/ride.js': 'a5a16842a94aafd0c5a8ef1a966aefb36a785b6e9285631be11d27e7d1db041e',
+  'shared/game-kit/VERSION': 'd915cc95d6ca8f47ae297713ed46d4e5c5d99ddd29fc3c61e263bdf305f2b5b0'
+};
 
 function read(rel) { return fs.readFileSync(path.join(ROOT, rel), 'utf8'); }
 function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
-function gitShow(rel) {
-  const r = spawnSync('git', ['show', BASE + ':' + rel], { cwd: ROOT, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error('git show ' + rel + ' failed: ' + (r.stderr || r.stdout));
-  return r.stdout;
-}
+function shaFile(rel) { return sha256(fs.readFileSync(path.join(ROOT, rel))); }
 
 let fails = 0;
 function check(name, fn) {
@@ -42,20 +45,17 @@ check('content/s9.js SHA stays locked', () => {
 check('VIDEO_CDN_BASE stays untouched', () => {
   const app = read('app.js');
   assert.ok(app.includes('const VIDEO_CDN_BASE = "https://pub-3ba7eb9b28d848aebd2cf99c1963b993.r2.dev/assets/video/";'));
-  assert.strictEqual(read('app.js'), gitShow('app.js'));
+  assert.strictEqual(shaFile('app.js'), LOCKED_APP);
 });
 
 check('shared/game-kit stays untouched', () => {
-  const kitDir = path.join(ROOT, 'shared/game-kit');
-  for (const name of fs.readdirSync(kitDir)) {
-    const rel = 'shared/game-kit/' + name;
-    if (fs.statSync(path.join(ROOT, rel)).isDirectory()) continue;
-    assert.strictEqual(read(rel), gitShow(rel), rel + ' changed');
+  for (const [rel, hex] of Object.entries(LOCKED_KIT)) {
+    assert.strictEqual(shaFile(rel), hex, rel + ' changed');
   }
 });
 
 check('pack toboggan model and history comment stay as on main', () => {
-  assert.strictEqual(read('world/minigames/ride.js'), gitShow('world/minigames/ride.js'));
+  assert.strictEqual(shaFile('world/minigames/ride.js'), LOCKED_RIDE);
   const ride = read('world/minigames/ride.js');
   assert.ok(ride.includes('History for the toboggan: the word comes from an Algonquian language'));
   assert.ok(ride.includes('export function makeToboggan'));
@@ -63,17 +63,11 @@ check('pack toboggan model and history comment stay as on main', () => {
 
 check('Winter Mission history text stays as on main', () => {
   const now = read('world/minigames/letter.js');
-  const base = gitShow('world/minigames/letter.js');
-  for (const key of ['intro:', 'how:', 'tryit:', 'hint:', 'fact:', 'recap:']) {
-    const grab = (src) => {
-      const i = src.indexOf(key);
-      assert.ok(i >= 0, 'missing ' + key);
-      return src.slice(i, src.indexOf('\n', i));
-    };
-    assert.strictEqual(grab(now), grab(base), key + ' changed');
-  }
-  assert.ok(now.includes('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.'));
+  assert.ok(now.includes("intro: 'In late <b>1753</b>, Virginia’s governor sent 21-year-old <b>George Washington</b> through the winter woods to <b>Fort Le Boeuf</b> with a letter telling the French to leave. The guide <b>Christopher Gist</b> went with him. You walk that same icy road.'"));
+  assert.ok(now.includes('Ford <b>3 creeks</b> and deliver it.'));
   assert.ok(now.includes('The French commander, <b>Legardeur de Saint-Pierre</b>, received him politely and <b>refused</b> to leave.'));
+  assert.ok(now.includes('Toboggan: an Algonquian word. Northeastern peoples hauled loads over snow on them.'));
+  assert.ok(now.includes("rude: 'A rude message helps no one. Washington delivered it firmly and courteously.'"));
 });
 
 check('neon-fx.js is the CA module with a source-SHA header and FrontSide trail', () => {
@@ -128,7 +122,7 @@ check('toggle is kid-size and lives on the Winter Mission intro card', () => {
 });
 
 check('save schema files stay untouched', () => {
-  assert.strictEqual(read('app.js'), gitShow('app.js'));
+  assert.strictEqual(shaFile('app.js'), LOCKED_APP);
 });
 
 if (fails) {

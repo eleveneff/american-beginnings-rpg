@@ -134,6 +134,7 @@ async function main() {
   runNode([path.join('tests', 'ab-w8-test.js')], 'ab-w8');
   runNode([path.join('tests', 'paged-scrolls-test.js')], 'paged-scrolls');
   runNode([path.join('tests', 'neon-night-test.js')], 'neon-night');
+  runNode([path.join('tests', 'letter-neon-regression-test.js')], 'letter-neon-regression');
   if (NODE_MAJOR >= 20) {
     runNode(['--import', './tests/three-hook.mjs', path.join('tests', 'game-kit-test.mjs')], 'game-kit HASHES');
   } else {

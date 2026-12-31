@@ -367,13 +367,13 @@ function playStarBurst() {
 }
 
 function card(html, btns) {
-  const c = $('mg-card'); c.hidden = false;
+  const c = $('mg-card'); c.hidden = false; c.classList.remove('letter-intro');
   c.innerHTML = '<div class="in" role="dialog">' + html + '<div class="btns">' + btns.map((b, i) => '<button type="button" class="btn ' + (b.cls || '') + '" data-i="' + i + '">' + b.t + '</button>').join('') + '</div></div>';
   c.querySelectorAll('button').forEach(b => b.onclick = () => btns[+b.dataset.i].f());
   S.cardPrimary = btns[0].f; S.cardBack = (btns.find(b => b.back) || btns[btns.length - 1]).f;
   $('mg-act').hidden = true; $('mg-meter').hidden = true;
 }
-function hideCard() { $('mg-card').hidden = true; if (S) { S.cardPrimary = null; S.cardBack = null; } }
+function hideCard() { const c = $('mg-card'); c.hidden = true; c.classList.remove('letter-intro'); if (S) { S.cardPrimary = null; S.cardBack = null; } }
 
 function onKey(e) {
   if (!S || !A || A.L.phase !== 'active') return;

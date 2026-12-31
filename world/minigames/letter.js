@@ -186,7 +186,10 @@ export default {
         lines.update(px, 0, pz, phase === 'slide' ? clamp(sv / 11, 0, 1) : 0, t);
         if (neon) neon.update(dt, { x: px, y: 0.12, z: pz - 1.05, yaw: 0, speed: sv, speed01: clamp(sv / 11, 0, 1), time: t, quiet: !!(ctx.rm && ctx.rm()) });
         if (phase !== 'slide') ctx.placeHero(px, yOff, pz, 0, phase === 'walk' ? 2.2 : 0);
-        camSet(false); st();
+        camSet(false);
+        const camZ = (ctx.L && ctx.L.cam && ctx.L.cam.position) ? ctx.L.cam.position.z : (pz - 6.2);
+        slopeLab.visible = camZ < SL0 - 0.5;
+        st();
         if (ctx.rnd() < dt * 0.15) ctx.sfx('wind');
       },
       dispose() { stopNeon(); if (sc) sc.background = oldBg; },

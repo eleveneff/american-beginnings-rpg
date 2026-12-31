@@ -5,12 +5,34 @@ import { createNeonFx, createNeonTheme, makeNeonTrackTexture, makeNeonEnvMap } f
 
 export const NEON_KEY = 'americanBeginningsRPG_letterNeonNight';
 
+let memNeonNight = false;
+let memFallback = false;
+
 export function neonNightOn() {
-  try { return localStorage.getItem(NEON_KEY) === '1'; } catch (e) { return false; }
+  if (memFallback) return memNeonNight;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      return localStorage.getItem(NEON_KEY) === '1';
+    }
+  } catch (e) {
+    memFallback = true;
+    return memNeonNight;
+  }
+  return memNeonNight;
 }
 
 export function setNeonNight(on) {
-  try { localStorage.setItem(NEON_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+  memNeonNight = !!on;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem(NEON_KEY, memNeonNight ? '1' : '0');
+      memFallback = false;
+    } else {
+      memFallback = true;
+    }
+  } catch (e) {
+    memFallback = true;
+  }
 }
 
 export function attachNeonNightToggle() {
@@ -39,6 +61,18 @@ export function attachNeonNightToggle() {
   card.classList.add('letter-intro');
 }
 
+function saveColor(c) {
+  if (!c) return null;
+  if (typeof c.clone === 'function') return c.clone();
+  return typeof c.getHex === 'function' ? c.getHex() : null;
+}
+
+function restoreColor(target, saved) {
+  if (!target || saved == null) return;
+  if (typeof saved === 'object' && typeof target.copy === 'function') target.copy(saved);
+  else if (typeof target.setHex === 'function') target.setHex(saved);
+}
+
 function saveLights(scene) {
   const saved = [];
   if (!scene) return saved;
@@ -46,8 +80,8 @@ function saveLights(scene) {
     if (!o || !o.isLight) return;
     saved.push({
       o,
-      color: o.color ? o.color.getHex() : null,
-      ground: o.groundColor ? o.groundColor.getHex() : null,
+      color: saveColor(o.color),
+      ground: saveColor(o.groundColor),
       intensity: o.intensity
     });
   });
@@ -57,10 +91,29 @@ function saveLights(scene) {
 function restoreLights(saved) {
   for (const s of saved) {
     if (!s.o) continue;
-    if (s.color != null && s.o.color) s.o.color.setHex(s.color);
-    if (s.ground != null && s.o.groundColor) s.o.groundColor.setHex(s.ground);
+    restoreColor(s.o.color, s.color);
+    restoreColor(s.o.groundColor, s.ground);
     if (s.intensity != null) s.o.intensity = s.intensity;
   }
+}
+
+function boostChuteEdges(trackTex) {
+  const img = trackTex && trackTex.image;
+  if (!img || typeof img.getContext !== 'function') return;
+  const g = img.getContext('2d');
+  if (!g) return;
+  const w = img.width || 512;
+  const h = img.height || 512;
+  // Soft cyan/magenta outer glow + crisp inner rails so chute edges read clearly (+0 draws).
+  g.fillStyle = 'rgba(60, 246, 255, 0.35)';
+  g.fillRect(0, 0, 34, h);
+  g.fillStyle = '#3cf6ff';
+  g.fillRect(8, 0, 14, h);
+  g.fillStyle = 'rgba(255, 61, 206, 0.35)';
+  g.fillRect(w - 34, 0, 34, h);
+  g.fillStyle = '#ff3dce';
+  g.fillRect(w - 22, 0, 14, h);
+  trackTex.needsUpdate = true;
 }
 
 export function startLetterNeon(ctx, spec) {
@@ -76,17 +129,30 @@ export function startLetterNeon(ctx, spec) {
   const lights = saveLights(host);
   const savedHost = host ? { fog: host.fog, background: host.background } : null;
   const savedExposure = renderer ? renderer.toneMappingExposure : null;
+  const savedClear = renderer && typeof renderer.getClearColor === 'function' && THREE.Color
+    ? {
+        color: renderer.getClearColor(new THREE.Color()),
+        alpha: typeof renderer.getClearAlpha === 'function' ? renderer.getClearAlpha() : 1
+      }
+    : null;
   const savedRunMat = packedRun ? packedRun.material : null;
   const savedRunGeo = packedRun ? packedRun.geometry : null;
   const savedRunPos = packedRun ? packedRun.position.clone() : null;
   let chuteGeo = null;
-  const savedSnow = snow && snow.material ? { color: snow.material.color.getHex(), size: snow.material.size } : null;
-  const savedLab = slopeLab && slopeLab.material ? { color: slopeLab.material.color.getHex() } : null;
+  const savedSnow = snow && snow.material ? { color: saveColor(snow.material.color), size: snow.material.size } : null;
+  const savedLab = slopeLab && slopeLab.material ? { color: saveColor(slopeLab.material.color) } : null;
   const stumpSaved = stumpMeshes.map((m) => ({ m, mat: m.material }));
 
-  const theme = createNeonTheme({ fogNear: 42, fogFar: 160, exposure: 1.0, streakCount: 1, sparkCount: 36 });
+  const theme = createNeonTheme({ fogNear: 42, fogFar: 160, exposure: 1.0, trailWidth: 0.95, streakCount: 1, sparkCount: 36 });
   const fx = createNeonFx({ THREE, scene: root, camera, renderer, theme, streaks: false });
   fx.enter();
+  // Dial down close-view trail glow so the history caption remains readable.
+  if (fx.trail && fx.trail.material) {
+    fx.trail.material.opacity = 0.34;
+    if (fx.trail.material.color && typeof fx.trail.material.color.setHex === 'function') {
+      fx.trail.material.color.setHex(0x28b8cc);
+    }
+  }
   if (host) {
     host.fog = new THREE.Fog(theme.palette.fog, theme.fogNear, theme.fogFar);
     host.background = new THREE.Color(theme.palette.zenith);
@@ -96,21 +162,26 @@ export function startLetterNeon(ctx, spec) {
   const trackTex = makeNeonTrackTexture(THREE);
   if (trackTex) {
     trackTex.repeat.set(1, 8);
+    boostChuteEdges(trackTex);
     trackTex.needsUpdate = true;
   }
   const envMap = makeNeonEnvMap(THREE);
-  // Dim glass: keep shininess modest so cyan edges do not wash the chute (CA gate).
+  // Dim glass center with emissiveMap cyan/magenta edge rails (+0 extra draws).
   if (packedRun) {
     packedRun.material = fx.glossyFloorMaterial({
-      color: 0x102038,
+      color: 0x3b587a,
       map: trackTex || null,
       envMap: envMap || null,
       reflectivity: 0.42,
       shininess: 64,
       specular: 0x3a88aa,
-      emissive: 0x041018,
-      emissiveIntensity: 0.34
+      emissive: 0xffffff,
+      emissiveIntensity: 0.72
     });
+    if (trackTex) {
+      packedRun.material.emissiveMap = trackTex;
+      packedRun.material.needsUpdate = true;
+    }
     // Box UVs hide the CA lane lips. A plane maps the cyan/magenta edges onto the chute.
     chuteGeo = new THREE.PlaneGeometry(5.2, spec.SL1 - spec.SL0);
     chuteGeo.rotateX(-Math.PI / 2);
@@ -147,6 +218,9 @@ export function startLetterNeon(ctx, spec) {
         host.background = savedHost.background;
       }
       if (renderer && savedExposure != null) renderer.toneMappingExposure = savedExposure;
+      if (renderer && savedClear && typeof renderer.setClearColor === 'function') {
+        renderer.setClearColor(savedClear.color, savedClear.alpha);
+      }
       if (packedRun && savedRunMat) {
         packedRun.material = savedRunMat;
         packedRun.name = 'letter-packed-run';
@@ -156,10 +230,10 @@ export function startLetterNeon(ctx, spec) {
       if (chuteGeo) chuteGeo.dispose();
       stumpSaved.forEach((s) => { s.m.material = s.mat; });
       if (snow && snow.material && savedSnow) {
-        snow.material.color.setHex(savedSnow.color);
+        restoreColor(snow.material.color, savedSnow.color);
         snow.material.size = savedSnow.size;
       }
-      if (slopeLab && slopeLab.material && savedLab) slopeLab.material.color.setHex(savedLab.color);
+      if (slopeLab && slopeLab.material && savedLab) restoreColor(slopeLab.material.color, savedLab.color);
       fx.dispose();
       if (trackTex) trackTex.dispose();
       if (envMap) envMap.dispose();

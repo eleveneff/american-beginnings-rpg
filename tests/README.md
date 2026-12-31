@@ -11,6 +11,7 @@ It finishes in about 2 seconds and fails non-zero on any error. Checks:
 - overlapping walk-world prompt rings, duplicate ids, and impossible / duplicate trigger coords on s1–s9 (`tests/ring-overlap-check.js`)
 - existing pure-Node tests: `joh-105-107-test.js`, `canoe-followups-test.js`, `w2-5-best-time-master-test.js`, `save-fixtures-test.js`, `funnel-smoke-test.js`, `arcade-test.js`, `video-check-pool-test.js`, `game-kit-test.mjs` (`shared/game-kit/HASHES`), and `check-asset-sizes.js`
 - JOH-109 newly wired zero-browser Node suites: `ab-pr4-test.js`, `ab-mg10-test.js`, `ab-mg9-test.js`, `ab-w8-test.js`, and `paged-scrolls-test.js`
+- Neon Night optional toboggan skin: `neon-night-test.js` (neon-off historical path, locked files, CA `neon-fx.js` copy)
 
 Headless Chromium smoke test (puppeteer-core, v2.2; runs in Classic mode). It checks:
 

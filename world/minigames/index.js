@@ -9,6 +9,7 @@ import { makeKit, rng, reducedMotion } from './lib.js';
 import { makeSfx } from './sfx.js';
 import { makeFeel, BUFFER_S, COYOTE_S, HITSTOP_S, SHAKE_S } from './feel.js';
 import { waveHeight } from '../terrain.js';
+import { attachNeonNightToggle } from './letter-neon.js';
 
 // ---- registry: where each game's ring and arena are. arena = [x, z, yaw]: local +z (yaw 0 = world +z) points into the
 // play area, so the camera looks along it from the road side. water: arena sits on the water surface.
@@ -525,7 +526,7 @@ function build() {
   const root = new THREE.Group(); root.name = 'mg-arena:' + g.id; root.position.set(ax, ay, az); root.rotation.y = yaw; L.lvl.scene.add(root); root.updateMatrixWorld(true);
   S.root = root; S.heroOn = true; S.heroSpeed = 0;
   const ctx = S.ctx = {
-    THREE, L, root, sid: S.sid, easy: S.easy, tries: S.fails, tier: S.tier, master: S.tier === 'master', rnd: rng((Date.now() & 0xffff) + 7), water: !!g.water,
+    THREE, L, root, sid: S.sid, easy: S.easy, tries: S.fails, tier: S.tier, master: S.tier === 'master', rnd: rng((Date.now() & 0xffff) + 7), water: !!g.water, renderer: A.renderer,
     gy: (lx, lz) => { if (g.water) return 0; const w = root.localToWorld(new THREE.Vector3(lx, 0, lz)); return A.supportY(w.x, w.z) - ay; },
     hero: L.hero,
     placeHero(lx, ly, lz, lyaw = 0, speed = 0) { const h = L.hero; if (!h) return; const w = root.localToWorld(new THREE.Vector3(lx, ly, lz)); h.root.position.copy(w); h.root.rotation.y = yaw + lyaw; S.heroSpeed = speed; },
@@ -597,6 +598,8 @@ function intro() {
   const bestLine = bestParts.length ? '<p class="tier">' + bestParts.join(' · ') + '</p>' : '';
   const tl = !m.master ? '' : unl ? '<p class="tier">🏅 <b>Master</b> is open: ' + (m.masterNote || 'tighter and tougher') + '. Same stars.</p>' : '<p class="tier">🔒 Win once to open 🏅 <b>Master</b>.</p>';
   card('<h3>' + m.icon + ' ' + m.title + '</h3><div class="era">' + m.era + '</div><p>' + m.intro + '</p><p class="how">🎮 ' + touchText(m.how) + '</p>' + bestLine + tl + '<p class="pay">' + payLine() + '</p>', btns);
+  $('mg-card').classList.toggle('letter-intro', !!m.neonNight);
+  if (m.neonNight) attachNeonNightToggle();
 }
 function play() {
   hideCard(); if (S.phase === 'again' || (S.phase !== 'intro' && S.phase !== 'pause')) build(); S.phase = 'play'; S.t = 0; S.fixedAcc = 0; S.rewardEmitted = false; S.presses = 0; S.ctx.easy = S.easy; S.ctx.tier = S.tier; S.ctx.master = S.tier === 'master'; S.graced = false; S.misses = {}; S.gated = false; if (sfx && sfx.resetEdges) sfx.resetEdges();

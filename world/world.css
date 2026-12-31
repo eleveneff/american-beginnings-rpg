@@ -171,7 +171,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
 /* Override earlier phone / short-landscape rules that shrank targets below 48 px or moved tools over the hero */
 @media (max-width:600px){
   #w-obj{ font-size:.92rem; padding:.32rem .7rem; }
-  #w-era{ font-size:.75rem; white-space:normal; }
+  #w-era{ font-size:.75rem; white-space:normal; display:block; width:fit-content; max-width:min(88vw, 640px); box-sizing:border-box; overflow-wrap:break-word; }
   #w-tools{ top:4.1rem; right:max(24px, env(safe-area-inset-right, 0px)); bottom:auto; flex-direction:column; }
   body.touch #w-tools{ top:4.1rem; bottom:auto; flex-direction:column; }
   /* On a phone the gap between the stick and Use is too narrow for a label; sit the prompt in the bottom strip just above them */
@@ -189,7 +189,7 @@ body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
   body.touch #w-joy{ width:112px; height:112px; left:max(24px, env(safe-area-inset-left, 0px)); bottom:max(24px, env(safe-area-inset-bottom, 0px)); }
   body.touch #w-knob{ left:31px; top:31px; }
   body.touch #w-use{ min-width:64px; min-height:64px; /* 64 stays inside 48–72 */ right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(24px, env(safe-area-inset-bottom, 0px)); font-size:.9rem; }
-  body.touch #w-tools{ top:3.3rem; bottom:auto; flex-direction:column; }
+  body.touch #w-tools{ top:3.3rem; bottom:auto; flex-direction:row; flex-wrap:nowrap; align-items:center; }
   body.touch #w-tools .chip{ min-height:48px; }
   body.touch #w-prompt{ bottom:max(24px, env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 16rem); }
 }
@@ -222,4 +222,4 @@ body.touch #w-sprint{right:max(114px, calc(env(safe-area-inset-right, 0px) + 92p
 .w-sprint-ind,#w-sprint-ind{display:inline-flex;align-items:center;padding:.12rem .48rem;margin-left:.35rem;border-radius:999px;background:var(--gold,#ffd84a);color:#000;font-size:.78em;font-weight:800;white-space:nowrap}
 @media (max-width:600px){body.touch #w-sprint{right:max(96px, calc(env(safe-area-inset-right, 0px) + 88px));bottom:max(24px, env(safe-area-inset-bottom, 0px));min-height:52px;min-width:84px;font-size:.86rem;padding:.4rem .65rem}}
 /* v4.3.0 review: on 9.7" iPad portrait the ring prompt reached the Sprint button; lift Sprint above it */
-@media (orientation: portrait) and (min-width: 700px) and (max-width: 800px) { body.touch #w-sprint{ bottom:max(104px, calc(env(safe-area-inset-bottom, 0px) + 104px)); } }
+@media (orientation: portrait) and (min-width: 700px) and (max-width: 800px) { body.touch #w-sprint{ bottom:max(148px, calc(env(safe-area-inset-bottom, 0px) + 148px)); } }

@@ -356,7 +356,7 @@ body.walking #hud{ flex:1 1 auto; flex-wrap:wrap; justify-content:center; gap:.5
 @media (max-width:600px){
   #topbar{ flex-wrap:wrap; justify-content:center; gap:.3rem .35rem; padding:max(.28rem, env(safe-area-inset-top, 0px)) max(.35rem, env(safe-area-inset-right, 0px)) .28rem max(.35rem, env(safe-area-inset-left, 0px)); }
   #hud{ order:-1; flex:1 1 100%; justify-content:center; gap:.45rem; font-size:.78rem; }
-  #topbar .chip{ flex:0 1 auto; min-width:48px; max-width:100%; min-height:44px; font-size:.74rem; padding:.28rem .52rem; line-height:1.15; text-align:center; box-sizing:border-box; }
+  #topbar .chip{ flex:0 1 auto; min-width:48px; max-width:100%; min-height:48px; font-size:.74rem; padding:.28rem .52rem; line-height:1.15; text-align:center; box-sizing:border-box; }
   #w-back{ flex:0 1 auto; max-width:calc(100vw - 1.2rem); white-space:normal; }
   body.walking #topbar{ gap:.3rem; padding:max(.28rem, env(safe-area-inset-top, 0px)) max(.35rem, env(safe-area-inset-right, 0px)) .28rem max(.35rem, env(safe-area-inset-left, 0px)); }
   body.walking #hud{ font-size:.78rem; }

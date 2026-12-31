@@ -65,7 +65,7 @@ export default {
       cLab.position.set(-2.6, 1.75, cz); root.add(cLab);
     });
     const slopeLab = kit.label('Toboggan Slope ↓', { size: 0.6, bg: 'rgba(28,46,66,.86)', color: '#fff3cc', font: 'bold 32px Trebuchet MS, sans-serif' });
-    slopeLab.position.set(2.7, 1.85, SL0); root.add(slopeLab);
+    slopeLab.position.set(2.7, 1.85, SL0); slopeLab.visible = true; root.add(slopeLab);
 
     // v4.0 graphics: snow-grass tufts and rounded drifts/rocks beside the trail (instanced, jittered, parked at y=-100 when unused)
     const offTrail = x => Math.abs(x) > 2.0;
@@ -186,7 +186,12 @@ export default {
         lines.update(px, 0, pz, phase === 'slide' ? clamp(sv / 11, 0, 1) : 0, t);
         if (neon) neon.update(dt, { x: px, y: 0.12, z: pz - 1.05, yaw: 0, speed: sv, speed01: clamp(sv / 11, 0, 1), time: t, quiet: !!(ctx.rm && ctx.rm()) });
         if (phase !== 'slide') ctx.placeHero(px, yOff, pz, 0, phase === 'walk' ? 2.2 : 0);
-        camSet(false); st();
+        camSet(false);
+        const camZ = (ctx.L && ctx.L.cam && ctx.L.cam.position && root && typeof root.worldToLocal === 'function')
+          ? root.worldToLocal(ctx.L.cam.position.clone()).z
+          : (pz - 6.2);
+        slopeLab.visible = camZ < SL0 - 0.5;
+        st();
         if (ctx.rnd() < dt * 0.15) ctx.sfx('wind');
       },
       dispose() { stopNeon(); if (sc) sc.background = oldBg; },

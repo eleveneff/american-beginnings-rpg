@@ -155,3 +155,10 @@ All four pieces Princess Prep asked for are in game-kit as of 0.3.0 (her next re
 - **A copied neon module still has to live on the host scene graph:** `createNeonFx` writes fog/background on the object you pass as `scene`. The Winter Mission arena is a `Group`, so the first pass never darkened the real level scene. Apply host fog/background yourself, keep neon meshes on the arena root so local toboggan coordinates stay valid, and restore the saved host values when the slide ends.
 - **Box UVs hide a lane texture’s edge lips:** Swapping the packed-run box onto `makeNeonTrackTexture` left a dark chute with almost no cyan/magenta edges. A temporary plane during the night ride maps those lips; restore the original box geometry on exit so neon-off stays the historical mesh.
 - **Measure ride draws at the same slide moment, and pin locks by hash for shallow CI:** An early neon pass added a sky dome, glow cards, holo planes, and a second edge mesh and went 50 → 59 draws (+18%). Reusing the packed-run mesh, stump materials, snow points, and the existing speed lines, with `streaks: false` and a FrontSide trail, settled at 49 → 51 draws (+4.1%) on iPad 1194×834. The first PR pre-check then failed on GitHub because `actions/checkout` is depth 1, so `git show 6486771:app.js` could not see the base tree. Pin locked files by SHA-256. SwiftShader fps is not an iPad 50 fps proof.
+
+## 2026-12-31 — PR #99 Neon Night final review
+
+- **Takeaway:** The review first compared mid-slide exits against the intro card and reported false restoration failures. The Winter Mission intro already has its own background and shadow settings; capture the host world before opening the mini-game, or compare against the same exit path on main.
+- **Takeaway:** Counting every new arena object after a slide also counted normal snow-spray sprites. Track neon-owned trail and spark meshes by name or identity, and ignore pooled spray when checking restoration.
+- **Takeaway:** Neon-off scene comparisons differed only by the new `letter-snow` object name. Normalize intentional debug names before comparing scenes, while still comparing geometry, materials, draws and triangles.
+
